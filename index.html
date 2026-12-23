@@ -1,0 +1,1240 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StudyQuest Pro — Cadernos, PDF Inteligente & Revisão Espaçada</title>
+  <!-- KaTeX para fórmulas LaTeX -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <!-- PDF.js para leitura/visualização de PDF no browser -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <!-- Supabase JS v2 -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./config.js"></script>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --surface: #121826;
+      --surface-2: #192235;
+      --border: #26324b;
+      --text: #e8eefc;
+      --muted: #93a4c7;
+      --primary: #4f8cff;
+      --primary-hover: #3b78f0;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --radius: 12px;
+      --shadow: 0 10px 30px rgba(0,0,0,0.35);
+    }
+    [data-theme="light"] {
+      --bg: #f3f6fb;
+      --surface: #ffffff;
+      --surface-2: #eef2f9;
+      --border: #d5deee;
+      --text: #111827;
+      --muted: #52607a;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --shadow: 0 8px 24px rgba(15,23,42,0.08);
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif; min-height: 100vh; }
+    a { color: var(--primary); }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    .hidden { display: none !important; }
+
+    /* Layout */
+    .app { display: grid; grid-template-columns: 245px 1fr; min-height: 100vh; }
+    .sidebar {
+      background: var(--surface); border-right: 1px solid var(--border);
+      padding: 18px 14px; display: flex; flex-direction: column; gap: 6px; position: sticky; top: 0; height: 100vh;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.08rem; padding: 6px 8px 14px; border-bottom: 1px solid var(--border); margin-bottom: 8px; }
+    .brand-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--primary); box-shadow: 0 0 12px var(--primary); }
+    .nav-btn {
+      width: 100%; text-align: left; background: transparent; border: 1px solid transparent;
+      padding: 10px 12px; border-radius: 10px; cursor: pointer; color: var(--muted); font-weight: 500;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; transition: .15s;
+    }
+    .nav-btn:hover { background: var(--surface-2); color: var(--text); }
+    .nav-btn.active { background: rgba(79,140,255,.14); color: var(--primary); border-color: rgba(79,140,255,.28); }
+    .badge { font-size: .72rem; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: var(--warning); color: #111; }
+    .badge-danger { background: var(--danger); color: #fff; }
+    .sidebar-footer { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+    .main { padding: 24px 28px; max-width: 1320px; width: 100%; margin: 0 auto; }
+
+    /* Cards & Controls */
+    .page-title { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; }
+    .page-title h1 { margin: 0; font-size: 1.45rem; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); }
+    .grid { display: grid; gap: 14px; }
+    .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .stat-label { color: var(--muted); font-size: .82rem; }
+    .stat-value { font-size: 1.7rem; font-weight: 800; margin-top: 4px; }
+
+    .btn {
+      background: var(--primary); color: #fff; border: 1px solid transparent; padding: 9px 14px;
+      border-radius: 9px; cursor: pointer; font-weight: 600; font-size: .9rem; transition: .15s; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn:hover { background: var(--primary-hover); }
+    .btn:disabled { opacity: .55; cursor: not-allowed; }
+    .btn-ghost { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-ghost:hover { border-color: var(--primary); }
+    .btn-success { background: var(--success); color: #06210f; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-sm { padding: 6px 10px; font-size: .8rem; border-radius: 8px; }
+
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label { font-size: .8rem; color: var(--muted); font-weight: 600; }
+    input[type="text"], input[type="email"], input[type="password"], input[type="number"], select, textarea {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px;
+      padding: 9px 11px; outline: none; width: 100%;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--primary); }
+
+    /* Split Review (PDF à esquerda + editor à direita) */
+    .split-review { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+    .pdf-viewer-box { position: sticky; top: 18px; max-height: 82vh; overflow: auto; background: #0a0e16; border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
+    .pdf-viewer-box canvas { width: 100%; height: auto; display: block; margin-bottom: 10px; border-radius: 6px; }
+    .q-draft { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+
+    /* Study / Exam Runner */
+    .option-row {
+      display: flex; align-items: flex-start; gap: 10px; padding: 12px; border: 1px solid var(--border);
+      border-radius: 10px; background: var(--surface-2); cursor: pointer; margin-bottom: 8px; transition: .12s;
+    }
+    .option-row:hover { border-color: var(--primary); }
+    .option-row.selected { border-color: var(--primary); background: rgba(79,140,255,.14); }
+    .option-row.correct { border-color: var(--success); background: rgba(34,197,94,.14); }
+    .option-row.wrong { border-color: var(--danger); background: rgba(239,68,68,.14); }
+    .option-row.eliminated .opt-text { text-decoration: line-through; opacity: .45; }
+    .opt-letter { font-weight: 800; min-width: 24px; color: var(--primary); }
+    .opt-text { flex: 1; line-height: 1.45; }
+    .strike-btn {
+      background: transparent; border: 1px solid var(--border); color: var(--muted); border-radius: 6px;
+      padding: 3px 7px; font-size: .75rem; cursor: pointer;
+    }
+    .strike-btn:hover { color: var(--danger); border-color: var(--danger); }
+
+    .chip { display: inline-flex; align-items: center; gap: 5px; font-size: .76rem; padding: 3px 9px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); color: var(--muted); }
+    .chip-ok { border-color: rgba(34,197,94,.4); color: var(--success); }
+    .chip-err { border-color: rgba(239,68,68,.4); color: var(--danger); }
+    .progress-bar { height: 8px; background: var(--surface-2); border-radius: 999px; overflow: hidden; margin-top: 6px; }
+    .progress-bar > div { height: 100%; background: var(--primary); }
+
+    /* Toast & Auth */
+    .toast {
+      position: fixed; right: 20px; bottom: 20px; background: var(--surface); border: 1px solid var(--primary);
+      padding: 12px 16px; border-radius: 10px; box-shadow: var(--shadow); z-index: 999; max-width: 360px; font-size: .9rem;
+    }
+    .auth-screen { min-height: 100vh; display: grid; place-items: center; padding: 20px; }
+    .auth-card { width: 100%; max-width: 420px; }
+
+    @media (max-width: 980px) {
+      .app { grid-template-columns: 1fr; }
+      .sidebar { position: static; height: auto; flex-direction: row; flex-wrap: wrap; }
+      .sidebar-footer { margin-top: 0; border-top: none; flex-direction: row; width: 100%; }
+      .grid-4, .grid-3, .grid-2, .split-review { grid-template-columns: 1fr; }
+      .main { padding: 16px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- AUTH SCREEN -->
+  <div id="authScreen" class="auth-screen hidden">
+    <div class="card auth-card">
+      <div class="brand" style="border:none;padding:0 0 12px;margin-bottom:6px;">
+        <span class="brand-dot"></span> StudyQuest Pro
+      </div>
+      <p style="color:var(--muted);margin:0 0 16px;font-size:.9rem;">
+        Entre para sincronizar seus PDFs, cadernos, erros e revisões espaçadas no Supabase.
+      </p>
+      <div class="grid" style="gap:10px;">
+        <div class="field">
+          <label>E-mail</label>
+          <input id="authEmail" type="email" placeholder="voce@email.com" />
+        </div>
+        <div class="field">
+          <label>Senha</label>
+          <input id="authPass" type="password" placeholder="••••••••" />
+        </div>
+        <button class="btn" id="btnLogin">Entrar</button>
+        <button class="btn btn-ghost" id="btnSignup">Criar conta</button>
+        <button class="btn btn-ghost" id="btnLocalMode">Continuar em Modo Local (offline)</button>
+      </div>
+      <p id="authMsg" style="font-size:.82rem;color:var(--warning);margin:12px 0 0;"></p>
+    </div>
+  </div>
+
+  <!-- MAIN APP -->
+  <div id="appShell" class="app hidden">
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-dot"></span> StudyQuest Pro</div>
+      <button class="nav-btn active" data-view="dashboard">📊 Dashboard</button>
+      <button class="nav-btn" data-view="import">📄 Importar PDF</button>
+      <button class="nav-btn" data-view="notebooks">📚 Cadernos</button>
+      <button class="nav-btn" data-view="srs">
+        🔁 Revisão Espaçada
+        <span class="badge hidden" id="srsBadge">0</span>
+      </button>
+      <button class="nav-btn" data-view="runner">✍️ Resolver</button>
+      <div class="sidebar-footer">
+        <div id="syncStatus" class="chip" style="justify-content:center;">Modo Local</div>
+        <button class="btn btn-ghost btn-sm" id="btnTheme">Alternar Tema</button>
+        <button class="btn btn-ghost btn-sm" id="btnLogout">Sair</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <!-- DASHBOARD -->
+      <section id="view-dashboard">
+        <div class="page-title">
+          <h1>Dashboard de Desempenho</h1>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn" onclick="switchView('import')">+ Importar PDF</button>
+            <button class="btn btn-ghost" onclick="startErrorsNotebook()">Refazer Caderno de Erros</button>
+          </div>
+        </div>
+        <div class="grid grid-4" style="margin-bottom:16px;">
+          <div class="card"><div class="stat-label">Questões no Banco</div><div class="stat-value" id="stTotalQ">0</div></div>
+          <div class="card"><div class="stat-label">Resoluções Feitas</div><div class="stat-value" id="stAttempts">0</div></div>
+          <div class="card"><div class="stat-label">Taxa de Acertos</div><div class="stat-value" id="stAccuracy">0%</div></div>
+          <div class="card"><div class="stat-label">Revisões Hoje (SRS)</div><div class="stat-value" id="stSrsDue">0</div></div>
+        </div>
+        <div class="grid grid-2">
+          <div class="card">
+            <h3 style="margin-top:0;">Desempenho por Disciplina</h3>
+            <div id="subjectStatsList" style="color:var(--muted);font-size:.9rem;">Resolva questões para ver pontos fortes e fracos.</div>
+          </div>
+          <div class="card">
+            <h3 style="margin-top:0;">Ações Rápidas</h3>
+            <div class="grid" style="gap:10px;">
+              <button class="btn btn-ghost" onclick="openSrsQueue()">Abrir Fila de Revisão Espaçada</button>
+              <button class="btn btn-ghost" onclick="seedSampleQuestions()">Carregar 3 questões de exemplo (com LaTeX)</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- IMPORTAR PDF -->
+      <section id="view-import" class="hidden">
+        <div class="page-title">
+          <h1>Importação Inteligente de PDF</h1>
+        </div>
+        <div class="card" style="margin-bottom:16px;">
+          <div class="grid grid-2" style="margin-bottom:12px;">
+            <div class="field">
+              <label>PDF da Prova / Simulado / Apostila</label>
+              <input id="pdfFileInput" type="file" accept="application/pdf" />
+            </div>
+            <div class="field">
+              <label>PDF do Gabarito (opcional — ou leia da última página)</label>
+              <input id="keyFileInput" type="file" accept="application/pdf" />
+            </div>
+          </div>
+          <div class="grid grid-4" style="margin-bottom:12px;">
+            <div class="field"><label>Título do Caderno</label><input id="impTitle" type="text" placeholder="Ex.: PMPE 2026 Simulado 01" /></div>
+            <div class="field"><label>Banca</label><input id="impBoard" type="text" placeholder="Ex.: Instituto AOCP" /></div>
+            <div class="field"><label>Ano</label><input id="impYear" type="number" placeholder="2026" /></div>
+            <div class="field"><label>Órgão / Cargo</label><input id="impAgency" type="text" placeholder="Ex.: PMPE - Soldado" /></div>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+            <button class="btn" id="btnParsePdf">Extrair Questões do PDF</button>
+            <span id="parseStatus" style="color:var(--muted);font-size:.86rem;"></span>
+          </div>
+        </div>
+
+        <div id="reviewContainer" class="hidden">
+          <div class="page-title" style="margin-bottom:10px;">
+            <h2 style="margin:0;font-size:1.15rem;">Revisão Pré-Publicação (Lado a Lado)</h2>
+            <div style="display:flex;gap:8px;">
+              <button class="btn btn-ghost btn-sm" id="btnAddDraftQ">+ Adicionar Questão Manual</button>
+              <button class="btn btn-success" id="btnPublishImport">Publicar no Banco + Gerar Caderno</button>
+            </div>
+          </div>
+          <div class="split-review">
+            <div class="pdf-viewer-box" id="pdfCanvasBox"></div>
+            <div id="draftQuestionsBox"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CADERNOS -->
+      <section id="view-notebooks" class="hidden">
+        <div class="page-title">
+          <h1>Cadernos de Questões</h1>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-danger btn-sm" onclick="startErrorsNotebook()">Caderno de Erros</button>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:16px;">
+          <h3 style="margin-top:0;">Criar Caderno por Filtros Combinados</h3>
+          <div class="grid grid-4" style="margin-bottom:12px;">
+            <div class="field"><label>Nome do Caderno</label><input id="nbName" type="text" placeholder="Revisão Matemática" /></div>
+            <div class="field"><label>Disciplina</label><select id="fltSubject"><option value="">Todas</option></select></div>
+            <div class="field"><label>Banca</label><select id="fltBoard"><option value="">Todas</option></select></div>
+            <div class="field"><label>Status</label>
+              <select id="fltStatus">
+                <option value="all">Todas</option>
+                <option value="unsolved">Não resolvidas</option>
+                <option value="wrong">Que errei</option>
+                <option value="correct">Que acertei</option>
+              </select>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn" id="btnCreateNotebook">Criar Caderno</button>
+            <button class="btn btn-ghost" id="btnQuickFilterStudy">Resolver Filtro (Modo Estudo)</button>
+            <button class="btn btn-ghost" id="btnQuickFilterExam">Resolver Filtro (Modo Simulado)</button>
+          </div>
+        </div>
+
+        <div id="notebooksList" class="grid grid-3"></div>
+      </section>
+
+      <!-- REVISÃO ESPAÇADA -->
+      <section id="view-srs" class="hidden">
+        <div class="page-title">
+          <h1>Fila de Revisão Espaçada (SRS)</h1>
+          <button class="btn" id="btnStartSrs">Iniciar Revisões Vencidas</button>
+        </div>
+        <div class="card" id="srsList">Nenhuma revisão agendada ainda.</div>
+      </section>
+
+      <!-- RESOLUÇÃO (ESTUDO / SIMULADO) -->
+      <section id="view-runner" class="hidden">
+        <div class="page-title">
+          <div>
+            <h1 id="runnerTitle">Resolução de Questões</h1>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
+              <span class="chip" id="runnerModeChip">Modo Estudo</span>
+              <span class="chip" id="runnerProgressChip">0 / 0</span>
+              <span class="chip hidden" id="runnerTimerChip">⏱ 00:00</span>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-ghost btn-sm" id="btnPrevQ">← Anterior</button>
+            <button class="btn btn-ghost btn-sm" id="btnNextQ">Próxima →</button>
+            <button class="btn btn-success btn-sm hidden" id="btnFinishExam">Entregar Simulado</button>
+          </div>
+        </div>
+
+        <div id="runnerEmpty" class="card">Selecione um caderno, carregue questões de exemplo ou importe um PDF para começar.</div>
+
+        <div id="runnerCard" class="card hidden">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;" id="qMetaChips"></div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;" id="qHistoryChip"></div>
+          </div>
+          <div id="qStem" style="font-size:1.05rem;line-height:1.6;margin-bottom:16px;"></div>
+          <div id="qOptions"></div>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;align-items:center;">
+            <button class="btn" id="btnConfirmAnswer">Confirmar (Enter)</button>
+            <button class="btn btn-ghost btn-sm" id="btnMarkDoubt">Marcar Dúvida</button>
+            <button class="btn btn-ghost btn-sm" id="btnExplainAi">✨ Explicar com IA</button>
+            <span style="color:var(--muted);font-size:.78rem;margin-left:auto;">Atalhos: A–E selecionar • Enter confirmar • ←/→ navegar</span>
+          </div>
+
+          <div id="feedbackBox" class="hidden" style="margin-top:14px;padding:12px;border-radius:10px;border:1px solid var(--border);background:var(--surface-2);"></div>
+          <div id="aiBox" class="hidden" style="margin-top:12px;padding:12px;border-radius:10px;border:1px solid rgba(79,140,255,.4);background:rgba(79,140,255,.08);white-space:pre-wrap;font-size:.9rem;"></div>
+
+          <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border);display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <span style="font-size:.82rem;color:var(--muted);">Agendar revisão (SRS):</span>
+            <button class="btn btn-ghost btn-sm" onclick="scheduleSrs(1)">1 dia</button>
+            <button class="btn btn-ghost btn-sm" onclick="scheduleSrs(7)">7 dias</button>
+            <button class="btn btn-ghost btn-sm" onclick="scheduleSrs(14)">14 dias</button>
+            <button class="btn btn-ghost btn-sm" onclick="scheduleSrs(30)">30 dias</button>
+          </div>
+
+          <div class="field" style="margin-top:14px;">
+            <label>Anotações Pessoais (macete, resumo ou motivo do erro)</label>
+            <textarea id="qNoteInput" rows="2" placeholder="Escreva sua anotação privada..."></textarea>
+            <div style="text-align:right;margin-top:4px;">
+              <button class="btn btn-ghost btn-sm" id="btnSaveNote">Salvar Anotação</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="examReportCard" class="card hidden" style="margin-top:14px;"></div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    // =========================================================================
+    // CONFIG & ESTADO
+    // =========================================================================
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc =
+        'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    const CFG = window.STUDYQUEST_CONFIG || {};
+    const hasSupabaseCfg =
+      CFG.SUPABASE_URL && CFG.SUPABASE_URL.startsWith('http') && !CFG.SUPABASE_URL.includes('SEU-PROJETO');
+    const sb = hasSupabaseCfg && window.supabase
+      ? window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY)
+      : null;
+
+    let currentUser = null;
+    let isLocalMode = false;
+    let state = {
+      questions: [],
+      notebooks: [],
+      attempts: [],
+      notes: {},
+      srs: {}
+    };
+    let draftQuestions = [];
+    let runner = {
+      title: '',
+      mode: 'study',
+      questions: [],
+      index: 0,
+      selected: null,
+      eliminated: {},
+      answers: {}, // qId -> { selected, is_correct, doubt }
+      timerSec: 0,
+      timerId: null
+    };
+
+    const LS_KEY = 'studyquest_pro_local_v1';
+    const $ = id => document.getElementById(id);
+
+    function toast(msg) {
+      const el = $('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add('hidden'), 3200);
+    }
+
+    function uid() {
+      return crypto.randomUUID ? crypto.randomUUID() : 'id_' + Date.now() + '_' + Math.random().toString(16).slice(2);
+    }
+
+    function renderLatex(container) {
+      if (window.renderMathInElement && container) {
+        try {
+          renderMathInElement(container, {
+            delimiters: [
+              { left: '$$', right: '$$', display: true },
+              { left: '$', right: '$', display: false }
+            ],
+            throwOnError: false
+          });
+        } catch (e) {}
+      }
+    }
+
+    // =========================================================================
+    // AUTH & STORAGE (SUPABASE + FALLBACK LOCAL)
+    // =========================================================================
+    function loadLocal() {
+      try {
+        const raw = localStorage.getItem(LS_KEY);
+        if (raw) state = { ...state, ...JSON.parse(raw) };
+      } catch (e) {}
+    }
+
+    function saveLocal() {
+      localStorage.setItem(LS_KEY, JSON.stringify(state));
+    }
+
+    async function loadData() {
+      if (sb && currentUser && !isLocalMode) {
+        try {
+          const [qRes, optRes, nbRes, attRes, noteRes, srsRes] = await Promise.all([
+            sb.from('questions').select('*').order('created_at', { ascending: false }),
+            sb.from('question_options').select('*').order('position', { ascending: true }),
+            sb.from('notebooks').select('*, notebook_questions(question_id)').order('created_at', { ascending: false }),
+            sb.from('question_attempts').select('*').order('answered_at', { ascending: false }),
+            sb.from('user_question_notes').select('*'),
+            sb.from('srs_reviews').select('*')
+          ]);
+          const optsByQ = {};
+          (optRes.data || []).forEach(o => {
+            (optsByQ[o.question_id] ||= []).push(o);
+          });
+          state.questions = (qRes.data || []).map(q => ({ ...q, options: optsByQ[q.id] || [] }));
+          state.notebooks = (nbRes.data || []).map(n => ({
+            ...n,
+            question_ids: (n.notebook_questions || []).map(x => x.question_id)
+          }));
+          state.attempts = attRes.data || [];
+          state.notes = {};
+          (noteRes.data || []).forEach(n => state.notes[n.question_id] = n.note_md);
+          state.srs = {};
+          (srsRes.data || []).forEach(s => state.srs[s.question_id] = s);
+          $('syncStatus').textContent = 'Supabase Conectado';
+        } catch (err) {
+          toast('Erro ao carregar Supabase: ' + err.message);
+        }
+      } else {
+        loadLocal();
+        $('syncStatus').textContent = 'Modo Local (offline)';
+      }
+      refreshAllUI();
+    }
+
+    async function initAuth() {
+      if (sb) {
+        const { data } = await sb.auth.getSession();
+        if (data?.session?.user) {
+          currentUser = data.session.user;
+          isLocalMode = false;
+          enterApp();
+          return;
+        }
+        $('authScreen').classList.remove('hidden');
+        $('appShell').classList.add('hidden');
+      } else {
+        isLocalMode = true;
+        enterApp();
+      }
+    }
+
+    async function enterApp() {
+      $('authScreen').classList.add('hidden');
+      $('appShell').classList.remove('hidden');
+      await loadData();
+    }
+
+    $('btnLogin').onclick = async () => {
+      if (!sb) return ($('authMsg').textContent = 'Configure o config.js com as chaves do Supabase.');
+      const { data, error } = await sb.auth.signInWithPassword({
+        email: $('authEmail').value.trim(),
+        password: $('authPass').value
+      });
+      if (error) return ($('authMsg').textContent = error.message);
+      currentUser = data.user;
+      isLocalMode = false;
+      enterApp();
+    };
+
+    $('btnSignup').onclick = async () => {
+      if (!sb) return ($('authMsg').textContent = 'Configure o config.js com as chaves do Supabase.');
+      const { error } = await sb.auth.signUp({
+        email: $('authEmail').value.trim(),
+        password: $('authPass').value
+      });
+      if (error) return ($('authMsg').textContent = error.message);
+      $('authMsg').textContent = 'Conta criada! Verifique seu e-mail (se confirmação estiver ativa) ou clique em Entrar.';
+    };
+
+    $('btnLocalMode').onclick = () => {
+      isLocalMode = true;
+      enterApp();
+    };
+
+    $('btnLogout').onclick = async () => {
+      if (sb && !isLocalMode) await sb.auth.signOut();
+      currentUser = null;
+      if (sb) {
+        $('appShell').classList.add('hidden');
+        $('authScreen').classList.remove('hidden');
+      } else {
+        toast('Você está em Modo Local.');
+      }
+    };
+
+    $('btnTheme').onclick = () => {
+      const root = document.documentElement;
+      root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    };
+
+    // =========================================================================
+    // NAVEGAÇÃO
+    // =========================================================================
+    function switchView(name) {
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.view === name));
+      document.querySelectorAll('main > section').forEach(s => s.classList.toggle('hidden', s.id !== `view-${name}`));
+    }
+    document.querySelectorAll('.nav-btn').forEach(b => {
+      b.onclick = () => switchView(b.dataset.view);
+    });
+
+    // =========================================================================
+    // IMPORTAÇÃO DE PDF & PARSER (COM REVISÃO LADO A LADO)
+    // =========================================================================
+    async function extractPdfTextAndRender(file, renderToBox) {
+      const buf = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+      let fullText = '';
+      if (renderToBox) renderToBox.innerHTML = '';
+
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const page = await pdf.getPage(i);
+        const content = await page.getTextContent();
+        const pageText = content.items.map(it => it.str).join(' ');
+        fullText += `
+
+--- PAGE ${i} ---
+` + pageText;
+
+        if (renderToBox && i <= 12) {
+          const vp = page.getViewport({ scale: 1.25 });
+          const canvas = document.createElement('canvas');
+          canvas.width = vp.width;
+          canvas.height = vp.height;
+          await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+          renderToBox.appendChild(canvas);
+        }
+      }
+      return fullText;
+    }
+
+    function parseAnswerKey(text) {
+      const map = {};
+      const re = /(\d{1,3})\s*[\.\-\)\:\s]+([A-E]|CERTO|ERRADO|C|E)/gi;
+      let m;
+      while ((m = re.exec(text)) !== null) {
+        const num = m[1];
+        let ans = m[2].toUpperCase();
+        if (ans === 'CERTO') ans = 'C';
+        if (ans === 'ERRADO') ans = 'E';
+        map[num] = ans;
+      }
+      return map;
+    }
+
+    function parseQuestionsFromText(text, keyMap = {}) {
+      const normalized = text.replace(//g, '
+');
+      const blocks = normalized.split(/(?=(?:QUEST[ÃA]O\s+\d+|\d{1,3}\s*[\.\)]\s+[A-ZÁÉÍÓÚ]))/i)
+        .filter(b => b.trim().length > 25);
+
+      const parsed = [];
+      for (const blk of blocks) {
+        const numMatch = blk.match(/(?:QUEST[ÃA]O\s+)?(\d{1,3})/i);
+        const num = numMatch ? numMatch[1] : String(parsed.length + 1);
+        const parts = blk.split(/(?=[A-E]\s*[\)\.\-]\s+)/);
+        const stem = (parts[0] || '').replace(/--- PAGE \d+ ---/g, '').trim();
+        const options = [];
+        for (let i = 1; i < parts.length; i++) {
+          const om = parts[i].match(/^([A-E])\s*[\)\.\-]\s*([\s\S]+)/);
+          if (om) options.push({ label: om[1], content_md: om[2].trim() });
+        }
+        if (stem.length > 15 && options.length >= 2) {
+          parsed.push({
+            number_label: num,
+            stem_md: stem,
+            question_type: 'mcq',
+            options,
+            correct_option: keyMap[num] || '',
+            subject: '',
+            topic: ''
+          });
+        }
+      }
+      return parsed;
+    }
+
+    function renderDraftQuestions() {
+      const box = $('draftQuestionsBox');
+      box.innerHTML = '';
+      draftQuestions.forEach((q, idx) => {
+        const div = document.createElement('div');
+        div.className = 'q-draft';
+        div.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <strong>Questão #${q.number_label || idx + 1}</strong>
+            <button class="btn btn-danger btn-sm" onclick="removeDraft(${idx})">Remover</button>
+          </div>
+          <div class="grid grid-3" style="margin-bottom:8px;">
+            <input type="text" placeholder="Disciplina" value="${q.subject || ''}" oninput="draftQuestions[${idx}].subject=this.value" />
+            <input type="text" placeholder="Assunto" value="${q.topic || ''}" oninput="draftQuestions[${idx}].topic=this.value" />
+            <select onchange="draftQuestions[${idx}].correct_option=this.value">
+              <option value="">Gabarito...</option>
+              ${['A','B','C','D','E','C','E'].slice(0,5).map(l =>
+                `<option value="${l}" ${q.correct_option===l?'selected':''}>${l}</option>`).join('')}
+            </select>
+          </div>
+          <textarea rows="3" oninput="draftQuestions[${idx}].stem_md=this.value">${q.stem_md}</textarea>
+          <div style="margin-top:8px;display:grid;gap:6px;">
+            ${(q.options || []).map((o, oi) => `
+              <div style="display:flex;gap:6px;align-items:center;">
+                <strong style="min-width:20px;">${o.label})</strong>
+                <input type="text" value="${(o.content_md||'').replace(/"/g,'&quot;')}" oninput="draftQuestions[${idx}].options[${oi}].content_md=this.value" />
+              </div>
+            `).join('')}
+          </div>
+        `;
+        box.appendChild(div);
+      });
+    }
+
+    window.removeDraft = idx => {
+      draftQuestions.splice(idx, 1);
+      renderDraftQuestions();
+    };
+
+    $('btnAddDraftQ').onclick = () => {
+      draftQuestions.push({
+        number_label: String(draftQuestions.length + 1),
+        stem_md: '',
+        question_type: 'mcq',
+        options: ['A','B','C','D','E'].map(l => ({ label: l, content_md: '' })),
+        correct_option: 'A',
+        subject: '',
+        topic: ''
+      });
+      renderDraftQuestions();
+    };
+
+    $('btnParsePdf').onclick = async () => {
+      const pdfFile = $('pdfFileInput').files[0];
+      if (!pdfFile) return toast('Selecione um arquivo PDF.');
+      $('parseStatus').textContent = 'Lendo PDF...';
+      try {
+        const text = await extractPdfTextAndRender(pdfFile, $('pdfCanvasBox'));
+        let keyMap = {};
+        const keyFile = $('keyFileInput').files[0];
+        if (keyFile) {
+          const keyText = await extractPdfTextAndRender(keyFile, null);
+          keyMap = parseAnswerKey(keyText);
+        } else if (/gabarito/i.test(text)) {
+          const after = text.slice(text.search(/gabarito/i));
+          keyMap = parseAnswerKey(after);
+        }
+        draftQuestions = parseQuestionsFromText(text, keyMap);
+        $('reviewContainer').classList.remove('hidden');
+        renderDraftQuestions();
+        $('parseStatus').textContent = draftQuestions.length
+          ? `${draftQuestions.length} questões detectadas. Revise lado a lado e publique.`
+          : 'Nenhuma questão detectada automaticamente (pode ser PDF escaneado). Adicione manualmente ou use IA/OCR.';
+      } catch (err) {
+        $('parseStatus').textContent = 'Erro ao ler PDF: ' + err.message;
+      }
+    };
+
+    $('btnPublishImport').onclick = async () => {
+      if (!draftQuestions.length) return toast('Não há questões para publicar.');
+      const title = $('impTitle').value.trim() || 'Caderno Importado ' + new Date().toLocaleDateString('pt-BR');
+      const board = $('impBoard').value.trim();
+      const year = parseInt($('impYear').value, 10) || null;
+      const agency = $('impAgency').value.trim();
+
+      const createdIds = [];
+      if (sb && currentUser && !isLocalMode) {
+        const { data: imp, error: impErr } = await sb.from('pdf_imports').insert({
+          user_id: currentUser.id, title, exam_board: board, year, agency, status: 'published', total_questions: draftQuestions.length
+        }).select().single();
+        if (impErr) return toast('Erro ao salvar importação: ' + impErr.message);
+
+        for (const dq of draftQuestions) {
+          const { data: q, error: qErr } = await sb.from('questions').insert({
+            user_id: currentUser.id, import_id: imp.id, number_label: dq.number_label,
+            stem_md: dq.stem_md, question_type: dq.question_type, correct_option: dq.correct_option,
+            subject: dq.subject || 'Geral', topic: dq.topic || '', exam_board: board, year, agency
+          }).select().single();
+          if (qErr) continue;
+          createdIds.push(q.id);
+          if (dq.options?.length) {
+            await sb.from('question_options').insert(
+              dq.options.map((o, i) => ({ question_id: q.id, user_id: currentUser.id, label: o.label, content_md: o.content_md, position: i }))
+            );
+          }
+        }
+        const { data: nb } = await sb.from('notebooks').insert({
+          user_id: currentUser.id, title, kind: 'pdf_auto', import_id: imp.id
+        }).select().single();
+        if (nb && createdIds.length) {
+          await sb.from('notebook_questions').insert(
+            createdIds.map((qid, i) => ({ notebook_id: nb.id, question_id: qid, user_id: currentUser.id, position: i }))
+          );
+        }
+        await loadData();
+      } else {
+        for (const dq of draftQuestions) {
+          const qid = uid();
+          state.questions.unshift({
+            id: qid, number_label: dq.number_label, stem_md: dq.stem_md, question_type: dq.question_type,
+            options: dq.options, correct_option: dq.correct_option, subject: dq.subject || 'Geral',
+            topic: dq.topic || '', exam_board: board, year, agency
+          });
+          createdIds.push(qid);
+        }
+        state.notebooks.unshift({ id: uid(), title, kind: 'pdf_auto', question_ids: createdIds });
+        saveLocal();
+        refreshAllUI();
+      }
+
+      toast(`Publicado! ${createdIds.length} questões salvas e caderno "${title}" criado.`);
+      draftQuestions = [];
+      $('reviewContainer').classList.add('hidden');
+      switchView('notebooks');
+    };
+
+    // =========================================================================
+    // CADERNOS & FILTROS
+    // =========================================================================
+    function getFilteredQuestions() {
+      const subj = $('fltSubject').value;
+      const board = $('fltBoard').value;
+      const status = $('fltStatus').value;
+      return state.questions.filter(q => {
+        if (subj && q.subject !== subj) return false;
+        if (board && q.exam_board !== board) return false;
+        const qa = state.attempts.filter(a => a.question_id === q.id);
+        if (status === 'unsolved' && qa.length > 0) return false;
+        if (status === 'wrong' && !qa.some(a => !a.is_correct)) return false;
+        if (status === 'correct' && !qa.some(a => a.is_correct)) return false;
+        return true;
+      });
+    }
+
+    $('btnCreateNotebook').onclick = async () => {
+      const qs = getFilteredQuestions();
+      if (!qs.length) return toast('Nenhuma questão encontrada com esses filtros.');
+      const title = $('nbName').value.trim() || `Caderno (${qs.length} questões)`;
+      if (sb && currentUser && !isLocalMode) {
+        const { data: nb, error } = await sb.from('notebooks').insert({
+          user_id: currentUser.id, title, kind: 'custom'
+        }).select().single();
+        if (error) return toast(error.message);
+        await sb.from('notebook_questions').insert(
+          qs.map((q, i) => ({ notebook_id: nb.id, question_id: q.id, user_id: currentUser.id, position: i }))
+        );
+        await loadData();
+      } else {
+        state.notebooks.unshift({ id: uid(), title, kind: 'custom', question_ids: qs.map(q => q.id) });
+        saveLocal();
+        refreshAllUI();
+      }
+      toast('Caderno criado!');
+    };
+
+    $('btnQuickFilterStudy').onclick = () => startRunner('Filtro Atual', getFilteredQuestions(), 'study');
+    $('btnQuickFilterExam').onclick = () => startRunner('Simulado (Filtro)', getFilteredQuestions(), 'exam');
+
+    window.openNotebook = (nbId, mode) => {
+      const nb = state.notebooks.find(n => n.id === nbId);
+      if (!nb) return;
+      const qs = nb.question_ids.map(id => state.questions.find(q => q.id === id)).filter(Boolean);
+      if (!qs.length) return toast('Caderno vazio.');
+      startRunner(nb.title, qs, mode);
+    };
+
+    window.startErrorsNotebook = () => {
+      const errIds = new Set();
+      state.attempts.forEach(a => {
+        if (!a.is_correct || a.marked_doubt) errIds.add(a.question_id);
+      });
+      const qs = state.questions.filter(q => errIds.has(q.id));
+      if (!qs.length) return toast('Você ainda não tem questões erradas ou com dúvida!');
+      startRunner('Caderno de Erros Dinâmico', qs, 'study');
+    };
+
+    // =========================================================================
+    // RUNNER (MODO ESTUDO / MODO SIMULADO)
+    // =========================================================================
+    function startRunner(title, qs, mode = 'study') {
+      if (!qs.length) return toast('Nenhuma questão para resolver.');
+      clearInterval(runner.timerId);
+      runner = {
+        title, mode, questions: qs, index: 0, selected: null,
+        eliminated: {}, answers: {}, timerSec: 0, timerId: null
+      };
+      $('runnerTitle').textContent = title;
+      $('runnerModeChip').textContent = mode === 'exam' ? 'Modo Simulado' : 'Modo Estudo';
+      $('btnFinishExam').classList.toggle('hidden', mode !== 'exam');
+      $('runnerTimerChip').classList.toggle('hidden', mode !== 'exam');
+      $('examReportCard').classList.add('hidden');
+
+      if (mode === 'exam') {
+        runner.timerId = setInterval(() => {
+          runner.timerSec++;
+          const m = String(Math.floor(runner.timerSec / 60)).padStart(2, '0');
+          const s = String(runner.timerSec % 60).padStart(2, '0');
+          $('runnerTimerChip').textContent = `⏱ ${m}:${s}`;
+        }, 1000);
+      }
+
+      switchView('runner');
+      renderCurrentQuestion();
+    }
+
+    function renderCurrentQuestion() {
+      const q = runner.questions[runner.index];
+      if (!q) {
+        $('runnerEmpty').classList.remove('hidden');
+        $('runnerCard').classList.add('hidden');
+        return;
+      }
+      $('runnerEmpty').classList.add('hidden');
+      $('runnerCard').classList.remove('hidden');
+      $('runnerProgressChip').textContent = `${runner.index + 1} / ${runner.questions.length}`;
+      $('aiBox').classList.add('hidden');
+
+      const ans = runner.answers[q.id];
+      runner.selected = ans ? ans.selected : null;
+
+      $('qMetaChips').innerHTML = [
+        q.subject && `<span class="chip">${q.subject}</span>`,
+        q.exam_board && `<span class="chip">${q.exam_board}</span>`,
+        q.year && `<span class="chip">${q.year}</span>`
+      ].filter(Boolean).join('');
+
+      const hist = state.attempts.filter(a => a.question_id === q.id);
+      const okCount = hist.filter(a => a.is_correct).length;
+      const errCount = hist.length - okCount;
+      $('qHistoryChip').innerHTML = hist.length
+        ? `<span class="chip chip-ok">✓ ${okCount}</span><span class="chip chip-err">✕ ${errCount}</span>`
+        : `<span class="chip">Inédita</span>`;
+
+      $('qStem').innerHTML = q.stem_md.replace(/
+/g, '<br>');
+      const elimSet = runner.eliminated[q.id] || new Set();
+
+      $('qOptions').innerHTML = (q.options || []).map(o => {
+        let cls = 'option-row';
+        if (runner.selected === o.label) cls += ' selected';
+        if (elimSet.has(o.label)) cls += ' eliminated';
+        if (ans && runner.mode === 'study') {
+          if (o.label === q.correct_option) cls += ' correct';
+          else if (o.label === ans.selected && !ans.is_correct) cls += ' wrong';
+        }
+        return `
+          <div class="${cls}" onclick="selectOption('${o.label}')">
+            <span class="opt-letter">${o.label})</span>
+            <span class="opt-text">${o.content_md}</span>
+            <button class="strike-btn" onclick="event.stopPropagation();toggleEliminate('${o.label}')">Riscar</button>
+          </div>
+        `;
+      }).join('');
+
+      const fb = $('feedbackBox');
+      if (ans && runner.mode === 'study') {
+        fb.classList.remove('hidden');
+        fb.innerHTML = ans.is_correct
+          ? `<strong style="color:var(--success);">✓ Resposta correta!</strong> Gabarito: ${q.correct_option || 'N/D'}`
+          : `<strong style="color:var(--danger);">✕ Incorreta.</strong> Você marcou ${ans.selected}. Gabarito: <strong>${q.correct_option || 'N/D'}</strong>`;
+      } else {
+        fb.classList.add('hidden');
+      }
+
+      $('qNoteInput').value = state.notes[q.id] || '';
+      renderLatex($('qStem'));
+      renderLatex($('qOptions'));
+    }
+
+    window.selectOption = label => {
+      runner.selected = label;
+      renderCurrentQuestion();
+    };
+
+    window.toggleEliminate = label => {
+      const q = runner.questions[runner.index];
+      if (!q) return;
+      const set = (runner.eliminated[q.id] ||= new Set());
+      if (set.has(label)) set.delete(label); else set.add(label);
+      renderCurrentQuestion();
+    };
+
+    async function saveAttempt(q, selected, isCorrect, doubt = false) {
+      const att = {
+        id: uid(), question_id: q.id, selected_option: selected,
+        is_correct: isCorrect, marked_doubt: doubt, answered_at: new Date().toISOString()
+      };
+      state.attempts.unshift(att);
+      if (sb && currentUser && !isLocalMode) {
+        await sb.from('question_attempts').insert({
+          user_id: currentUser.id, question_id: q.id, selected_option: selected,
+          is_correct: isCorrect, marked_doubt: doubt
+        });
+      } else {
+        saveLocal();
+      }
+      refreshStats();
+    }
+
+    $('btnConfirmAnswer').onclick = async () => {
+      const q = runner.questions[runner.index];
+      if (!q) return;
+      if (!runner.selected) return toast('Selecione uma alternativa primeiro.');
+      const isCorrect = q.correct_option ? runner.selected === q.correct_option : false;
+      runner.answers[q.id] = { selected: runner.selected, is_correct: isCorrect };
+      await saveAttempt(q, runner.selected, isCorrect, false);
+      renderCurrentQuestion();
+    };
+
+    $('btnMarkDoubt').onclick = async () => {
+      const q = runner.questions[runner.index];
+      if (!q) return;
+      await saveAttempt(q, runner.selected || '', false, true);
+      toast('Marcada com dúvida e adicionada ao Caderno de Erros.');
+    };
+
+    $('btnPrevQ').onclick = () => {
+      if (runner.index > 0) { runner.index--; renderCurrentQuestion(); }
+    };
+    $('btnNextQ').onclick = () => {
+      if (runner.index < runner.questions.length - 1) { runner.index++; renderCurrentQuestion(); }
+    };
+
+    $('btnFinishExam').onclick = () => {
+      clearInterval(runner.timerId);
+      const total = runner.questions.length;
+      const answered = Object.keys(runner.answers).length;
+      const correct = Object.values(runner.answers).filter(a => a.is_correct).length;
+      const pct = total ? Math.round((correct / total) * 100) : 0;
+      const box = $('examReportCard');
+      box.classList.remove('hidden');
+      box.innerHTML = `
+        <h2 style="margin-top:0;">Boletim do Simulado</h2>
+        <div class="grid grid-3">
+          <div><div class="stat-label">Respondidas</div><div class="stat-value">${answered} / ${total}</div></div>
+          <div><div class="stat-label">Acertos</div><div class="stat-value" style="color:var(--success);">${correct}</div></div>
+          <div><div class="stat-label">Aproveitamento</div><div class="stat-value">${pct}%</div></div>
+        </div>
+      `;
+    };
+
+    $('btnSaveNote').onclick = async () => {
+      const q = runner.questions[runner.index];
+      if (!q) return;
+      const note = $('qNoteInput').value;
+      state.notes[q.id] = note;
+      if (sb && currentUser && !isLocalMode) {
+        await sb.from('user_question_notes').upsert({
+          user_id: currentUser.id, question_id: q.id, note_md: note, updated_at: new Date().toISOString()
+        });
+      } else {
+        saveLocal();
+      }
+      toast('Anotação salva!');
+    };
+
+    $('btnExplainAi').onclick = async () => {
+      const q = runner.questions[runner.index];
+      if (!q) return;
+      const box = $('aiBox');
+      box.classList.remove('hidden');
+      box.textContent = 'Analisando questão com IA...';
+      try {
+        const res = await fetch(CFG.AI_EXPLAIN_ENDPOINT || '/api/explain', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            stem: q.stem_md, options: q.options,
+            correct_option: q.correct_option, user_option: runner.selected
+          })
+        });
+        const data = await res.json();
+        box.textContent = data.explanation || data.error || 'Sem resposta da IA.';
+      } catch (err) {
+        box.textContent = 'Para ativar a explicação por IA, configure GEMINI_API_KEY ou OPENAI_API_KEY na Vercel.';
+      }
+    };
+
+    // Atalhos de teclado: A-E, Enter, setas
+    document.addEventListener('keydown', e => {
+      if ($('view-runner').classList.contains('hidden')) return;
+      if (['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)) return;
+      const k = e.key.toUpperCase();
+      if (['A','B','C','D','E'].includes(k)) selectOption(k);
+      else if (e.key === 'Enter') $('btnConfirmAnswer').click();
+      else if (e.key === 'ArrowRight') $('btnNextQ').click();
+      else if (e.key === 'ArrowLeft') $('btnPrevQ').click();
+    });
+
+    // =========================================================================
+    // REVISÃO ESPAÇADA (SRS: 1, 7, 14, 30 DIAS)
+    // =========================================================================
+    window.scheduleSrs = async days => {
+      const q = runner.questions[runner.index];
+      if (!q) return;
+      const due = new Date(Date.now() + days * 86400000).toISOString();
+      state.srs[q.id] = { question_id: q.id, interval_days: days, due_at: due };
+      if (sb && currentUser && !isLocalMode) {
+        await sb.from('srs_reviews').upsert({
+          user_id: currentUser.id, question_id: q.id, interval_days: days, due_at: due, last_reviewed_at: new Date().toISOString()
+        });
+      } else {
+        saveLocal();
+      }
+      refreshStats();
+      toast(`Revisão agendada para daqui a ${days} dia(s)!`);
+    };
+
+    window.openSrsQueue = () => {
+      switchView('srs');
+      renderSrs();
+    };
+
+    $('btnStartSrs').onclick = () => {
+      const now = Date.now();
+      const qs = Object.values(state.srs)
+        .filter(s => new Date(s.due_at).getTime() <= now)
+        .map(s => state.questions.find(q => q.id === s.question_id))
+        .filter(Boolean);
+      if (!qs.length) return toast('Nenhuma revisão vencida hoje!');
+      startRunner('Revisão Espaçada do Dia', qs, 'study');
+    };
+
+    function renderSrs() {
+      const items = Object.values(state.srs).sort((a, b) => new Date(a.due_at) - new Date(b.due_at));
+      if (!items.length) {
+        $('srsList').innerHTML = 'Nenhuma revisão agendada ainda. Use os botões "1, 7, 14, 30 dias" ao resolver questões.';
+        return;
+      }
+      $('srsList').innerHTML = items.map(s => {
+        const q = state.questions.find(x => x.id === s.question_id);
+        const dueDate = new Date(s.due_at).toLocaleDateString('pt-BR');
+        const isDue = new Date(s.due_at).getTime() <= Date.now();
+        return `
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);gap:10px;">
+            <div>
+              <strong>${q ? (q.subject || 'Questão') : 'Questão'}</strong> — ${q ? q.stem_md.slice(0, 75) + '...' : ''}
+            </div>
+            <span class="chip ${isDue ? 'chip-err' : ''}">${isDue ? 'Vence hoje/atrasada' : 'Vence ' + dueDate} (${s.interval_days}d)</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // DASHBOARD & HELPERS
+    // =========================================================================
+    function refreshStats() {
+      const totalQ = state.questions.length;
+      const totalAtt = state.attempts.length;
+      const totalOk = state.attempts.filter(a => a.is_correct).length;
+      const acc = totalAtt ? Math.round((totalOk / totalAtt) * 100) : 0;
+      const due = Object.values(state.srs).filter(s => new Date(s.due_at).getTime() <= Date.now()).length;
+
+      $('stTotalQ').textContent = totalQ;
+      $('stAttempts').textContent = totalAtt;
+      $('stAccuracy').textContent = acc + '%';
+      $('stSrsDue').textContent = due;
+      $('srsBadge').textContent = due;
+      $('srsBadge').classList.toggle('hidden', due === 0);
+
+      const bySubj = {};
+      state.attempts.forEach(a => {
+        const q = state.questions.find(x => x.id === a.question_id);
+        const s = q?.subject || 'Geral';
+        bySubj[s] = bySubj[s] || { ok: 0, total: 0 };
+        bySubj[s].total++;
+        if (a.is_correct) bySubj[s].ok++;
+      });
+      const entries = Object.entries(bySubj);
+      $('subjectStatsList').innerHTML = entries.length
+        ? entries.map(([s, v]) => {
+            const p = Math.round((v.ok / v.total) * 100);
+            return `<div style="margin-bottom:10px;">
+              <div style="display:flex;justify-content:space-between;font-size:.86rem;">
+                <strong>${s}</strong><span>${p}% (${v.ok}/${v.total})</span>
+              </div>
+              <div class="progress-bar"><div style="width:${p}%;"></div></div>
+            </div>`;
+          }).join('')
+        : 'Resolva questões para ver pontos fortes e fracos.';
+    }
+
+    function refreshFiltersAndNotebooks() {
+      const subjects = [...new Set(state.questions.map(q => q.subject).filter(Boolean))];
+      const boards = [...new Set(state.questions.map(q => q.exam_board).filter(Boolean))];
+      $('fltSubject').innerHTML = '<option value="">Todas</option>' + subjects.map(s => `<option>${s}</option>`).join('');
+      $('fltBoard').innerHTML = '<option value="">Todas</option>' + boards.map(b => `<option>${b}</option>`).join('');
+
+      $('notebooksList').innerHTML = state.notebooks.length
+        ? state.notebooks.map(n => `
+          <div class="card">
+            <h3 style="margin:0 0 6px;">${n.title}</h3>
+            <div style="color:var(--muted);font-size:.84rem;margin-bottom:12px;">
+              ${(n.question_ids || []).length} questões • ${n.kind === 'pdf_auto' ? 'PDF Automático' : 'Personalizado'}
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-sm" onclick="openNotebook('${n.id}','study')">Modo Estudo</button>
+              <button class="btn btn-ghost btn-sm" onclick="openNotebook('${n.id}','exam')">Modo Simulado</button>
+            </div>
+          </div>
+        `).join('')
+        : '<div class="card" style="color:var(--muted);">Nenhum caderno criado ainda. Importe um PDF ou carregue as questões de exemplo.</div>';
+    }
+
+    function refreshAllUI() {
+      refreshStats();
+      refreshFiltersAndNotebooks();
+      renderSrs();
+    }
+
+    window.seedSampleQuestions = async () => {
+      const samples = [
+        {
+          number_label: '1', subject: 'Matemática', topic: 'Equação do 2º Grau', exam_board: 'Exemplo', year: 2026,
+          stem_md: 'Qual é o valor das raízes reais da equação $x^2 - 5x + 6 = 0$?',
+          correct_option: 'B',
+          options: [
+            { label: 'A', content_md: '$1$ e $6$' },
+            { label: 'B', content_md: '$2$ e $3$' },
+            { label: 'C', content_md: '$-2$ e $-3$' },
+            { label: 'D', content_md: '$0$ e $5$' }
+          ]
+        },
+        {
+          number_label: '2', subject: 'Física', topic: 'Cinemática', exam_board: 'Exemplo', year: 2026,
+          stem_md: 'Um móvel parte do repouso com aceleração constante $a = 2\,m/s^2$. Após $t = 5\,s$, sua velocidade será:',
+          correct_option: 'C',
+          options: [
+            { label: 'A', content_md: '$5\,m/s$' },
+            { label: 'B', content_md: '$7\,m/s$' },
+            { label: 'C', content_md: '$10\,m/s$' },
+            { label: 'D', content_md: '$25\,m/s$' }
+          ]
+        },
+        {
+          number_label: '3', subject: 'Português', topic: 'Crase', exam_board: 'Exemplo', year: 2026,
+          stem_md: 'Assinale a alternativa em que o uso da crase está **CORRETO**:',
+          correct_option: 'A',
+          options: [
+            { label: 'A', content_md: 'Ele chegou à escola cedo.' },
+            { label: 'B', content_md: 'Vou à pé para o treino.' },
+            { label: 'C', content_md: 'Entreguei o livro à ele.' },
+            { label: 'D', content_md: 'Começou à chover forte.' }
+          ]
+        }
+      ];
+
+      const ids = [];
+      for (const s of samples) {
+        if (sb && currentUser && !isLocalMode) {
+          const { data: q } = await sb.from('questions').insert({
+            user_id: currentUser.id, number_label: s.number_label, stem_md: s.stem_md,
+            correct_option: s.correct_option, subject: s.subject, topic: s.topic, exam_board: s.exam_board, year: s.year
+          }).select().single();
+          if (q) {
+            ids.push(q.id);
+            await sb.from('question_options').insert(
+              s.options.map((o, i) => ({ question_id: q.id, user_id: currentUser.id, label: o.label, content_md: o.content_md, position: i }))
+            );
+          }
+        } else {
+          const id = uid();
+          state.questions.unshift({ id, ...s });
+          ids.push(id);
+        }
+      }
+      if (sb && currentUser && !isLocalMode) await loadData();
+      else { saveLocal(); refreshAllUI(); }
+      startRunner('Questões de Exemplo', state.questions.filter(q => ids.includes(q.id)), 'study');
+      toast('3 questões de exemplo carregadas!');
+    };
+
+    // Start
+    initAuth();
+  </script>
+</body>
+</html>
