@@ -27,7 +27,7 @@ function recognizeStart(line){
   let m=line.match(qStart);return m?{n:Number(m[1]||m[3]),rest:(m[2]||m[4]||'').trim()}:null;
 }
 function joinItems(items){let out='',right=-Infinity;for(let item of [...items].sort((a,b)=>a.x-b.x)){if(out&&item.x-right>Math.max(1,item.h*.11)&&!out.endsWith(' ')&&!item.text.startsWith(' '))out+=' ';out+=item.text;right=Math.max(right,item.x+item.w)}return out.replace(/\s+/g,' ').trim()}
-function pageLines(items,width,page,height=842){const rows=rowLines(items.filter(o=>!(o.str&&/^\d{1,4}$/.test(o.str.trim())&&Math.abs(Number(o.str.trim())-page)<=5&&o.transform[5]<height*.15&&(o.transform[4]<width*.085||o.transform[4]>width*.90))));let anchors=[];for(let r of rows){let seq=[...r.items].sort((a,b)=>a.x-b.x);for(let i=0;i<seq.length;i++){if(recognizeStart(seq[i].text.trim())||(/^quest[ãa]o$/i.test(seq[i].text.trim())&&seq[i+1]&&bareNum.test(seq[i+1].text)))anchors.push(seq[i].x)}}
+function pageLines(items,width,page,height=842){const rows=rowLines(items.filter(o=>!(o.str&&/^\d{1,4}$/.test(o.str.trim())&&Math.abs(Number(o.str.trim())-page)<=5&&o.transform[5]<height*.15&&(o.transform[4]<width*.085||o.transform[4]>width*.90)&&!items.some(a=>/^[A-E]$/i.test(a.str?.trim())&&Math.abs(a.transform[5]-o.transform[5])<=3&&a.transform[4]>o.transform[4]&&a.transform[4]-o.transform[4]<width*.15))));let anchors=[];for(let r of rows){let seq=[...r.items].sort((a,b)=>a.x-b.x);for(let i=0;i<seq.length;i++){if(recognizeStart(seq[i].text.trim())||(/^quest[ãa]o$/i.test(seq[i].text.trim())&&seq[i+1]&&bareNum.test(seq[i+1].text)))anchors.push(seq[i].x)}}
 let left=anchors.filter(x=>x<width*.35),right=anchors.filter(x=>x>width*.47&&x<width*.8),split=left.length>=1&&right.length>=1;
  // Text-heavy continuation pages can have no numbered anchors on one side.
  // Detect two aligned text columns, unless many text runs cross the gutter.
@@ -51,7 +51,7 @@ const keyHeader=/^(?:gabarito(?:\s+(?:(?:oficial|preliminar|definitivo|comentado
 const keyHeaderLoose=/^\s*(?:gabarito|respostas corretas)(?:\s|[:\-–]|$)/i;
 const answerSheet=/^(?:folha|cart[ãa]o|grade)\s+(?:de\s+)?respostas\s*$/i;
 const sectionTitle=/^quest[õo]es\s+(?:adaptadas|in[ée]ditas|autorais|objetivas|comentadas)\s*$/i;
-const navFooter=/^in[íi]cio\s+quest[õo]es\s+(?:folha|cart[ãa]o)\s+de\s+respostas\s+gabarito(?:\s+\d+)?$/i;
+const navFooter=/^in[íi]cio\s+quest[õo]es\s+(?:folha|cart[ãa]o)\s+de\s+respostas\s+gabarito(?:\s+resumo e fontes)?(?:\s+\d+)?$/i;
 function edgeSignature(l){
  if(!Number.isFinite(l.y)||!Number.isFinite(l.height)||!(l.y<l.height*.095||l.y>l.height*.91)||recognizeStart(l.text)||altStart.test(l.text)||keyHeader.test(l.text)||answerSheet.test(l.text))return '';
  return normalize(l.text).replace(/\d+/g,'#').replace(/\s+/g,' ').trim();
@@ -258,7 +258,100 @@ function parseLongQuestions(lines,metadata={},filename=''){
  }
  return {questions,key,bodyLines:cleaned.slice(0,lastIndex),docInfo,fileHint,large:true}
 }
+// Exercise cards with explicit adapted/original labels and a separate review
+// table: the answer letter is vertically centred, while the printed answer
+// and comment are aligned in the text column. Use geometry, not reading order.
+function cardWorkbookHeader(text){
+ const author=text.match(/^(\d{1,4})\s+(?:treino|quest[ãa]o)\s+autoral\s+in[ée]dit[ao]$/i);
+ if(author)return {n:+author[1],info:{board:'Autoral'}};
+ const header=text.match(/^(\d{1,4})\s+(.+?)\s*›?\s+adaptada$/i);
+ if(!header)return null;
+ const m=header[2].trim().match(/^(.+?)\s*\/\s*(.+?)\s*(?:\/\s*|\s+)((?:19|20)\d{2})(?:\s*\/\s*(.+?))?\s*›?$/);
+ if(!m)return null;
+ const board=boardFrom(m[1]);if(!board)return null;
+ return {n:+header[1],info:{board,institution:m[2].trim(),year:m[3],sourceRef:'Adaptada'+(m[4]?' — '+m[4].trim():'')}};
+}
+const cardReviewTitle=/^gabarito\s+(?:e revis[ãa]o|com revis[ãa]o(?: r[áa]pida)?|comentado)\s*$/i;
+function cardWorkbookKey(pages,questions){
+ const found=new Map(),ambiguous=new Set();
+ for(const ls of pages){
+  if(!ls.some(l=>cardReviewTitle.test(l.text)))continue;
+  const anchors=ls.flatMap(l=>{
+   const m=l.text.match(/^\s*(\d{1,4})\s+([A-E])\s*$/i);
+   return m&&Number.isFinite(l.y)&&Number.isFinite(l.x)?[{...l,n:+m[1],answer:m[2].toUpperCase()}]:[];
+  }).sort((a,b)=>b.y-a.y);
+  if(!anchors.length)continue;
+  // A numeric footer or number in commentary is not a key: entries must
+  // share the left column. Reject conflicting repeated answers.
+  const minX=Math.min(...anchors.map(a=>a.x)),rows=anchors.filter(a=>Math.abs(a.x-minX)<8);
+  const spacings=rows.slice(1).map((a,i)=>rows[i].y-a.y).filter(d=>d>12).sort((a,b)=>a-b);
+  const spacing=spacings.length?spacings[Math.floor(spacings.length/2)]:0;
+  for(let i=0;i<rows.length;i++){
+   const a=rows[i],next=rows[i+1],q=questions.get(a.n);
+   const top=a.y+8, bottom=Math.max(next?next.y+8:0,spacing?a.y-spacing+8:0);
+   const cell=ls.filter(l=>l.x>a.x+20&&l.y<=top&&l.y>bottom&&!navFooter.test(l.text)).sort((x,y)=>y.y-x.y);
+   // The answer and the commentary are both printed in the right column.
+   // Preserve their text, stripping the repeated answer only when it matches
+   // the beginning of the cell exactly (ignoring line breaks/spacing).
+   let full=cell.map(l=>l.text).join(' ').replace(/\s+/g,' ').trim();
+   const answer=q?.alternatives.find(x=>x.label===a.answer)?.content?.replace(/\s+/g,' ').trim()||'';
+   let explanation=full;
+   if(answer&&full.startsWith(answer+' '))explanation=full.slice(answer.length).trim();
+   if(found.has(a.n)&&found.get(a.n).answer!==a.answer)ambiguous.add(a.n);
+   else if(!found.has(a.n))found.set(a.n,{answer:a.answer,explanation});
+  }
+ }
+ for(const n of ambiguous)found.delete(n);
+ return found;
+}
+function parseCardWorkbook(lines,metadata={},filename=''){
+ // Require actual card headers and a real review/answer-sheet section, not
+ // simply a filename or a number mentioned in a table of contents.
+ const pages=new Map();
+ for(const l of lines){if(!pages.has(l.page))pages.set(l.page,[]);pages.get(l.page).push(l)}
+ if(!lines.some(l=>cardReviewTitle.test(l.text)))return null;
+ const headings=lines.filter(l=>cardReviewTitle.test(l.text)||answerSheet.test(l.text));
+ const stop=Math.min(...headings.map(l=>l.page));
+ if(!Number.isFinite(stop)||stop<=1)return null;
+ const candidates=lines.filter(l=>l.page<stop&&cardWorkbookHeader(l.text));
+ if(candidates.length<2||new Set(candidates.map(l=>cardWorkbookHeader(l.text).n)).size!==candidates.length)return null;
+ const hint=workbookSubjectHint(lines,filename);
+ const docInfo=inferDocumentInfo(lines,filename),fileHint=hint||fileSection(filename);
+ // The cover describes a collection, not the original institution of every
+ // adapted exercise. Do not assign PMPE/AOCP as provenance of authorial items.
+ const clean=cleanPdfLines(lines),questions=[];
+ let current=null,active=null;
+ for(const l of clean){
+  if(l.page>=stop)break;
+  const head=cardWorkbookHeader(l.text);
+  if(head){
+   current=qBase({...head.info,...metadata,number:head.n,statement:'',type:'MC',page:l.page,endPage:l.page,sourceSection:hint,confidence:'low'});
+   questions.push(current);active=null;continue;
+  }
+  if(!current)continue;
+  if(navFooter.test(l.text)||sectionTitle.test(l.text)||hint&&cleanClass(l.text)===cleanClass(hint.label)||l.y>l.height*.91&&/\b(?:questoes|caderno|complemento)\b/.test(cleanClass(l.text)))continue;
+  current.endPage=l.page;
+  const m=l.text.match(altStart);
+  if(m){active=(m[1]||m[2]||m[3]).toUpperCase();const a=current.alternatives.find(a=>a.label===active);a.content+=(a.content?'\n':'')+m[4];}
+  else if(active){const a=current.alternatives.find(a=>a.label===active);a.content+=(a.content?'\n':'')+l.text;}
+  else current.statement+=(current.statement?'\n':'')+l.text;
+ }
+ // Strong positive evidence only; other PDF formats retain the previous parser.
+ if(questions.length!==candidates.length||questions.filter(q=>q.statement.trim()&&q.alternatives.filter(a=>a.content.trim()).length>=4).length<questions.length*.75)return null;
+ const entries=cardWorkbookKey([...pages.values()],new Map(questions.map(q=>[q.number,q]))),key=Object.fromEntries([...entries].map(([n,row])=>[n,row.answer]));
+ // Do not select a partial card parser for a format with many unrecognized
+ // headers. Minor gaps remain visible in the ordinary import diagnostics.
+ if(entries.size>questions.length*1.1)return null;
+ for(const q of questions){
+  const row=entries.get(q.number);
+  if(row){q.answer=useKey(q,row.answer);if(q.answer)q.explanation=row.explanation;}
+  q.confidence=q.statement.trim()&&q.alternatives.filter(a=>a.content.trim()).length===5&&q.answer?'high':'low';
+  assignClassification(q,hint,{},fileHint);
+ }
+ return {questions,key,bodyLines:clean.filter(l=>l.page<stop),docInfo,fileHint,cardWorkbook:true};
+}
 function parseQuestions(lines,metadata={},filename=''){
+ const cards=parseCardWorkbook(lines,metadata,filename);if(cards)return cards;
  const legacy=isLongWorkbook(lines)?parseLongQuestions(lines,metadata,filename):parseQuestionsStandard(lines,metadata,filename);
  return typeof smartPreferAdaptive==='function'?smartPreferAdaptive(lines,legacy,metadata,filename):legacy;
 }
