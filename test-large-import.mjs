@@ -7,7 +7,7 @@ import {fileURLToPath} from 'node:url';
 const root=fileURLToPath(new URL('.',import.meta.url));
 const pdfjs=await import((process.env.PDFJS_DIR||'pdfjs-dist')+'/legacy/build/pdf.mjs');
 const context=vm.createContext({console,crypto:globalThis.crypto,Date,Math,structuredClone,Uint8Array,atob,Blob,URL,Map,Set,JSON,assert,pdfjs,fs});
-vm.runInContext(['data.js','classify.js','pdf.js','smart-import.js'].map(n=>fs.readFileSync(root+'src/'+n,'utf8')).join('\n')+`
+vm.runInContext(['data.js','classify.js','edital.js','classification-review.js','pdf.js','smart-import.js'].map(n=>fs.readFileSync(root+'src/'+n,'utf8')).join('\n')+`
 globalThis.test=async(path,expected,answered)=>{
  const start=Date.now();
  const pdf=await pdfjs.getDocument({data:new Uint8Array(fs.readFileSync(path)),useWasm:false,useSystemFonts:true,isEvalSupported:false}).promise;

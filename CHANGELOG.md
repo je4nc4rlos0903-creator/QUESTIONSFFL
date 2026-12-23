@@ -1,5 +1,13 @@
 # Histórico de versões
 
+## 0.8.0 — catálogo PMPE e reanálise a cada 48h
+
+- Banco inicial de 300 questões autorais comentadas (50 por disciplina do edital de Soldado 001/2026), categorizadas por assunto; catálogo offline, adição por disciplina/assunto ou pacote e cadernos idempotentes.
+- Mapa de 60 tópicos distintos do edital, com contagem de questões prontas e questões pessoais reconhecidas, sem fingir cobertura completa de 50 por tópico.
+- Classificação por termos específicos do edital, cabeçalho, enunciado, alternativa correta indicada pelo gabarito e comentário; menor influência de distratores. Reanálise periódica local e aplicação opcional de campos vazios de alta confiança, preservando campos existentes e edições manuais.
+- Links do edital e portal oficial da banca, sem scraping de provas ou publicação de PDFs privados.
+- Rebuild do shell 0.8.0, sem mudanças na autenticação, nas políticas de acesso, no esquema do Supabase ou nos dados da conta.
+
 ## 0.7.0 — organização, simulados mistos e boletim por matéria
 
 - Corrige a estrutura encontrada na branch principal: o HTML e o service worker procuravam os arquivos v06 em `assets/`, enquanto eles estavam na raiz. O build agora gera diretamente no diretório publicado; manteve-se a organização estática. Os assets anteriores continuam em `assets/` por compatibilidade.

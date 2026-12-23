@@ -1,7 +1,7 @@
 import fs from 'node:fs';import vm from 'node:vm';import assert from 'node:assert/strict';import {fileURLToPath} from 'node:url';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const ctx=vm.createContext({console,assert,crypto:globalThis.crypto,Date,Math,structuredClone,Uint8Array,atob,Blob,URL,Map,Set,JSON,TextEncoder,document:{querySelector:()=>null,querySelectorAll:()=>[]},confirm:()=>true});
-const source=['data.js','classify.js','pdf.js','smart-import.js'].map(x=>fs.readFileSync(root+'src/'+x,'utf8')).join('\n');
+const source=['data.js','classify.js','edital.js','classification-review.js','pdf.js','smart-import.js'].map(x=>fs.readFileSync(root+'src/'+x,'utf8')).join('\n');
 vm.runInContext(source+`
 let sourceA=\`Q123456
 Língua Portuguesa

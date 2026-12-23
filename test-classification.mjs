@@ -6,7 +6,7 @@ const root=fileURLToPath(new URL('.',import.meta.url));
 const base=process.env.PDFJS_DIR||'pdfjs-dist';
 const pdfjs=await import(base+'/legacy/build/pdf.mjs');
 const ctx=vm.createContext({console,crypto:globalThis.crypto,Date,Math,structuredClone,Uint8Array,atob,Blob,URL,Map,Set,JSON,assert,pdfjs,fs,pdfPath:process.argv[2],mixedPath:process.argv[3]});
-vm.runInContext(['data.js','classify.js','pdf.js','ui.js'].map(n=>fs.readFileSync(root+'src/'+n,'utf8')).join('\n')+`
+vm.runInContext(['data.js','classify.js','edital.js','classification-review.js','pdf.js','ui.js'].map(n=>fs.readFileSync(root+'src/'+n,'utf8')).join('\n')+`
 (async()=>{
  let p=classifyQuestion(qBase({statement:'Um produto de R$ 100 recebeu desconto de 20%. Calcule o preço final.'}));
  assert.equal(p.subject,'Matemática');assert.equal(p.topic,'Aritmética');assert.equal(p.subtopic,'Porcentagem');

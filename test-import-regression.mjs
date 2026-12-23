@@ -6,7 +6,7 @@ const root=fileURLToPath(new URL('.',import.meta.url));
 const base=process.env.PDFJS_DIR||'pdfjs-dist';
 const pdfjs=await import(base+'/legacy/build/pdf.mjs');
 const ctx=vm.createContext({console,crypto:globalThis.crypto,Date,Math,structuredClone,Uint8Array,atob,Blob,URL,Map,Set,JSON,assert,pdfjs,fs,pdfPath:process.argv[2]});
-vm.runInContext(fs.readFileSync(root+'src/data.js','utf8')+'\n'+fs.readFileSync(root+'src/classify.js','utf8')+'\n'+fs.readFileSync(root+'src/pdf.js','utf8')+'\n'+fs.readFileSync(root+'src/smart-import.js','utf8')+`
+vm.runInContext(fs.readFileSync(root+'src/data.js','utf8')+'\n'+fs.readFileSync(root+'src/classify.js','utf8')+'\n'+fs.readFileSync(root+'src/edital.js','utf8')+'\n'+fs.readFileSync(root+'src/classification-review.js','utf8')+'\n'+fs.readFileSync(root+'src/pdf.js','utf8')+'\n'+fs.readFileSync(root+'src/smart-import.js','utf8')+`
 (async()=>{
  const sample=[
  [1,810,'CADERNO DE QUESTÕES'],[1,650,'01–02 Questões adaptadas'],

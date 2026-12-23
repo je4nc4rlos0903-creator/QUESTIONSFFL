@@ -143,6 +143,7 @@ function detectSection(s){
  let t=cleanClass(s).replace(/^\s*\d{1,2}\s*[.):-]\s*/,'');
  if(t.length>125||/[?!]/.test(t)||/^\d{3,}/.test(t))return null;
  if(/^(?:matematica\s*(?:e|\/)\s*raciocinio logico|raciocinio logico\s*(?:e|\/)\s*matematica)\b/.test(t))return {allowed:['Matemática','Raciocínio Lógico'],label:s};
+ if(/^direitos humanos e legislacao (?:extravagante|especial|especifica)$/.test(t))return {allowed:['Direitos Humanos','Legislação Específica'],label:s};
  let subject=subjectCanonical(t);
  if(!subject&&/^(?:art(?:igo)?\.?\s*5[º°o]?|direitos e deveres individuais e coletivos)\s*(?:[-:]\s*(?:direitos (?:e garantias fundamentais|e deveres individuais e coletivos)|questoes|exercicios))?\s*$/.test(t))subject='Direito Constitucional';
  if(!subject)return null;
@@ -201,14 +202,14 @@ function inferDocumentInfo(lines,filename=''){
  return out;
 }
 function rankSubjects(q,allowed){
- const stem=cleanClass(q.statement),explain=cleanClass(q.explanation),other=cleanClass((q.alternatives||[]).map(a=>a.content).join(' '));
+ const stem=cleanClass(q.statement),explain=cleanClass(q.explanation),other=cleanClass(q.answer&&q.answer!=='X'?(q.alternatives||[]).find(a=>a.label===q.answer)?.content:'');
  return SUBJECTS.filter(x=>!allowed||allowed.includes(x.name)).map(x=>{
    let strong=x.signals.filter(re=>re.test(stem)).length,secondary=x.signals.filter(re=>re.test(other)).length,comments=x.signals.filter(re=>re.test(explain)).length;
-   return {name:x.name,score:strong*5+secondary*2+comments*2,strong};
+   return {name:x.name,score:strong*5+secondary*2+comments*4,strong};
  }).sort((a,b)=>b.score-a.score||b.strong-a.strong);
 }
 function topicGuess(subject,q,context){
- let stem=cleanClass(q.statement),alt=cleanClass((q.alternatives||[]).map(a=>a.content).join(' ')),exp=cleanClass(q.explanation);
+ let stem=cleanClass(q.statement),alt=cleanClass(q.answer&&q.answer!=='X'?(q.alternatives||[]).find(a=>a.label===q.answer)?.content:''),exp=cleanClass(q.explanation);
  const article5=subject==='Direito Constitucional'&&(context?.article5||isArticle5(stem)||isArticle5(q.topic));
  if(article5){
    let ref=String(q.explanation||'').match(/fundamento indicado no gabarito do PDF:\s*(.*)/i)?.[1]||'';
@@ -234,22 +235,25 @@ function classifyQuestion(q,section=null,docInfo={},fileHint=null){
  for(let k of ['board','year','institution','position'])if(!String(q[k]||'').trim()&&docInfo[k])out[k]=docInfo[k];
  let existing=String(q.subject||'').trim(),subject=subjectCanonical(existing)||existing;
  let ctx=section||fileHint;
+ const enhanced=typeof analysisCandidate==='function'?analysisCandidate({...q,sourceSection:section||q.sourceSection}):null;
  if(existing&&ctx?.subject&&subject!==ctx.subject)ctx=null;
  if(!subject){
    if(section?.subject){subject=section.subject;sources.subject='Cabeçalho do PDF';confidence='heading';}
+   else if(enhanced?.confidence==='alta'&&(!section?.allowed||section.allowed.includes(enhanced.subject))&&!(fileHint?.article5)){subject=enhanced.subject;sources.subject=enhanced.reason;confidence='review';}
    else if(fileHint?.subject&&!section?.allowed){subject=fileHint.subject;sources.subject='Nome do PDF';confidence='review';}
    else {let ranked=rankSubjects(q,section?.allowed),a=ranked[0],b=ranked[1];
     if(a&&(a.score>=5&&a.strong>=1||a.score>=6)&&a.score-(b?.score||0)>=2){subject=a.name;sources.subject='Conteúdo da questão';confidence='review';}
    }
-   if(subject)out.subject=subject;
+   if(subject&&!(Array.isArray(q.classificationLocks)?q.classificationLocks:[]).includes('subject'))out.subject=subject;
  }
  if(subject){
    if(ctx?.subject&&ctx.subject!==subject)ctx=null;
    let guess=topicGuess(subject,q,ctx);
-   if(!String(q.topic||'').trim()&&guess.topic){out.topic=guess.topic;sources.topic=guess.source;}
+   if(enhanced?.subject===subject&&enhanced.confidence==='alta'&&!ctx?.article5&&!isArticle5(q.statement)&&(!ctx?.topic||ctx.topic===enhanced.topic)&&enhanced.topic){guess={topic:enhanced.topic,subtopic:enhanced.subtopic,source:enhanced.reason};}
+   if(!(Array.isArray(q.classificationLocks)?q.classificationLocks:[]).includes('topic')&&!String(q.topic||'').trim()&&guess.topic){out.topic=guess.topic;sources.topic=guess.source;}
    let effectiveTopic=String(q.topic||out.topic||'').trim();
    let compatible=!effectiveTopic||cleanClass(effectiveTopic)===cleanClass(guess.topic)||subject==='Direito Constitucional'&&(isArticle5(effectiveTopic)||/direitos (?:e garantias )?fundamentais/.test(cleanClass(effectiveTopic)))&&guess.topic==='Direitos e garantias fundamentais';
-   if(!String(q.subtopic||'').trim()&&guess.subtopic&&compatible){out.subtopic=guess.subtopic;sources.subtopic=guess.source;}
+   if(!(Array.isArray(q.classificationLocks)?q.classificationLocks:[]).includes('subtopic')&&!String(q.subtopic||'').trim()&&guess.subtopic&&compatible){out.subtopic=guess.subtopic;sources.subtopic=guess.source;}
  }
  if(Object.keys(sources).length)out.classification={sources,confidence,needsReview:confidence!=='heading'||sources.topic==='Conteúdo da questão'||!out.subtopic&&!q.subtopic};
  return out;
@@ -266,7 +270,7 @@ let pendingClassification=null,classificationRun=0;
 function missingClass(q){return CLASS_FIELDS.some(k=>!String(q[k]||'').trim())}
 function mergeClassificationSuggestion(q,patch){
  let changed=false;
- for(let k of CLASS_FIELDS){if(!String(q[k]||'').trim()&&String(patch[k]||'').trim()){q[k]=patch[k];changed=true}}
+ for(let k of CLASS_FIELDS){if(!(Array.isArray(q.classificationLocks)?q.classificationLocks:[]).includes(k)&&!String(q[k]||'').trim()&&String(patch[k]||'').trim()){q[k]=patch[k];changed=true}}
  if(changed&&patch.classification)q.classification={...(q.classification||{}),...patch.classification,sources:{...(q.classification?.sources||{}),...(patch.classification.sources||{})}};
  return changed;
 }
