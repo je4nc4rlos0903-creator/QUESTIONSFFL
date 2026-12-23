@@ -1,5 +1,13 @@
 # Histórico de versões
 
+## 0.15.0 — gabaritos comentados e classificação de legislação
+
+- Corrige a leitura de linhas de tabela com número, letra e resumo juntos; mantém formatos com número/letra centralizados, identifica comentário completo pelo alinhamento e separa fontes de gabarito, inclusive arquivos separados. Conflitos, múltiplas respostas e OCR de baixa confiança permanecem pendentes.
+- Sete títulos legais reconhecidos pela capa ou nome exato do PDF, classificados em Legislação Específica e assunto correspondente. Metadados manuais preservados.
+- Contagem de gabaritos por PDF/lote e atalho para a página do gabarito integrado na revisão. Nenhuma alteração silenciosa de registros já publicados.
+- Lote novo: 7 PDFs, 322 páginas, 700 questões, 3.500 alternativas, 700 letras e 700 comentários conferidos de forma independente com Poppler, nenhuma pendência estrutural/classificação/gabarito. Gabarito separado testado também com as páginas de revisão dos sete PDFs. Publicação simulada e Chromium offline (390×844) de 7 cadernos, 698 questões únicas após reaproveitamento de duas idênticas; link da página original e persistência na recarga verificados. Regressão anterior: 11 PDFs, 4.409 registros, 4.408 completos, 4.404 gabaritos inequívocos.
+- Sem mudança de schema, autenticação, RLS, OCR ou Storage. Nenhum PDF privado no Git; reverter o PR restaura v0.14 sem apagar dados.
+
 ## 0.14.0 — OCR local e cartão-resposta
 
 - OCR local em português para páginas escaneadas e fotos, automático/reforçado/desligado; contraste, deskew, retry limitado, carregamento sob demanda, cancelamento e cache offline dos recursos versionados. Preserva o leitor digital e fluxo de revisão de PDFs anteriores. Gabaritos de baixa confiança não são aprovados automaticamente; OCR em texto/fórmulas/imagens complexas continua exigindo conferência.
