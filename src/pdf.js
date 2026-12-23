@@ -356,12 +356,18 @@ function parseQuestions(lines,metadata={},filename=''){
  return typeof smartPreferAdaptive==='function'?smartPreferAdaptive(lines,legacy,metadata,filename):legacy;
 }
 
-async function parseImport(meta){if(!selectedPdfFile)return toast('Selecione um PDF da prova.');if(draft?.busy)return;const file=selectedPdfFile,keyFile=selectedKeyFile;if(!dbOK)return toast('O banco local não está disponível neste navegador.');draft={busy:true,progress:0,status:'Abrindo PDF…',questions:[],idx:0,metadata:meta,file,keyFile,name:meta.name||file.name.replace(/\.pdf$/i,'')};render();
-try{let pdf=await loadPDF(file);draft.pdf=pdf;draft.pageCount=pdf.numPages;draft.status='Extraindo texto localmente…';render();
-const extracted=await extractPDF(pdf,(n,total)=>{draft.progress=pct(n,total);let x=$('#import-progress');if(x){x.style.width=draft.progress+'%';$('#import-progress-text').textContent='Página '+n+' de '+total}});draft.extracted=extracted;draft.status='Organizando questões e gabaritos…';render();await new Promise(r=>setTimeout(r,0));
+async function parsePdfDraft(file,keyFile,meta,progress=()=>{},keepPreview=true){
+ const d={busy:true,progress:0,status:'Abrindo PDF…',questions:[],idx:0,metadata:meta,file,keyFile,name:meta.name||file.name.replace(/\.pdf$/i,'')};
+ let pdf;
+ try{
+ progress('Abrindo PDF…',0);
+ pdf=await loadPDF(file);d.pdf=pdf;d.pageCount=pdf.numPages;
+ progress('Extraindo texto localmente…',0);
+ const extracted=await extractPDF(pdf,(n,total)=>progress('Página '+n+' de '+total,pct(n,total)));
+ progress('Organizando questões e gabaritos…',100);await new Promise(r=>setTimeout(r,0));
 let {questions,key,docInfo,fileHint}=parseQuestions(extracted.lines,typeof smartMetadata==='function'?smartMetadata(meta):meta,file.name);
-draft.autoDocInfo=docInfo;draft.fileHint=fileHint;
-if(keyFile){draft.status='Lendo gabarito separado…';render();let kp=await loadPDF(keyFile);try{let kl=await extractPDF(kp);key={...key,...keyFromText(kl.lines.map(l=>l.text).join('\n'))}}finally{await kp.destroy()}}
+d.autoDocInfo=docInfo;d.fileHint=fileHint;
+if(keyFile){progress('Lendo gabarito separado…',100);let kp=await loadPDF(keyFile);try{let kl=await extractPDF(kp);key={...key,...keyFromText(kl.lines.map(l=>l.text).join('\n'))}}finally{await kp.destroy()}}
 if(meta.manualKey)key={...key,...keyFromText(meta.manualKey)};
 let hadNone=!questions.length;if(hadNone){questions=[qBase({...meta,number:1,page:1,endPage:1,confidence:'low',statement:'',alternatives:meta.type==='TF'?[{label:'A',content:'Certo'},{label:'B',content:'Errado'}]:keys.map(label=>({label,content:''}))})]}
 for(let q of questions){q.answer=useKey(q,key[q.number])||q.answer;if(typeof safeSourceUrl==='function'&&meta.sourceUrl)q.sourceUrl=safeSourceUrl(meta.sourceUrl)}
@@ -375,27 +381,41 @@ else{
  if(duplicates.length)warnings.push('Há '+duplicates.length+' numeração(ões) repetida(s). Confira a separação.');
  if(extracted.withText<pdf.numPages)warnings.push('Algumas páginas podem ser escaneadas. Confira se não faltam questões.');
 }
-Object.assign(draft,{busy:false,questions,key,idx:0,originalPage:questions[0].page,sourceKind:'pdf',warning:warnings.join(' ')});if(typeof updateDraftDiagnostics==='function')updateDraftDiagnostics();render();toast(hadNone?'PDF aberto para cadastro manual.':questions.length+' questões encontradas. Revise antes de publicar.');
-}catch(e){console.error(e);draft=null;render();toast('Não foi possível ler o PDF: '+(e.message||e))}}
+Object.assign(d,{busy:false,questions,key,idx:0,originalPage:questions[0].page,sourceKind:'pdf',warning:warnings.join(' ')});
+ return d;
+ }catch(e){if(pdf)await pdf.destroy().catch(()=>{});d.pdf=null;throw e}
+ finally{if(!keepPreview&&d.pdf){await d.pdf.destroy().catch(()=>{});d.pdf=null;}}
+}
+async function parseImport(meta){
+ if(!selectedPdfFile)return toast('Selecione um PDF da prova.');
+ if(draft?.busy)return;
+ if(!dbOK)return toast('O banco local não está disponível neste navegador.');
+ const file=selectedPdfFile,keyFile=selectedKeyFile;
+ draft={busy:true,progress:0,status:'Abrindo PDF…',file,questions:[]};render();
+ try{
+ const parsed=await parsePdfDraft(file,keyFile,meta,(status,progress)=>{draft.status=status;draft.progress=progress;const x=$('#import-progress');if(x)x.style.width=progress+'%';const t=$('#import-progress-text');if(t)t.textContent=status;});
+ draft=parsed;updateDraftDiagnostics();render();toast(draft.questions.length+' questão(ões) para revisão.');
+ }catch(e){console.error(e);draft=null;render();toast('Não foi possível ler o PDF: '+(e.message||e))}
+}
 async function showPdfPage(pdf,p,holder){if(!pdf||!holder)return;holder.innerHTML='<div class="empty"><div class="spinner"></div>Renderizando página…</div>';try{let page=await pdf.getPage(Math.max(1,Math.min(pdf.numPages,p))),base=page.getViewport({scale:1}),scale=Math.min(1.65,Math.max(.7,(holder.clientWidth||450)/base.width*1.3)),viewport=page.getViewport({scale});if(!holder.isConnected)return;let canvas=document.createElement('canvas');canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);holder.replaceChildren(canvas);await page.render({canvas,canvasContext:canvas.getContext('2d'),viewport}).promise;if(!canvas.isConnected)return;}catch(e){if(holder.isConnected)holder.textContent='Não foi possível renderizar esta página: '+e.message}}
 function captureCurrentPage(){const canvas=$('#pdf-preview canvas');if(!canvas)return toast('Aguarde a página carregar.');const img=canvas.toDataURL('image/jpeg',.78);draft.questions[draft.idx].image=img;render();toast('Página original anexada à questão.')}
-function applyDraftFields(){if(!draft||draft.busy)return;let form=$('#draft-form');if(!form)return;let q=draft.questions[draft.idx];const before=typeof questionFingerprint==='function'?questionFingerprint(q)+'|'+questionAnswerIdentity(q):'';let fd=new FormData(form);for(let key of ['statement','subject','topic','subtopic','board','year','institution','position','difficulty','explanation','sourceUrl','sourceRef']){let v=fd.get(key)||'';if(key==='sourceUrl'&&typeof safeSourceUrl==='function')v=safeSourceUrl(v);if(typeof lockClassificationField==='function')lockClassificationField(q,key,v);if(q.classification?.sources?.[key]&&String(q[key]||'')!==v){delete q.classification.sources[key];if(!Object.keys(q.classification.sources).length)delete q.classification;}q[key]=v;}q.number=Number(fd.get('number'))||q.number;q.page=Math.max(1,Math.min(draft.pageCount,Number(fd.get('page'))||q.page));q.endPage=Math.max(q.page,Math.min(draft.pageCount,Number(fd.get('endPage'))||q.endPage||q.page));q.answer=fd.get('answer')||null;q.type=fd.get('type')||'MC';q.alternatives=(q.type==='TF'?['A','B']:keys).map(label=>({label,content:String(fd.get('alt_'+label)||'')}));if(typeof questionFingerprint==='function'&&before!==questionFingerprint(q)+'|'+questionAnswerIdentity(q)){q.reviewed=true;updateDraftDiagnostics()}}
+function applyDraftFields(){if(!draft||draft.busy)return;let form=$('#draft-form');if(!form)return;let q=draft.questions[draft.idx];const before=typeof questionFingerprint==='function'?questionFingerprint(q)+'|'+questionAnswerIdentity(q):'';let fd=new FormData(form);for(let key of ['statement','subject','topic','subtopic','board','year','institution','position','difficulty','explanation','sourceUrl','sourceRef']){let v=fd.get(key)||'';if(key==='sourceUrl'&&typeof safeSourceUrl==='function')v=safeSourceUrl(v);if(typeof lockClassificationField==='function')lockClassificationField(q,key,v);if(q.classification?.sources?.[key]&&String(q[key]||'')!==v){delete q.classification.sources[key];if(!Object.keys(q.classification.sources).length)delete q.classification;}q[key]=v;}q.number=Number(fd.get('number'))||q.number;q.page=Math.max(1,Math.min(draft.pageCount,Number(fd.get('page'))||q.page));q.endPage=Math.max(q.page,Math.min(draft.pageCount,Number(fd.get('endPage'))||q.endPage||q.page));q.answer=fd.get('answer')||null;q.type=fd.get('type')||'MC';q.alternatives=(q.type==='TF'?['A','B']:keys).map(label=>({label,content:String(fd.get('alt_'+label)||'')}));if(typeof questionFingerprint==='function'&&before!==questionFingerprint(q)+'|'+questionAnswerIdentity(q)){q.reviewed=true;}updateDraftDiagnostics();}
 function jumpDraft(i){applyDraftFields();draft.idx=Math.max(0,Math.min(draft.questions.length-1,i));draft.originalPage=draft.questions[draft.idx].page;render()}
 function addDraft(){applyDraftFields();let q=draft.questions[draft.idx];let next=qBase({...draft.metadata,number:Math.max(...draft.questions.map(x=>Number(x.number)||0))+1,page:q.page,endPage:q.page,confidence:'low'});draft.questions.splice(draft.idx+1,0,next);draft.idx++;if(typeof updateDraftDiagnostics==='function')updateDraftDiagnostics();render()}
 function deleteDraft(){if(draft.questions.length===1)return toast('Mantenha ao menos uma questão.');if(!confirm('Remover esta questão da importação?'))return;draft.questions.splice(draft.idx,1);draft.idx=Math.min(draft.idx,draft.questions.length-1);draft.originalPage=draft.questions[draft.idx].page;if(typeof updateDraftDiagnostics==='function')updateDraftDiagnostics();render()}
-async function publishDraft(){
- applyDraftFields();if(!draft||draft.busy)return;
+async function publishDraft(options={}){
+ if(!options.batch)applyDraftFields();if(!draft||draft.busy)return false;
  const importing=draft,invalid=importing.questions.findIndex(q=>!smartAssessment(q));
- if(invalid!==-1){jumpDraft(invalid);return toast('Questão '+importing.questions[invalid].number+': preencha o enunciado e pelo menos duas alternativas válidas.')}
+ if(invalid!==-1){if(options.batch)return false;jumpDraft(invalid);return toast('Questão '+importing.questions[invalid].number+': preencha o enunciado e pelo menos duas alternativas válidas.')}
  updateDraftDiagnostics();const plan=importing.duplicates,reuse=importing.reuseDuplicates!==false;
- if(plan.conflict&&!confirm(plan.conflict+' questão(ões) com conteúdo igual mas gabarito diferente ou dados insuficientes serão mantidas separadamente. Continuar?'))return;
+ if(plan.conflict&&!options.batch&&!confirm(plan.conflict+' questão(ões) com conteúdo igual mas gabarito diferente ou dados insuficientes serão mantidas separadamente. Continuar?'))return;
  const noKey=importing.questions.filter((q,i)=>!q.answer&&!(reuse&&['existing','draft'].includes(plan.items[i]?.kind))).length;
- if(noKey&&!confirm(noKey+' questão(ões) novas sem gabarito. Você poderá respondê-las, mas não serão corrigidas automaticamente. Publicar?'))return;
+ if(noKey&&!options.batch&&!confirm(noKey+' questão(ões) novas sem gabarito. Você poderá respondê-las, mas não serão corrigidas automaticamente. Publicar?'))return;
  const publishButton=$('[data-action=publish]');if(publishButton)publishButton.disabled=true;
- importing.busy=true;importing.status='Publicando caderno…';importing.progress=100;render();let docId=null,n=null,qs=[],allIds=[],newIds=new Set(),savedPdf=false;
+ importing.busy=true;importing.status='Publicando caderno…';importing.progress=100;if(!options.batch)render();let docId=null,n=null,qs=[],allIds=[],newIds=new Set(),savedPdf=false;
  try{
   const hasNew=importing.questions.some((q,i)=>!reuse||!['existing','draft'].includes(plan.items[i].kind));
-  if(hasNew&&importing.pdf&&importing.sourceKind!=='text'){
+  if(hasNew&&importing.file&&importing.sourceKind==='pdf'){
    docId=id();const file=importing.file;await putPdf(docId,file);savedPdf=true;
    S.documents.push({id:docId,name:file.name,title:importing.name,pages:importing.pageCount,createdAt:now(),size:file.size,metadata:{...(importing.autoDocInfo||{}),...Object.fromEntries(['board','year','institution','position'].filter(k=>importing.metadata[k]).map(k=>[k,importing.metadata[k]])),fileHint:importing.fileHint||null}});
   }
@@ -409,14 +429,16 @@ async function publishDraft(){
   });
   S.questions.push(...qs);n=makeNotebook(importing.name,allIds,{type:docId?'pdf':'manual',documentId:docId});
   let ok=await save();if(!ok)throw Error('Banco não conseguiu salvar os dados.');
-  importing.pdf?.destroy().catch(()=>{});draft=null;selectedPdfFile=selectedKeyFile=selectedQuestionFile=null;go('notebooks');
+  importing.pdf?.destroy().catch(()=>{});importing.pdf=null;importing.busy=false;
+  if(options.batch)return {newCount:qs.length,reused:importing.questions.length-qs.length,total:n.qids.length};
+  draft=null;selectedPdfFile=selectedKeyFile=selectedQuestionFile=null;selectedPdfFiles=[];go('notebooks');
   toast('Importação concluída: '+qs.length+' novas · '+(importing.questions.length-qs.length)+' reutilizadas · '+n.qids.length+' questões no caderno.');
  }catch(e){
   if(newIds.size)S.questions=S.questions.filter(q=>!newIds.has(q.id));
   if(n)S.notebooks=S.notebooks.filter(x=>x.id!==n.id);
   if(docId)S.documents=S.documents.filter(x=>x.id!==docId);
   if(savedPdf)try{await delPdf(docId)}catch{}
-  importing.busy=false;if(publishButton?.isConnected)publishButton.disabled=false;render();toast('Não foi possível publicar: '+e.message);
+  importing.busy=false;if(publishButton?.isConnected)publishButton.disabled=false;if(!options.batch)render();toast('Não foi possível publicar: '+e.message);return false;
  }
 }
 let sourcePDF=null;

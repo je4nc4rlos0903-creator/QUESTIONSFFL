@@ -6,9 +6,9 @@ import re
 ROOT = Path(__file__).resolve().parent
 SRC = ROOT / "src"
 ASSETS = ROOT / "assets"
-RELEASE = "v11"
-VERSION = "0.11.0"
-ORDER = ["data.js", "classify.js", "edital.js", "classification-review.js", "pdf.js", "smart-import.js", "cloud-model.js",
+RELEASE = "v12"
+VERSION = "0.12.0"
+ORDER = ["data.js", "classify.js", "edital.js", "classification-review.js", "pdf.js", "smart-import.js", "batch-import.js", "cloud-model.js",
          "cloud.js", "study-plan.js", "catalog-data.js", "catalog-expansion.js", "catalog.js", "ui.js", "study.js", "main.js"]
 
 def outputs():

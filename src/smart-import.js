@@ -268,11 +268,33 @@ function updateDraftDiagnostics(){
  draft.duplicates=planQuestionDuplicates(draft.questions,S.questions);
  if(draft.reuseDuplicates===undefined)draft.reuseDuplicates=true;
 }
-function draftNeedsReview(q){return !smartAssessment(q)||!q.answer||(q.confidence==='low'&&!q.reviewed)}
-function nextDraftPending(){
- applyDraftFields();if(!draft)return;
- let n=draft.questions.length;for(let step=1;step<=n;step++){let i=(draft.idx+step)%n;if(draftNeedsReview(draft.questions[i])){jumpDraft(i);return}}
- toast('Nenhuma questão pendente.');
+function draftReviewReasons(q,d=draft,i=d?.questions.indexOf(q),numbers=null){
+ const reasons=[];
+ if(!smartAssessment(q))reasons.push('Enunciado, alternativas ou gabarito inválido');
+ if(!q.answer)reasons.push('Sem gabarito');
+ if(!q.subject||!q.topic)reasons.push('Classificação incompleta');
+ if(q.confidence==='low'&&!q.reviewed)reasons.push('Baixa confiança na extração');
+ if(!q.reviewed&&(d?.duplicates?.items[i]?.kind==='conflict'||d?.batchConflicts?.[i]))reasons.push('Gabarito divergente ou questão repetida');
+ if((numbers?numbers.get(q.number):d?.questions.filter(x=>x.number===q.number).length)>1)reasons.push('Numeração repetida');
+ return reasons;
+}
+function draftNeedsReview(q){return draftReviewReasons(q).length>0}
+function draftPendingIndices(d=draft){
+ // Precompute repeated numbers once for large workbooks.
+ if(!d?.questions)return [];
+ const numbers=new Map();for(const q of d.questions)numbers.set(q.number,(numbers.get(q.number)||0)+1);
+ return d.questions.flatMap((q,i)=>draftReviewReasons(q,d,i,numbers).length?[i]:[]);
+}
+function draftVisibleIndices(d=draft){return d.pendingOnly?draftPendingIndices(d):d.questions.map((_,i)=>i)}
+function setDraftFilter(pending){applyDraftFields();draft.pendingOnly=pending;render()}
+function nextDraftPending(){applyDraftFields();if(!draft)return;draft.pendingOnly=true;let indices=draftPendingIndices();if(!indices.length){render();return toast('Nenhuma questão pendente.')}jumpDraft(indices.find(i=>i>draft.idx)??indices[0])}
+function moveDraft(step,review=false){
+ applyDraftFields();if(!draft)return;const old=draft.idx;
+ if(review){draft.questions[old].reviewed=true;updateDraftDiagnostics()}
+ const indices=draftVisibleIndices();
+ const next=step>0?indices.find(i=>i>old):indices.slice().reverse().find(i=>i<old);
+ if(next!==undefined){draft.idx=next;draft.originalPage=draft.questions[next].page;render()}
+ else render();
 }
 function dropIncompleteDraft(){
  applyDraftFields();if(!draft)return;let valid=draft.questions.filter(smartAssessment),count=draft.questions.length-valid.length;
