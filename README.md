@@ -33,7 +33,8 @@ node tests/test-study-plan.mjs
 node tests/test-shell.mjs
 node tests/test-cloud.mjs
 node tests/test-errors.mjs
-node --check assets/sq-app-v12.js
+node --check assets/sq-app-v13.js
+node tests/test-pdf-formats.mjs
 node tests/test-batch-import.mjs
 node test-card-workbook.mjs
 node --check sw.js
@@ -49,6 +50,14 @@ Não inclua documentos de estudo, dados pessoais ou segredos no Git. A chave pub
 
 Veja [CHANGELOG.md](CHANGELOG.md) para alterações, testes, limites e reversão.
 
+
+### Reconhecimento de PDF e gabarito (0.13)
+
+- O leitor local compara estratégias de extração; identifica numeração explícita ou isolada, alternativas com marcadores diversos, julgamento de itens e textos compartilhados. Gabaritos separados são lidos por linha geométrica para preservar tabelas.
+- Prefere gabarito definitivo ao preliminar quando identificados. Usa rótulos explícitos de versão ou tipo detectados na prova. Se houver respostas divergentes, subitens ou conflito entre documentos, o campo fica pendente; use **Somente pendentes** para conferir. Identificadores de cargo/idioma não são automaticamente equiparados a versões. Um item anulado não conta como acerto ou erro.
+- Não é OCR: páginas sem texto selecionável, diagramas e fontes codificadas podem exigir consulta ao PDF original. Não há garantia universal de reconhecimento perfeito.
+- Testes: `PDFJS_DIR=/caminho/pdfjs-dist node tests/test-pdf-formats.mjs` executa casos textuais e PDFs sintéticos com o PDF.js real; sem a variável, executa apenas casos textuais. Para repetir a regressão particular, use `PDFJS_DIR=/caminho/pdfjs-dist node tests/test-all-private-pdfs.mjs PMPE.pdf Portugues.pdf Artigo5.pdf informatica/*.pdf` na ordem indicada e tenha Poppler (`pdftotext`) instalado. A conferência não persiste nada na conta do usuário.
+- Formatos pesquisados em fontes oficiais: [Cebraspe (tabela e itens anulados)](https://cdn.cebraspe.org.br/concursos/SEE_PE_22/arquivos/GAB_DEFINITIVO_736_SEEPEANALISTAASSISTENTE_001_01.PDF), [FGV (tipos, faixas e anulações)](https://conhecimento.fgv.br/sites/default/files/concursos/trf12023_gabarito_definitivo.pdf), [INEP (ENEM com duas tabelas)](https://download.inep.gov.br/enem/provas_e_gabaritos/2024_GB_impresso_D2_CD5.pdf), [Instituto AOCP/UFABC (matrizes por cargo e prova)](https://www.ufabc.edu.br/images/concursos_tas/2025/ufabc2025_gabaritos_para_publicao.docx.pdf). Exemplos geométricos foram reproduzidos com dados fictícios; amostras de tabelas oficiais de FGV e AOCP foram conferidas como texto, não como PDF baixado. Nenhum conteúdo de prova oficial ou particular foi copiado para o Git.
 
 ### Importação múltipla e fila de pendências (0.12)
 

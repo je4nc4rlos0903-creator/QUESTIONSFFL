@@ -116,10 +116,11 @@ async function attachDraftKey(file){
  applyDraftFields();const d=draft;d.busy=true;d.status='Lendo gabarito do PDF selecionado…';d.progress=0;render();let pdf;
  try{
   if(file.size>IMPORT_PDF_MAX)throw Error('Gabarito acima de 50 MiB.');
-  pdf=await loadPDF(file);const text=(await extractPDF(pdf)).lines.map(l=>l.text).join('\n'),key=keyFromText(text);
-  if(!Object.keys(key).length)throw Error('Nenhum par de número e resposta reconhecido.');
-  let applied=0;for(const q of d.questions){const answer=useKey(q,key[q.number]);if(answer){q.answer=answer;applied++}}
-  d.key={...d.key,...key};toast(applied+' gabaritos associados ao PDF selecionado.');
+  pdf=await loadPDF(file);const lines=(await extractPDF(pdf,()=>{},{keyMode:true})).lines,report=analyzeKeyText(lines.map(l=>l.text).join('\n'),{variant:d.proofVariant,expected:d.questions.map(q=>q.number)});
+  if(!Object.keys(report.key).length&&!report.conflicts.length&&!report.complex.length)throw Error('Nenhum par seguro de número e resposta reconhecido. Confira o caderno/tipo do gabarito.');
+  const stats=applyKeyReport(d.questions,d.key,report);
+  toast(stats.applied+' gabaritos associados · '+stats.issues+' pendências · '+stats.unmatched+' números sem questão.');
+
  }catch(e){toast('Não foi possível vincular o gabarito: '+e.message)}
  finally{if(pdf)await pdf.destroy().catch(()=>{});d.busy=false;updateDraftDiagnostics();render()}
 }

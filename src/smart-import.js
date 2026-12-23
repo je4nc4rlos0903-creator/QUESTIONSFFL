@@ -13,8 +13,8 @@ function smartMetadata(meta={}){const out={};for(const k of SMART_FIELDS){if(met
  if(out.sourceUrl)out.sourceUrl=safeSourceUrl(out.sourceUrl);return out;}
 const smartNavigation=/^(?:alternativas|responder|resolver|ver gabarito|ocultar gabarito|comentários?|gabarito comentado|estatísticas|favoritar|reportar erro|compartilhar|anunciar|questões relacionadas|próxima questão|questão anterior|ver comentários|resolução da questão)\s*[:.]?$/i;
 function smartAnswer(s){
- const m=s.match(/^\s*(?:gabarito(?:\s+(?:oficial|definitivo|preliminar|correto))?|resposta(?:\s+correta)?|alternativa\s+correta)\s*[:\-–=]?\s*(?:letra\s+)?[\[(]?\s*(ANULAD[AO]|NUL[AO]|CERTO|ERRADO|VERDADEIRO|FALSO|[ABCDEX])\s*[\])]?\s*(?:[.。;]|[-–—:]\s*.*)?\s*$/i);
- if(!m)return null;let v=m[1].toUpperCase();return /^(ANUL|NUL)/.test(v)?'X':v==='VERDADEIRO'?'CERTO':v==='FALSO'?'ERRADO':v;
+ const m=s.match(/^\s*(?:gabarito(?:\s+(?:oficial|definitivo|preliminar|correto))?|resposta(?:\s+correta)?|alternativa\s+correta)\s*[:\-–=]?\s*(?:letra\s+)?[\[(]?\s*(ANULAD[AO]|NUL[AO]|CANCELAD[AO]|CERTO|ERRADO|VERDADEIRO|FALSO|[ABCDEXVF]|\*)\s*[\])]?\s*(?:[.。;]|[-–—:]\s*.*)?\s*$/i);
+ if(!m)return null;let v=m[1].toUpperCase();return normalizeKeyToken(v);
 }
 function smartAlt(s){
  let m=s.match(/^\s*(?:\(([A-E])\)|\[([A-E])\]|([A-E])\s*[.)\-–—:]|([A-E])(?=\s*$))\s*(.*)$/i);
@@ -26,7 +26,7 @@ function smartStart(s){
  if(smartAnswer(s)||numberedAnswer(s))return null;
  let id=s.match(/^\s*Q\s*(\d{5,12})(?:\s*[-–:.)]?\s*(.*))?$/i);
  if(id)return {sourceRef:'Q'+id[1],rest:id[2]||'',explicit:true};
- let exp=s.match(/^\s*(?:quest[ãa]o|item)\s*(?:n(?:[º°o.]|úmero)\s*)?(\d{1,6})(?:\s+de\s+\d{1,6})?\s*(?:[.)º°:\-–—]\s*)?(.*)$/i);
+ let exp=s.match(/^\s*(?:quest[ãa]o|item|q\.)\s*(?:n(?:\.?[º°o.]|úmero)\s*)?(\d{1,6})(?:\s+de\s+\d{1,6})?\s*(?:[.)º°:\-–—]\s*)?(.*)$/i);
  if(exp)return {n:Number(exp[1]),rest:exp[2]||'',explicit:true};
  const mh=metadataHeader(s);if(mh)return {...mh,explicit:true};
  if(/^\d{1,6}\s*[-–—]\s*\d{1,6}(?:\b|$)/.test(s))return null;
@@ -36,9 +36,10 @@ function smartStart(s){
 function smartSplitLine(line){
  let s=smartText(line.text);
  if(!s)return [];
+ if(/^(?:\(\s*\)\s*)?(?:certo|verdadeiro)\s*(?:[\/|]\s*)?(?:\(\s*\)\s*)?(?:errado|falso)$/i.test(s))return [{...line,text:'Certo'},{...line,text:'Errado'}];
  // Preserve normal citations; split inline options only on a coherent run
  // starting at A, or on a line beginning with an option and at least 2 labels.
- let hits=[...s.matchAll(/(?:^|\s)(?:\(([A-E])\)|\[([A-E])\]|([A-E])[.)])\s*/gi)];
+ let hits=[...s.matchAll(/(?:^|\s)(?:\(([A-E])\)|\[([A-E])\]|([A-E])\s*[.)\-–—:])\s*/gi)];
  let labels=hits.map(m=>(m[1]||m[2]||m[3]).toUpperCase());
  const sequential=labels.length>=2&&labels.every((x,i)=>!i||x.charCodeAt(0)===labels[i-1].charCodeAt(0)+1);
  if(sequential&&(hits[0].index===0||labels[0]==='A'&&labels.length>=3)){
@@ -101,19 +102,20 @@ function parseAdaptiveQuestions(rawLines,metadata={},filename=''){
  }
  for(let i=0;i<lines.length;i++){
   const l=lines[i],s=l.text,st=starts[i];
-  if(!s||smartNavigation.test(s))continue;
+  if(!s||smartNavigation.test(s)&&!keyHeader.test(s))continue;
   if(inTable){globalKeyLines.push(s);continue}
   const header=keyHeader.test(s);
   if(header){
    const next=lines[i+1]?.text||'',ans=smartAnswer('Gabarito: '+next);
    if(current&&ans&&/^(?:[ABCDEX]|CERTO|ERRADO|ANULAD[AO]|NUL[AO])$/i.test(next)){current._answer=ans;raw.push(s,next);i++;continue}
    const look=lines.slice(i+1,i+18).map(x=>x.text);
-   if(Object.keys(keyFromText(look.join('\n'))).length>=1&&look.some(x=>/^\s*\d{1,5}\s*(?:[.\-–:=)]\s*)?(?:[ABCDEX]|CERTO|ERRADO)\s*(?:$|\d|[.;,|])/i.test(x))){
+   if(Object.keys(keyFromText(look.join('\n'))).length>=2&&!(current&&smartAnswer('Gabarito: '+next))){
     finish();inTable=true;continue;
    }
   }
   // Global key can also be printed in the same line as the heading.
   if(/^gabarito\s*[:\-–]/i.test(s)&&Object.keys(keyFromText(s)).length>=1){finish();globalKeyLines.push(s);inTable=true;continue}
+  if(smartNavigation.test(s))continue;
   let ans=smartAnswer(s);
   if(ans&&current){current._answer=ans;active=null;comment=false;raw.push(s);continue}
   const sec=detectSection(s);
@@ -137,7 +139,7 @@ function parseAdaptiveQuestions(rawLines,metadata={},filename=''){
   else if(current._answer){current.explanation+=(current.explanation?'\n':'')+s}
   else current.statement+=(current.statement?'\n':'')+s;
  }
- finish();Object.assign(key,keyFromText(globalKeyLines.join('\n')));
+ finish();const keyReport=analyzeKeyText(globalKeyLines.join('\n'));Object.assign(key,keyReport.key);
  for(const q of questions){
   q.answer=useKey(q,key[q.number])||q.answer;
   if(q.confidence==='high'&&!q.answer)q.confidence='low';
@@ -146,7 +148,7 @@ function parseAdaptiveQuestions(rawLines,metadata={},filename=''){
  // In pasted excerpts, avoid a false "question" consisting exclusively of a
  // preamble before the first numbered item. Keep explicit incomplete items.
  const filtered=hadHeader?questions.filter((q,i)=>i!==0||q.alternatives.some(a=>a.content)||q.sourceRef||/^\s*(?:quest[ãa]o|item|\d+\s*[.)])/i.test(q._sourceText)):questions;
- return {questions:filtered,key,bodyLines:lines,docInfo,fileHint,adaptive:true};
+ initialKeyIssues(filtered,keyReport);return {questions:filtered,key,keyReport,bodyLines:lines,docInfo,fileHint,adaptive:true};
 }
 function smartPreferAdaptive(lines,legacy,meta,filename){
  // Only run the alternative parser when there is positive evidence of a format
@@ -272,6 +274,8 @@ function draftReviewReasons(q,d=draft,i=d?.questions.indexOf(q),numbers=null){
  const reasons=[];
  if(!smartAssessment(q))reasons.push('Enunciado, alternativas ou gabarito inválido');
  if(!q.answer)reasons.push('Sem gabarito');
+ if(q.keyIssue)reasons.push(q.keyIssue);
+ if(q.requiresStatement&&!q.statement.trim())reasons.push('Enunciado ausente no documento original');
  if(!q.subject||!q.topic)reasons.push('Classificação incompleta');
  if(q.confidence==='low'&&!q.reviewed)reasons.push('Baixa confiança na extração');
  if(!q.reviewed&&(d?.duplicates?.items[i]?.kind==='conflict'||d?.batchConflicts?.[i]))reasons.push('Gabarito divergente ou questão repetida');
@@ -308,9 +312,9 @@ function beginTextDraft(raw,name,meta={}){
  let result=smartParseFile(raw,name,meta);
  if(!result.questions.length)throw Error('Nenhuma questão detectada. Numere as questões e use A), B), C) … ou importe o modelo JSON/CSV.');
  if(result.questions.length>10000)throw Error('Divida em lotes de até 10.000 questões.');
- let key={...result.key,...keyFromText(meta.manualKey||'')};
+ let key={...result.key};initialKeyIssues(result.questions,result.keyReport||result.key?._report);if(meta.manualKey)applyKeyReport(result.questions,key,analyzeKeyText(meta.manualKey),{manual:true});
  const ref=safeSourceUrl(meta.sourceUrl);
- for(let q of result.questions){q.answer=useKey(q,key[q.number])||q.answer;if(ref&&!q.sourceUrl)q.sourceUrl=ref}
+ for(let q of result.questions){if(!q.keyIssue)q.answer=useKey(q,key[q.number])||q.answer;if(ref&&!q.sourceUrl)q.sourceUrl=ref}
  draft={busy:false,questions:result.questions,key,idx:0,originalPage:1,pageCount:1,metadata:smartMetadata(meta),autoDocInfo:result.docInfo||{},fileHint:result.fileHint||null,name:meta.name||name.replace(/\.(?:txt|json|csv|tsv)$/i,''),file:{name,size:0},sourceKind:'text',sourceText:raw.slice(0,60000),sourceUrl:ref,warning:'Confira a origem, a classificação e o gabarito. O StudyQuest não inventa respostas.'};
  updateDraftDiagnostics();render();toast(result.questions.length+' questões encontradas. Revise antes de publicar.');
 }
