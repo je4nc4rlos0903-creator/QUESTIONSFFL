@@ -1,30 +1,40 @@
-# StudyQuest Pro — Pronto para Supabase + Vercel (sem `package.json`)
+# StudyQuest — QUESTIONSFFL
 
-Plataforma de estudos com:
-- **Login / Autenticação privada** via Supabase (ou **Modo Local** para testar na hora sem configurar nada).
-- **Importação Inteligente de PDFs** (client-side com `PDF.js`): extração de enunciado, alternativas (`A–E` ou `Certo/Errado`), gabarito separado ou da última página, **tela de revisão lado a lado** e tagging em lote (Banca, Ano, Órgão, Cargo).
-- **Suporte a LaTeX** via `KaTeX` (`$...$` e `$$...$$`).
-- **Cadernos de Questões:** por filtros combinados, caderno automático de cada PDF e **Caderno de Erros Dinâmico**.
-- **Modos Estudo e Simulado:** feedback imediato ou cronômetro com boletim final.
-- **UI de estudo:** tachado/eliminação, atalhos (`A–E`, `Enter`, `←` / `→`), anotações privadas, histórico na questão e botão **Explicar com IA**.
-- **Métricas & Revisão Espaçada (SRS):** dashboard por disciplina/assunto e agendamento em `1, 7, 14 e 30` dias.
+Plataforma pessoal de resolução de questões, importação de PDFs e materiais, simulados, revisão e estatísticas. Funciona em modo local e sincroniza dados privados com uma conta Supabase quando conectado.
 
-## Como colocar no ar (3 passos)
+## Uso
 
-### 1. Supabase
-1. No seu projeto Supabase, abra **SQL Editor**.
-2. Cole todo o conteúdo de `supabase/schema.sql` e clique em **Run**.
-3. Vá em **Settings → API** e copie:
-   - `Project URL`
-   - `anon public` key
+Abra o site publicado na Vercel ou GitHub Pages. O primeiro acesso precisa de internet; depois que os recursos e os dados necessários estiverem no dispositivo, o modo local permite estudar offline. O login e a sincronização exigem conexão. Use sempre o mesmo endereço e perfil do navegador.
 
-### 2. Configurar chaves
-Abra o arquivo `config.js` e substitua:
-```js
-SUPABASE_URL: "https://SEU-PROJETO.supabase.co",
-SUPABASE_ANON_KEY: "SUA-ANON-KEY-AQUI",
+No banco, aplique os filtros e escolha **Simulado misto** (modo simulado e distribuição equilibrada) ou **Resolver filtradas** (fluxo tradicional). Na configuração, escolha quantidade, tempo, embaralhamento, distribuição e prioridade. "Equilibrar por disciplina" alterna matérias disponíveis, redistribui sobras e não inventa questões de matérias insuficientes. Questões sem disciplina formam um grupo separado; a prioridade funciona dentro de cada grupo. No boletim, veja acertos, erros, questões sem correção e em branco por disciplina. Refazer erros da sessão inicia uma nova sessão sem apagar tentativas anteriores.
+
+## Desenvolvimento e publicação
+
+Leia [AGENTS.md](AGENTS.md) antes de modificar o projeto. A raiz do repositório continua sendo o site estático — não mude o diretório de publicação na Vercel/GitHub Pages.
+
+- `src/`: módulos JavaScript, CSS, HTML e template do service worker.
+- `assets/`: arquivos gerados e a versão incorporada e fixa de PDF.js, com a licença. Os arquivos v05/v06 já utilizados por clientes antigos são preservados.
+- `build.py`: gera HTML, CSS/JS da versão atual, configuração pública e service worker na raiz. Nenhum npm ou serviço externo é necessário para gerar o site.
+- `tests/` e `test-*.mjs`: testes sintéticos e testes locais de regressão; os PDFs particulares não estão no Git.
+- `sql/`: referência do schema existente. **Não execute novamente nem altere a instância existente por causa desta versão.**
+
+```bash
+python build.py
+python build.py --check
+node tests/test-smart-import.mjs
+node tests/test-study-plan.mjs
+node tests/test-shell.mjs
+node tests/test-cloud.mjs
+node --check assets/sq-app-v07.js
+node --check sw.js
+python -m http.server 8000
 ```
 
-### 3. Deploy na Vercel
-1. Suba esta pasta para um repositório no **GitHub** e importe na **Vercel** (Framework Preset: **Other**).
-2. *(Opcional — para ativar o botão "Explicar com IA")*: em **Settings → Environment Variables** na Vercel, adicione `GEMINI_API_KEY` (ou `OPENAI_API_KEY`) e faça redeploy.
+Abra http://localhost:8000/ para validar antes do deploy. O teste de nuvem acima usa um backend simulado.
+Para testes de PDF no Node, instale `pdfjs-dist` em ambiente de desenvolvimento ou indique seu caminho absoluto via `PDFJS_DIR`. Rode `node test-core.mjs` e, quando tiver autorização e os PDFs reais à disposição, os comandos em AGENTS.md. O PDF de demonstração incluído é sintético. Opcional: `python tests/test-browser.py` com Playwright e Chromium instalados (use `CHROMIUM_PATH` se necessário). Não requer credenciais de produção.
+
+Não inclua documentos de estudo, dados pessoais ou segredos no Git. A chave publishable é configuração pública; service_role e tokens privados nunca entram no frontend.
+
+## Versões
+
+Veja [CHANGELOG.md](CHANGELOG.md) para alterações, testes, limites e reversão.

@@ -1,0 +1,28 @@
+# Histórico de versões
+
+## 0.7.0 — organização, simulados mistos e boletim por matéria
+
+- Corrige a estrutura encontrada na branch principal: o HTML e o service worker procuravam os arquivos v06 em `assets/`, enquanto eles estavam na raiz. O build agora gera diretamente no diretório publicado; manteve-se a organização estática. Os assets anteriores continuam em `assets/` por compatibilidade.
+- Inclui fontes modulares equivalentes à referência 0.6, script de build, testes e SQL de referência (nenhuma migração necessária). O bundle fixo PDF.js segue sem alteração.
+- Novo botão **Simulado misto** no banco; preserva filtros e modos existentes. Oferece distribuição equilibrada e opção de priorizar não resolvidas ou revisões vencidas, erros/dúvidas e dificuldades. A distribuição não corresponde automaticamente a pesos de um edital.
+- Boletim por disciplina, com total, acertos, erros, sem correção, em branco e taxa baseada em respostas corrigidas. Novos boletins guardam a disciplina no momento da sessão; nos antigos, se disponível, mostra a disciplina atual. Refazer erros desta sessão não apaga histórico.
+- Consultas de status e IDs dos cadernos usam registros indexados em memória por operação, sem mudar o modelo dos dados.
+- Atualização do cache da aplicação (v0.7.0); instalação busca recursos sem cache HTTP antigo; fallback quando a navegação falha no servidor, restrito à raiz/index do aplicativo. Não são armazenados recursos privados no cache do service worker.
+
+### Fundamentação e decisões
+
+- John Dunlosky, *Strengthening the Student Toolbox* (2013), revisão de estratégias de estudo: https://www.aft.org/sites/default/files/media/2014/dunlosky.pdf. Prática de recuperação e espaçamento são estratégias úteis; misturar tipos de problema pode ajudar, conforme objetivo e contexto. Por isso o equilíbrio é opcional, sem substituir resolução por assuntos.
+- Carvalho & Goldstone, *When Does Interleaving Practice Improve Learning?* (2019), https://doi.org/10.1017/9781108235631.017.
+- GitHub Pages, documentação sobre diretório publicado e .nojekyll: https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site.
+
+### Validação local antes da integração
+
+- Build reproduzível, sintaxe JS, links de recursos, shell/service worker simulado, seleção em banco de 10.000 registros, resultados e filtros: aprovados.
+- Parser, importação texto/JSON/CSV, deduplicação, classificação e PDF de demonstração: aprovados.
+- PDFs de regressão particulares, executados localmente e não incluídos: Artigo 5º (100 questões, 100 gabaritos, 500 alternativas); apostila extensa (711 páginas, 2.499 questões/gabaritos); Português (103 páginas, 1.009 questões, 1.004 gabaritos). Mantido o baseline, sem inventar conteúdo ausente.
+- Sincronização com backend simulado (2.500 registros, conflito, isolamento, offline, PDF e refresh): aprovado.
+- Teste de navegador preparado, mas o executável Chromium não está disponível neste ambiente. Necessário confirmar em navegador real, inclusive offline/reload e mobile; Supabase real e produção Vercel não foram alterados nem testados. Sem OCR ou IA nesta versão.
+
+### Reversão
+
+Reverta o commit de integração do PR na branch principal. O banco, IDs, chaves IndexedDB, projeto Supabase e código de autenticação não foram modificados. A estrutura estática v06 corrigida está preservada em assets; se for necessário restaurar somente a versão anterior da aplicação, aponte HTML/SW para os recursos v06, use uma nova versão de cache e valide. Não limpe IndexedDB.
