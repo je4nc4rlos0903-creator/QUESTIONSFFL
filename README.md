@@ -33,7 +33,8 @@ node tests/test-study-plan.mjs
 node tests/test-shell.mjs
 node tests/test-cloud.mjs
 node tests/test-errors.mjs
-node --check assets/sq-app-v11.js
+node --check assets/sq-app-v12.js
+node tests/test-batch-import.mjs
 node test-card-workbook.mjs
 node --check sw.js
 python -m http.server 8000
@@ -48,6 +49,13 @@ Não inclua documentos de estudo, dados pessoais ou segredos no Git. A chave pub
 
 Veja [CHANGELOG.md](CHANGELOG.md) para alterações, testes, limites e reversão.
 
+
+### Importação múltipla e fila de pendências (0.12)
+
+- Em **Importar questões → PDF da prova**, selecione ou arraste até 40 PDFs de uma vez, ou acrescente arquivos em seleções sucessivas. Cada arquivo é lido localmente, em sequência, e vira um caderno separado; o título preenchido é um prefixo para cada nome. Metadados preenchidos no formulário valem para todo o lote. O gabarito interno é associado apenas ao próprio arquivo.
+- Na revisão, selecione cada PDF, confira os avisos e use **Somente pendentes** para ver questões com ausência de gabarito/classificação, baixa confiança, estrutura inválida, numeração repetida ou possível conflito. O filtro indica motivos, não garante correção do conteúdo. É possível vincular um gabarito separado por PDF nesta etapa. A revisão espaçada também permite filtrar pendentes e agendadas com erro.
+- **Publicar todos os cadernos** salva o lote com a deduplicação conservadora existente. Arquivos com falha precisam ser retirados explicitamente; questões estruturalmente incompletas impedem a publicação. Se uma gravação falhar, os cadernos já publicados permanecem salvos e os restantes podem ser tentados novamente. A fila ainda não publicada existe apenas na sessão aberta.
+- Teste: `node tests/test-batch-import.mjs` (sintético); para validar os oito PDFs reais localmente, `PDFJS_DIR=/caminho/pdfjs-dist node tests/test-batch-import.mjs /private/*.pdf`. São conferidos 800 gabaritos com Poppler e 8 cadernos de 100 questões, sem gravar em conta de produção. O teste opcional de navegador cobre o lote real quando fornecido `SQ_PRIVATE_PDF_DIR`. Não há migração, OCR novo ou mudança de autenticação.
 
 ### Banco pronto PMPE e atualização de classificações (0.11)
 
