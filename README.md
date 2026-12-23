@@ -33,7 +33,7 @@ node tests/test-study-plan.mjs
 node tests/test-shell.mjs
 node tests/test-cloud.mjs
 node tests/test-errors.mjs
-node --check assets/sq-app-v10.js
+node --check assets/sq-app-v11.js
 node test-card-workbook.mjs
 node --check sw.js
 python -m http.server 8000
@@ -49,14 +49,14 @@ Não inclua documentos de estudo, dados pessoais ou segredos no Git. A chave pub
 Veja [CHANGELOG.md](CHANGELOG.md) para alterações, testes, limites e reversão.
 
 
-### Banco pronto PMPE e atualização de classificações (0.8)
+### Banco pronto PMPE e atualização de classificações (0.11)
 
-- Em **Banco de questões → Banco pronto**, selecione uma disciplina, um dos tópicos com questões disponíveis ou o pacote inicial de 300 (50 por disciplina). O catálogo é autoral, tem gabarito, comentários e referências quando pertinentes. Não são questões oficiais da banca. Uma importação repetida reutiliza IDs/questões idênticas com mesma resposta, não substitui edições e não duplica o caderno correspondente.
-- A organização corresponde ao Anexo de conteúdos do Edital PMPE 001/2026 para Soldado, com 60 tópicos distintos; Maria da Penha está repetida no edital e é contada uma vez. A meta futura de 50 por assunto ainda não foi atingida. O catálogo mostra quantidade disponível e quantidade reconhecida no banco pessoal por tópico; classificações genéricas/ambíguas ficam fora dessas contagens.
+- Em **Banco de questões → Banco pronto**, selecione uma disciplina, um dos 60 assuntos, só as 1.200 novas ou todas as 1.500 questões. As 300 iniciais (50 por disciplina) mantêm os IDs e conteúdo originais. Cada assunto recebeu 20 novas questões de múltipla escolha, construídas com 10 associações conceituais/casos e duas direções de recuperação ativa; não representam 20 contextos independentes nem reproduzem o estilo exato da AOCP. O catálogo é autoral, tem gabarito, comentários e referências quando pertinentes. Não são questões oficiais da banca. Uma importação repetida reutiliza IDs/questões idênticas com mesma resposta, não substitui edições e não duplica o caderno correspondente.
+- A organização corresponde ao Anexo de conteúdos do Edital PMPE 001/2026 para Soldado, com 60 tópicos distintos; Maria da Penha está repetida no edital e é contada uma vez. Há pelo menos 20 questões novas por assunto; a meta futura de 50 por assunto ainda não foi atingida. O catálogo mostra quantidade disponível e quantidade reconhecida no banco pessoal por tópico; classificações genéricas/ambíguas ficam fora dessas contagens.
 - Consulte provas anteriores no [portal oficial AOCP](https://www.institutoaocp.org.br/concursos/status/finalizados) e importe os PDFs e gabaritos que estejam disponíveis para download. O site não raspa plataformas nem publica arquivos privados. [Edital integral (cópia do DOE)](https://www.agrobase.com.br/concursos/wp-content/uploads/sites/4/2026/12/PMPE-Edital.pdf).
-- **Configurações → Classificação automática**: análise local a cada 48 horas, quando o aplicativo estiver aberto, ocioso e sem conflito de sincronização. Se estiver fechado, roda na próxima oportunidade. Por padrão, apenas sugere. A opção de aplicação automática preenche apenas campos vazios, não bloqueados e com confiança alta; divergências de campos preenchidos permanecem para decisão individual. Não usa IA, OCR ou chamadas externas. Não altera os gabaritos, notas ou histórico. Edições manuais novas ficam protegidas por campo.
+- **Configurações → Classificação automática**: análise local a cada 48 horas, quando o aplicativo estiver aberto, ocioso e sem conflito de sincronização. Se estiver fechado, roda na próxima oportunidade. Por padrão, apenas sugere. A opção de aplicação automática preenche apenas campos vazios, não bloqueados e com confiança alta; divergências de campos preenchidos permanecem para decisão individual. A versão 0.11 reforça sinais específicos de matéria/assunto/tema (subassunto), títulos exatos do edital no PDF e termos corroborados pela alternativa correta/comentário. Dúvidas e conflitos ficam para revisão; não classifica por distratores. RAID mantém sua categoria própria, que passa a contar para cobertura de armazenamento e backup. Não usa IA, OCR ou chamadas externas. Não altera os gabaritos, notas ou histórico. Edições manuais novas ficam protegidas por campo.
 - O conteúdo de treino foi elaborado com referências do edital, Constituição Federal (texto normativo da Câmara), legislação do Planalto, DUDH (UNICEF), Convenção Americana, Fundaj, Biblioteca Nacional e Iphan. A revisão automatizada valida estrutura e cálculos gerados, não certifica todos os itens como prova oficial ou revisão jurídica especializada. Confira as fontes e eventuais retificações do edital.
-- Teste adicional: `node tests/test-catalog-review.mjs` (300 itens, distribuição, fórmulas, 60 tópicos, deduplicação, proteção de campos, agenda de 48h e aplicação simulada). O teste opcional `python tests/test-browser.py` inclui criação do catálogo, reanálise e preferências em contexto local isolado.
+- Teste adicional: `node tests/test-catalog-review.mjs` (1.500 itens, 20 novas por tópico, IDs preservados, distribuição, fórmulas, 60 tópicos, deduplicação, proteção de campos, agenda de 48h e aplicação simulada). O teste opcional `python tests/test-browser.py` inclui criação do catálogo, reanálise e preferências em contexto local isolado.
 
 Reversão: reverter o PR da 0.8 e publicar o build anterior; não apagar registros de estudo. O formato de estado permanece na versão 1 e não exige migração de banco. Campos de classificação/questões adicionados permanecem como dados do usuário.
 
