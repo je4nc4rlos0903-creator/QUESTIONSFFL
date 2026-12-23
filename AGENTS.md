@@ -24,6 +24,7 @@ A preparação para a PMPE é um caso de uso importante, mas a plataforma deve c
 8. **Simplicidade, desempenho e baixo custo.** Priorizar soluções fáceis de manter, estáticas quando possível, sem dependências externas desnecessárias. O aplicativo deve ser utilizável em computadores modestos e celulares, com milhares de questões.
 9. **Testes antes de entregar.** Validar o que foi alterado e as funcionalidades vizinhas. Nunca afirmar que algo funciona em produção sem testes ou evidências suficientes.
 10. **Melhoria contínua, com transparência.** Desenvolver em versões incrementais, documentar escolhas e limitações e permitir retorno à versão estável anterior.
+11. **Atenção aos arquivos.** Reveja o projeto e analise antes de qualque alteração
 
 Em caso de conflito, priorizar: segurança e integridade dos dados; funcionamento do fluxo principal; solicitação explícita do proprietário; simplicidade; melhorias estéticas e opcionais.
 
