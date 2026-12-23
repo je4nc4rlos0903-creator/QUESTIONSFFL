@@ -5,6 +5,13 @@ case'toggle-menu':mobileOpen=!mobileOpen;$('.sidebar').classList.toggle('open',m
 case'theme':S.profile.theme=S.profile.theme==='dark'?'light':'dark';save();render();break;
 case'demo':demo();break;
 case'clear-filters':filters={};bankPage=0;render();break;
+case'catalog':catalogModal();break;
+case'catalog-add':await catalogAdd(i);break;
+case'catalog-topic':await catalogAdd(i,true);break;
+case'review-classification':await runClassificationReview(true);break;
+case'review-next':reviewPage++;showReviewResult();break;
+case'review-prev':reviewPage--;showReviewResult();break;
+case'review-apply':await applyReviewBatch();break;
 case'classify-existing':await prepareExistingClassification();break;
 case'apply-classification':await applyExistingClassification();break;
 case'bank-prev':bankPage--;render();break;
@@ -71,9 +78,10 @@ case'import-form':if(importMode==='text')await importTextOrFile(data);else if(im
 case'question-form':{if(!modalQ)return;updateModalQ();let q=modalQ;if(!validateQ(q))return toast('Preencha o enunciado, pelo menos duas alternativas e um gabarito válido, se informado.');q.alternatives=q.alternatives.filter(a=>a.content.trim());if(modalType==='edit'){let idx=S.questions.findIndex(x=>x.id===q.id);if(idx!==-1)S.questions[idx]=q;}else S.questions.push(q);save();closeModal();render();toast('Questão salva.');break;}
 case'nb-form':{let name=String(data.name||'').trim();if(!name)return toast('Informe um nome.');let ids=filterQuestions(filters).map(q=>q.id);makeNotebook(name,ids,data.dynamic?{type:'filter',filters:{...filters}}:{});save();go('notebooks');toast('Caderno criado.');break;}
 case'start-form':{let ids=planStudyIds(f._ids,S.questions,{count:data.count,shuffle:!!data.shuffle,distribution:data.distribution,priority:data.priority,attempts:S.attempts,flags:S.flags,reviews:S.reviews,today:day()});if(!ids.length)return toast('Não há questões disponíveis para esta sessão.');let name=f._name,review=f._review;closeModal();startSession(ids,name,data.mode,Math.max(0,Number(data.minutes)||0),review);break;}
+case'classification-prefs':await saveReviewPrefs(data);break;
 case'prefs-form':{let ints=String(data.intervals).split(',').map(s=>Number(s.trim()));if(!ints.length||ints.some(n=>!Number.isInteger(n)||n<=0||n>3650))return toast('Informe intervalos inteiros positivos, separados por vírgulas.');S.profile.name=String(data.name).trim()||'Estudante';S.profile.theme=data.theme;S.profile.intervals=[...new Set(ints)].sort((a,b)=>a-b);save();render();toast('Preferências salvas.');break;}
 case'key-form':{let k=keyFromText(data.key);if(!Object.keys(k).length)return toast('Não foi possível identificar pares como 1-A.');let applied=0;for(let q of draft.questions){if(k[q.number]){let x=useKey(q,k[q.number]);if(x){q.answer=x;applied++}}}draft.key={...draft.key,...k};closeModal();render();toast(applied+' gabaritos associados.');break;}
-case'batch-form':{for(let q of draft.questions){for(let k of ['board','year','institution','position','subject','topic','subtopic','difficulty'])if(data[k]?.trim())q[k]=data[k].trim()}closeModal();render();toast('Metadados aplicados.');break;}
+case'batch-form':{for(let q of draft.questions){for(let k of ['board','year','institution','position','subject','topic','subtopic','difficulty'])if(data[k]?.trim()){lockClassificationField(q,k,data[k].trim());q[k]=data[k].trim()}}closeModal();render();toast('Metadados aplicados.');break;}
 }
 });
 document.addEventListener('change',async e=>{let t=e.target;
@@ -96,4 +104,6 @@ document.addEventListener('drop',e=>{if(e.target.closest('#pdf-drop')){e.prevent
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#modal-root').children.length){closeModal();return}if(route!=='study'||$('#modal-root').children.length||!S.session||e.ctrlKey||e.metaKey||e.altKey||['INPUT','TEXTAREA','SELECT','SUMMARY'].includes(document.activeElement?.tagName))return;if(/^[a-e]$/i.test(e.key)){e.preventDefault();selectAlt(e.key.toUpperCase())}else if(e.key==='Enter'){e.preventDefault();confirmAnswer()}else if(e.key==='ArrowRight'){e.preventDefault();navigateQuestion(S.session.index+1)}else if(e.key==='ArrowLeft'){e.preventDefault();navigateQuestion(S.session.index-1)}});
 window.addEventListener('beforeunload',e=>{if(draft&&!draft.busy){e.preventDefault();e.returnValue=''}});
 setInterval(updateClock,500);
-(async function boot(){ $('#app').innerHTML='<div class="loading"><div><div class="brand-mark">SQ</div>Carregando seu espaço de estudo…</div></div>';try{await sqBoot()}catch(e){console.warn(e);dbOK=false;toast('O navegador bloqueou o armazenamento local. Use Chrome ou Edge em uma janela normal.');render();}})();
+setInterval(()=>runClassificationReview(),60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)runClassificationReview()});
+(async function boot(){ $('#app').innerHTML='<div class="loading"><div><div class="brand-mark">SQ</div>Carregando seu espaço de estudo…</div></div>';try{await sqBoot();setTimeout(()=>runClassificationReview(),5000)}catch(e){console.warn(e);dbOK=false;toast('O navegador bloqueou o armazenamento local. Use Chrome ou Edge em uma janela normal.');render();}})();
