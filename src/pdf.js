@@ -92,12 +92,12 @@ function flagOcrDraft(questions,extracted,keyMode=false){
  if(!extracted.ocrPages?.length)return;
  const pages=new Set(extracted.ocrPages.map(x=>x.page));
  const weak=new Set(extracted.ocrPages.filter(x=>x.confidence<85).map(x=>x.page));
- const ocrKeyCandidates=analyzeKeyText(extracted.lines.filter(l=>pages.has(l.page)).map(l=>l.text).join('\n'));
- const weakKeys=analyzeKeyText(extracted.lines.filter(l=>weak.has(l.page)).map(l=>l.text).join('\n'));
+ const ocrLines=extracted.lines.filter(l=>pages.has(l.page)),ocrKeyCandidates=analyzePdfKey(ocrLines,questions);
+ const weakLines=extracted.lines.filter(l=>weak.has(l.page)),weakKeys=analyzePdfKey(weakLines,questions);
  for(const q of questions){
-  const body=[...pages].some(p=>p>=q.page&&p<=(q.endPage||q.page)),keyCandidate=!!ocrKeyCandidates.key[q.number]||ocrKeyCandidates.conflicts.includes(q.number)||ocrKeyCandidates.complex.includes(q.number);
+  const body=[...pages].some(p=>p>=q.page&&p<=(q.endPage||q.page)),keyCandidate=(!keyMode&&pages.has(q._keyPage))||!!ocrKeyCandidates.key[q.number]||ocrKeyCandidates.conflicts.includes(q.number)||ocrKeyCandidates.complex.includes(q.number);
   if(body||keyCandidate){q.confidence='low';q.reviewed=false;q.ocrIssue='Texto ou gabarito reconhecido por OCR. Confira com a fonte original.'}
-  if((weakKeys.key[q.number]||keyMode&&weak.size&&keyCandidate)&&q.answer){
+  if(((!keyMode&&weak.has(q._keyPage))||weakKeys.key[q.number]||keyMode&&weak.size&&keyCandidate)&&q.answer){
    q.answer=null;q.keyIssue='Gabarito OCR de baixa confiança. Confirme manualmente.'
   }
  }
@@ -107,9 +107,9 @@ const keyHeader=/^(?:gabaritos?(?:\s+(?:(?:oficia(?:l|is)|prelimina(?:r|res)|def
 const keyHeaderLoose=/^\s*(?:gabaritos?|respostas corretas)(?:\s|[:\-–]|$)/i;
 const answerSheet=/^(?:folha|cart[ãa]o|grade)\s+(?:de\s+)?respostas\s*$/i;
 const sectionTitle=/^quest[õo]es\s+(?:adaptadas|in[ée]ditas|autorais|objetivas|comentadas)\s*$/i;
-const navFooter=/^in[íi]cio\s+quest[õo]es\s+(?:folha|cart[ãa]o)\s+de\s+respostas\s+gabarito(?:\s+resumo e fontes)?(?:\s+\d+)?$/i;
+const navFooter=/^in[íi]cio\s*(?:[•·|]\s*)?quest[õo]es\s*(?:[•·|]\s*)?(?:folha|cart[ãa]o)\s+de\s+respostas\s*(?:[•·|]\s*)?gabarito(?:\s*(?:[•·|]\s*)?resumo e fontes)?(?:\s+\d+)?$/i;
 function edgeSignature(l){
- if(!Number.isFinite(l.y)||!Number.isFinite(l.height)||!(l.y<l.height*.095||l.y>l.height*.91)||recognizeStart(l.text)||altStart.test(l.text)||keyHeader.test(l.text)||answerSheet.test(l.text))return '';
+ if(!Number.isFinite(l.y)||!Number.isFinite(l.height)||!(l.y<l.height*.095||l.y>l.height*.91)||recognizeStart(l.text)||altStart.test(l.text)||keyHeader.test(l.text)||cardReviewTitle.test(l.text)||answerSheet.test(l.text))return '';
  return normalize(l.text).replace(/\d+/g,'#').replace(/\s+/g,' ').trim();
 }
 function cleanPdfLines(lines){
@@ -235,7 +235,7 @@ function keyReferences(lines){
 }
 function useKey(q,v){if(!v)return null;v=String(v).toUpperCase().trim();v=normalizeKeyToken(v)||v;if(v==='X'||/^(?:ANUL|NUL)/.test(v))return 'X';if(q.type==='TF'){if(v==='CERTO'||v==='C')return 'A';if(v==='ERRADO'||v==='E')return 'B';if(v==='A'||v==='B')return v;return null}return keys.includes(v)&&q.alternatives.some(a=>a.label===v&&a.content.trim())?v:null}
 function parseQuestionsStandard(lines,metadata={},filename=''){
- let questions=[],current=null,active=null,keyLines=[],inKey=false,bodyLines=[];
+ let questions=[],current=null,active=null,keyLines=[],keyGeometry=[],inKey=false,bodyLines=[];
  const sectioned=annotateSections(lines);
  const docInfo=inferDocumentInfo(lines,filename);
  const fileHint=fileSection(filename);
@@ -244,8 +244,8 @@ function parseQuestionsStandard(lines,metadata={},filename=''){
  const blankPages=new Set(clean.filter(l=>answerSheet.test(l.text)).map(l=>l.page));
  const maxPage=clean.reduce((m,l)=>Math.max(m,l.page),1);
  for(let line of clean){
-   if(keyHeader.test(line.text)||(/^gabarito\s*[:\-]/i.test(line.text)&&line.page>=maxPage-1)){inKey=true;keyLines.push(line.text);continue}
-   if(inKey){keyLines.push(line.text);continue}
+   if((keyHeader.test(line.text)||cardReviewTitle.test(line.text))||(/^gabarito\s*[:\-]/i.test(line.text)&&line.page>=maxPage-1)){inKey=true;keyLines.push(line.text);keyGeometry.push(line);continue}
+   if(inKey){keyLines.push(line.text);keyGeometry.push(line);continue}
    if(blankPages.has(line.page)||line.sectionHeading)continue;
    bodyLines.push(line);
  }
@@ -281,9 +281,9 @@ function parseQuestionsStandard(lines,metadata={},filename=''){
    if(active){const alt=current.alternatives.find(a=>a.label===active);if(alt)alt.content+=(alt.content?'\n':'')+s}else current.statement+=(current.statement?'\n':'')+s;
  }
  finish();
- let key=keyFromText(keyLines.join('\n'),{variant:proofVariant(lines),allowComments:keyLines.some(l=>/fundamento|comentado/i.test(l))}),references=keyReferences(keyLines);
- for(let q of questions){q.answer=useKey(q,key[q.number]);if(references[q.number]&&q.answer&&!q.explanation)q.explanation='Fundamento indicado no gabarito do PDF: '+references[q.number];assignClassification(q,q.sourceSection,docInfo,fileHint);}
- initialKeyIssues(questions,key._report);return {questions,key,bodyLines,docInfo,fileHint,keyReport:key._report}
+ let report=keyGeometry.some(l=>cardReviewTitle.test(l.text))?analyzePdfKey(keyGeometry,questions,proofVariant(lines)):analyzeKeyText(keyLines.join('\n'),{variant:proofVariant(lines),allowComments:keyLines.some(l=>/fundamento|comentado/i.test(l))}),key=report.key,references=keyReferences(keyLines);
+ for(let q of questions){q.answer=useKey(q,key[q.number]);if(q.answer&&report.pages?.[q.number])q._keyPage=report.pages[q.number];if(q.answer&&!q.explanation){if(report.comments?.[q.number])q.explanation=report.comments[q.number];else if(references[q.number])q.explanation='Fundamento indicado no gabarito do PDF: '+references[q.number];}assignClassification(q,q.sourceSection,docInfo,fileHint);}
+ initialKeyIssues(questions,report);return {questions,key,bodyLines,docInfo,fileHint,keyReport:report}
 }
 // Long workbooks: verify numbered question starts against option evidence,
 // preserve interleaved comments, and distinguish answer-only tables from questions.
@@ -436,38 +436,80 @@ function cardWorkbookHeader(text){
  const board=boardFrom(m[1]);if(!board)return null;
  return {n:+header[1],info:{board,institution:m[2].trim(),year:m[3],sourceRef:'Adaptada'+(m[4]?' — '+m[4].trim():'')}};
 }
-const cardReviewTitle=/^gabarito\s+(?:e revis[ãa]o|com revis[ãa]o(?: r[áa]pida)?|comentado)\s*$/i;
+const cardReviewTitle=/^gabarito\s+(?:e revis[ãa]o(?: r[áa]pida)?|com revis[ãa]o(?: r[áa]pida)?(?: e fundamentos?(?: legal| legais)?)?|comentado(?:s)?(?: e fundamentos?(?: legal| legais)?)?)\s*[:.]?$/i;
+// A table may have only number + letter on the baseline, or number + letter
+// + a printed answer in the *same* row. The latter is not a compact key.
+// Constrain to the explicit review heading, aligned left column and expected
+// question numbering before allowing text after a letter.
 function cardWorkbookKey(pages,questions){
- const found=new Map(),ambiguous=new Set();
+ const found=new Map(),ambiguous=new Set(),complex=new Set();
  for(const ls of pages){
-  if(!ls.some(l=>cardReviewTitle.test(l.text)))continue;
+  const title=ls.find(l=>cardReviewTitle.test(l.text));
+  if(!title)continue;
   const anchors=ls.flatMap(l=>{
-   const m=l.text.match(/^\s*(\d{1,4})\s+([A-E])\s*$/i);
-   return m&&Number.isFinite(l.y)&&Number.isFinite(l.x)?[{...l,n:+m[1],answer:m[2].toUpperCase()}]:[];
+   if(!Number.isFinite(l.y)||!Number.isFinite(l.x)||l.y>=title.y||navFooter.test(l.text))return [];
+   const m=l.text.match(/^\s*(\d{1,5})\s*[.)]?\s+([A-E]|X|ANULAD[AO]|NUL[AO])(?=\s|$)(?:\s+(.*))?$/i);
+   if(!m||!questions.has(+m[1]))return [];
+   const tail=(m[3]||'').trim();
+   // Explicit multi-answer rows remain unresolved. A full row of independent
+   // pairs belongs to the existing matrix parser, not this table reader.
+   if(/^(?:[\/;,|]\s*[A-E]\b|[A-E](?:\s*[\/;,|]\s*[A-E]|\s+[A-E])*\s*$|(?:\d+\s*[-.)]?\s+[A-E]\s*)+$)/i.test(tail)){
+    if(!/^\d/.test(tail))complex.add(+m[1]);
+    return [];
+   }
+   return [{...l,n:+m[1],answer:normalizeKeyToken(m[2]),tail}];
   }).sort((a,b)=>b.y-a.y);
   if(!anchors.length)continue;
-  // A numeric footer or number in commentary is not a key: entries must
-  // share the left column. Reject conflicting repeated answers.
-  const minX=Math.min(...anchors.map(a=>a.x)),rows=anchors.filter(a=>Math.abs(a.x-minX)<8);
+  // Pick the most populated left alignment rather than an isolated numeric
+  // artifact at the page margin. Require a plausible text column for tails.
+  const groups=anchors.map(a=>anchors.filter(b=>Math.abs(b.x-a.x)<8));
+  const rows=groups.sort((a,b)=>b.length-a.length||a[0].x-b[0].x)[0];
   const spacings=rows.slice(1).map((a,i)=>rows[i].y-a.y).filter(d=>d>12).sort((a,b)=>a-b);
   const spacing=spacings.length?spacings[Math.floor(spacings.length/2)]:0;
   for(let i=0;i<rows.length;i++){
    const a=rows[i],next=rows[i+1],q=questions.get(a.n);
-   const top=a.y+8, bottom=Math.max(next?next.y+8:0,spacing?a.y-spacing+8:0);
-   const cell=ls.filter(l=>l.x>a.x+20&&l.y<=top&&l.y>bottom&&!navFooter.test(l.text)).sort((x,y)=>y.y-x.y);
-   // The answer and the commentary are both printed in the right column.
-   // Preserve their text, stripping the repeated answer only when it matches
-   // the beginning of the cell exactly (ignoring line breaks/spacing).
+   const top=a.y+(a.tail?0:8),bottom=Math.max(next?next.y+8:0,spacing?a.y-spacing+8:0);
+   const cell=ls.filter(l=>l.x>a.x+20&&l.y<=top&&l.y>bottom&&!navFooter.test(l.text)&&!cardReviewTitle.test(l.text)).sort((x,y)=>y.y-x.y);
+   // A numbered line with trailing prose is accepted in an actual table:
+   // another aligned numbered row, or an indented comment below it.
+   if(a.tail&&rows.length<2&&!cell.length)continue;
    let full=cell.map(l=>l.text).join(' ').replace(/\s+/g,' ').trim();
-   const answer=q?.alternatives.find(x=>x.label===a.answer)?.content?.replace(/\s+/g,' ').trim()||'';
-   let explanation=full;
-   if(answer&&full.startsWith(answer+' '))explanation=full.slice(answer.length).trim();
+   const answer=q?.alternatives?.find(x=>x.label===a.answer)?.content?.replace(/\s+/g,' ').trim()||'';
+   let explanation=full||a.tail;
+   // For inline rows the trailing title may be truncated; the full comment
+   // is in the right column below it. Never invent the missing ending.
+   if(!a.tail&&answer&&full.startsWith(answer+' '))explanation=full.slice(answer.length).trim();
    if(found.has(a.n)&&found.get(a.n).answer!==a.answer)ambiguous.add(a.n);
-   else if(!found.has(a.n))found.set(a.n,{answer:a.answer,explanation});
+   else if(!found.has(a.n))found.set(a.n,{answer:a.answer,explanation,page:a.page});
   }
  }
- for(const n of ambiguous)found.delete(n);
- return found;
+ for(const n of [...ambiguous,...complex])found.delete(n);
+ return {entries:found,conflicts:[...ambiguous],complex:[...complex]};
+}
+function pdfReviewTableReport(lines,questions){
+ const pages=new Map();
+ for(const l of lines){if(!pages.has(l.page))pages.set(l.page,[]);pages.get(l.page).push(l)}
+ const byNumber=new Map(questions.map(q=>[q.number,q]));
+ const table=cardWorkbookKey([...pages.values()],byNumber);
+ return {...table,key:Object.fromEntries([...table.entries].map(([n,r])=>[n,r.answer]))};
+}
+// Use the same structured review reader for a separate answer-key PDF.
+// Other key formats and version selection continue through the text parser.
+function analyzePdfKey(lines,questions,variant=null){
+ const text=lines.map(l=>l.text).join('\n'),expected=questions.map(q=>q.number);
+ const base=analyzeKeyText(text,{variant,expected});
+ // A separate multi-version exam must retain the established variant logic.
+ if(base.versions.length>1||variant&&base.versions.length&&!base.versions.includes(String(variant).toUpperCase()))return base;
+ const table=pdfReviewTableReport(lines,questions);
+ if(!table.entries.size&&!table.conflicts.length&&!table.complex.length)return base;
+ // Once an explicit review table is detected, do not read incidental pairs
+ // from its summary, cover or blank answer sheet as contradictory keys.
+ const keyPages=new Set(lines.filter(l=>cardReviewTitle.test(l.text)||keyHeader.test(l.text)).map(l=>l.page));
+ const inside=analyzeKeyText(lines.filter(l=>keyPages.has(l.page)).map(l=>l.text).join('\n'),{variant,expected});
+ const key={...inside.key},conflicts=new Set([...inside.conflicts,...table.conflicts]),complex=new Set([...inside.complex,...table.complex]);
+ for(const [n,v] of Object.entries(table.key)){if(key[n]&&key[n]!==v)conflicts.add(+n);else key[n]=v}
+ for(const n of [...conflicts,...complex])delete key[n];
+ return {...inside,key,conflicts:[...conflicts],complex:[...complex],comments:Object.fromEntries([...table.entries].map(([n,r])=>[n,r.explanation])),pages:Object.fromEntries([...table.entries].map(([n,r])=>[n,r.page]))};
 }
 function parseCardWorkbook(lines,metadata={},filename=''){
  // Require actual card headers and a real review/answer-sheet section, not
@@ -494,7 +536,7 @@ function parseCardWorkbook(lines,metadata={},filename=''){
    questions.push(current);active=null;continue;
   }
   if(!current)continue;
-  if(navFooter.test(l.text)||sectionTitle.test(l.text)||hint&&cleanClass(l.text)===cleanClass(hint.label)||l.y>l.height*.91&&/\b(?:questoes|caderno|complemento)\b/.test(cleanClass(l.text)))continue;
+  if(navFooter.test(l.text)||sectionTitle.test(l.text)||hint&&((l.y>l.height*.86&&cleanClass(l.text)===cleanClass(hint.topic))||cleanClass(l.text)===cleanClass(hint.label))||l.y>l.height*.91&&/\b(?:questoes|caderno|complemento)\b/.test(cleanClass(l.text)))continue;
   current.endPage=l.page;
   const m=l.text.match(altStart);
   if(m){active=(m[1]||m[2]||m[3]).toUpperCase();const a=current.alternatives.find(a=>a.label===active);a.content+=(a.content?'\n':'')+m[4];}
@@ -503,17 +545,17 @@ function parseCardWorkbook(lines,metadata={},filename=''){
  }
  // Strong positive evidence only; other PDF formats retain the previous parser.
  if(questions.length!==candidates.length||questions.filter(q=>q.statement.trim()&&q.alternatives.filter(a=>a.content.trim()).length>=4).length<questions.length*.75)return null;
- const entries=cardWorkbookKey([...pages.values()],new Map(questions.map(q=>[q.number,q]))),key=Object.fromEntries([...entries].map(([n,row])=>[n,row.answer]));
+ const {entries,conflicts,complex}=cardWorkbookKey([...pages.values()],new Map(questions.map(q=>[q.number,q]))),key=Object.fromEntries([...entries].map(([n,row])=>[n,row.answer]));
  // Do not select a partial card parser for a format with many unrecognized
  // headers. Minor gaps remain visible in the ordinary import diagnostics.
  if(entries.size>questions.length*1.1)return null;
  for(const q of questions){
   const row=entries.get(q.number);
-  if(row){q.answer=useKey(q,row.answer);if(q.answer)q.explanation=row.explanation;}
+  if(row){q.answer=useKey(q,row.answer);if(q.answer){q.explanation=row.explanation;q._keyPage=row.page;}}
   q.confidence=q.statement.trim()&&q.alternatives.filter(a=>a.content.trim()).length===5&&q.answer?'high':'low';
   assignClassification(q,hint,{},fileHint);
  }
- return {questions,key,bodyLines:clean.filter(l=>l.page<stop),docInfo,fileHint,cardWorkbook:true};
+ initialKeyIssues(questions,{key,conflicts,complex});return {questions,key,keyReport:{key,conflicts,complex},bodyLines:clean.filter(l=>l.page<stop),docInfo,fileHint,cardWorkbook:true};
 }
 // Structured exam parser for official layouts: standalone question numbers,
 // ENEM-style headers, circled/plain letters and numbered judgment items.
@@ -662,7 +704,7 @@ function applyKeyReport(questions,key,report,{manual=false}={}){
   if(raw||conflicts.has(n)||complex.has(n))matched.add(n);
   let issue=complex.has(n)?'Gabarito com múltiplas respostas ou subitens; requer conferência.':conflicts.has(n)?'Gabaritos divergentes no arquivo; selecione a resposta correta.':raw&&counts.get(n)>1?'Numeração repetida; gabarito não associado automaticamente.':raw&&!answer?'Gabarito incompatível com as alternativas.':answer&&q.answer&&q.answer!==answer&&!manual?'Gabarito externo diverge do já extraído. Confira ambos.':'';
   if(issue){q.answer=null;q.keyIssue=issue;q.reviewed=false;delete key[n];issues++;continue}
-  if(answer){q.answer=answer;delete q.keyIssue;key[n]=raw;applied++}
+  if(answer){q.answer=answer;delete q.keyIssue;key[n]=raw;if(!q.explanation&&report.comments?.[n])q.explanation=report.comments[n];applied++}
  }
  const total=Object.keys(report.key||{}).length;
  return {applied,issues,unmatched:Math.max(0,total-[...matched].filter(n=>report.key?.[n]).length)};
@@ -689,7 +731,7 @@ initialKeyIssues(questions,keyReport||key._report);
 const keyWarnings=ocrDraftWarnings(extracted);flagOcrDraft(questions,extracted);
 if(keyFile){
  progress('Lendo gabarito separado…',100);let kp=await loadPDF(keyFile);
- try{const kl=await extractPDF(kp,(n,total,message)=>progress(message||'Gabarito: página '+n+' de '+total,pct(n,total)),{keyMode:true,ocrMode:meta.ocrMode,signal:meta.ocrSignal}),report=analyzeKeyText(kl.lines.map(l=>l.text).join('\n'),{variant:d.proofVariant,expected:questions.map(q=>q.number)});
+ try{const kl=await extractPDF(kp,(n,total,message)=>progress(message||'Gabarito: página '+n+' de '+total,pct(n,total)),{keyMode:true,ocrMode:meta.ocrMode,signal:meta.ocrSignal}),report=analyzePdfKey(kl.lines,questions,d.proofVariant);
  const stats=applyKeyReport(questions,key,report);flagOcrDraft(questions,kl,true);keyWarnings.push(...ocrDraftWarnings(kl,'Gabarito separado'));if(!stats.applied||stats.issues||stats.unmatched)keyWarnings.push('Gabarito separado: '+stats.applied+' associados, '+stats.issues+' pendências, '+stats.unmatched+' números sem questão. Confira o caderno/tipo da prova.');
  }finally{await kp.destroy()}
 }
@@ -701,6 +743,7 @@ if(questions.some(q=>q.keyIssue))warnings.push('Há gabaritos ambíguos, múltip
 if(hadNone)warnings.push('Nenhuma questão reconhecida automaticamente. Confira o PDF original; tente OCR reforçado se o arquivo estiver escaneado ou cadastre manualmente.');
 else{
  const questionNumbers=new Set(questions.map(q=>Number(q.number)));
+ const absent=questions.filter(q=>!q.answer).length;if(absent)warnings.push(absent+' de '+questions.length+' questões ainda sem gabarito confirmado. Use Somente pendentes para conferir.');
  const missingFromKey=Object.keys(key).map(Number).filter(n=>!questionNumbers.has(n));
  if(missingFromKey.length)warnings.push('O gabarito contém '+missingFromKey.length+' número(s) não detectado(s) como questões: '+missingFromKey.slice(0,16).join(', ')+(missingFromKey.length>16?'…':'')+'. Confira se faltam questões.');
  const seenNumbers=new Set(),duplicates=questions.filter(q=>seenNumbers.has(q.number)||!seenNumbers.add(q.number));
@@ -750,7 +793,7 @@ async function publishDraft(options={}){
   importing.questions.forEach((q,i)=>{
    const match=plan.items[i];if(reuse&&match.kind==='existing'&&qBy(match.id)){resolved[i]=match.id;allIds.push(match.id);return}
    if(reuse&&match.kind==='draft'&&resolved[match.index]){resolved[i]=resolved[match.index];allIds.push(resolved[i]);return}
-   const {_sourceText,sourceSection,keyIssue,requiresStatement,ocrIssue,...clean}=q;
+   const {_sourceText,_keyPage,sourceSection,keyIssue,requiresStatement,ocrIssue,...clean}=q;
    const next={...clean,id:id(),documentId:docId,sourceUrl:safeSourceUrl(clean.sourceUrl),alternatives:q.alternatives.filter(a=>a.content.trim()),createdAt:now()};
    qs.push(next);newIds.add(next.id);resolved[i]=next.id;allIds.push(next.id);
   });

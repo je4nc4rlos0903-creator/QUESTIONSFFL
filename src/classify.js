@@ -188,14 +188,31 @@ function computingWorkbookTopic(text){
  const label=cleanClass(text).replace(/^\d{1,2}\s*[.):]?\s*/,'').replace(/\s+\d+\s+questoes?$/,'');
  return COMPUTING_WORKBOOK_TOPICS.find(([,re])=>re.test(label))?.[0]||'';
 }
+// Titles are exact and independently matched; the cover is preferred to
+// filenames, distractors or a law mentioned only in a single question.
+const LEGAL_WORKBOOK_TOPICS=[
+ ['Lei de Drogas',/^(?:lei de drogas|lei (?:n[ºo.]? )?11\.?343(?:\/2006)?)$/],
+ ['Estatuto do Desarmamento',/^(?:estatuto do desarmamento|lei (?:n[ºo.]? )?10\.?826(?:\/2003)?)$/],
+ ['Lei Maria da Penha',/^(?:lei (?:da )?maria da penha|lei (?:n[ºo.]? )?11\.?340(?:\/2006)?)$/],
+ ['Lei de Tortura',/^(?:lei (?:de|da) tortura|lei (?:n[ºo.]? )?9\.?455(?:\/1997)?)$/],
+ ['Estatuto da Criança e do Adolescente',/^(?:estatuto da crianca e do adolescente(?: \(eca\))?|eca|lei (?:n[ºo.]? )?8\.?069(?:\/1990)?)$/],
+ ['Crimes hediondos',/^(?:(?:lei de )?crimes hediondos|lei (?:n[ºo.]? )?8\.?072(?:\/1990)?)$/],
+ ['Abuso de autoridade',/^(?:(?:lei de )?abuso de autoridade|lei (?:n[ºo.]? )?13\.?869(?:\/2019)?)$/]
+];
+function legalWorkbookTopic(text){
+ const label=cleanClass(text).replace(/^\d{1,2}\s*[.):]?\s+/,'').replace(/\s+\d+\s+questoes?(?:\s+comentadas?)?$/,'').trim();
+ return LEGAL_WORKBOOK_TOPICS.find(([,re])=>re.test(label))?.[0]||'';
+}
 function workbookSubjectHint(lines,filename=''){
- const cover=lines.filter(l=>l.page===1);
- const explicit=cover.find(l=>computingWorkbookTopic(l.text));
- const fromFile=computingWorkbookTopic(String(filename).split(/[\\/]/).at(-1).replace(/\.pdf$/i,''));
- const topic=explicit?computingWorkbookTopic(explicit.text):fromFile;
- if(!topic)return null;
- // Exact study-book titles provide evidence; avoid incidental words in prose.
- return {subject:'Informática',topic,label:explicit?.text||filename,fromFile:!explicit,workbookTitle:true};
+ const title=text=>{const c=computingWorkbookTopic(text);if(c)return {subject:'Informática',topic:c};const l=legalWorkbookTopic(text);return l?{subject:'Legislação Específica',topic:l}:null};
+ const cover=lines.filter(l=>l.page===1&&l.text.length<=100);
+ const matches=cover.map(l=>({l,match:title(l.text)})).filter(x=>x.match);
+ const distinct=new Set(matches.map(x=>x.match.subject+'|'+x.match.topic));
+ if(distinct.size>1)return null; // A multi-topic index is not a single-subject cover.
+ const explicit=matches[0],fromFile=title(String(filename).split(/[\\/]/).at(-1).replace(/\.pdf$/i,''));
+ const hint=explicit?.match||fromFile;
+ if(!hint)return null;
+ return {...hint,label:explicit?.l.text||filename,fromFile:!explicit,workbookTitle:true};
 }
 function fileSection(filename){
  const computing=workbookSubjectHint([],filename);if(computing)return computing;

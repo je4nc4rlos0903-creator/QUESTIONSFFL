@@ -82,6 +82,7 @@ case'draft-prev':moveDraft(-1);break;
 case'draft-next':moveDraft(1,true);break;
 case'draft-add':addDraft();break;
 case'draft-delete':deleteDraft();break;
+case'preview-key-page':case'preview-question-page':if(draft&&!draft.busy){applyDraftFields();const q=draft.questions[draft.idx];draft.originalPage=Math.min(draft.pageCount,Math.max(1,(a==='preview-key-page'?q._keyPage:q.page)||1));render()}break;
 case'pdf-prev':case'pdf-next':applyDraftFields();draft.originalPage=Math.min(draft.pageCount,Math.max(1,draft.originalPage+(a==='pdf-next'?1:-1)));render();break;
 case'capture-page':applyDraftFields();captureCurrentPage();break;
 case'draft-remove-image':applyDraftFields();draft.questions[draft.idx].image=null;render();break;

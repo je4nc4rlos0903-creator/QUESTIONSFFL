@@ -8,6 +8,14 @@ Abra o site publicado na Vercel ou GitHub Pages. O primeiro acesso precisa de in
 
 No banco, aplique os filtros e escolha **Simulado misto** (modo simulado e distribuição equilibrada) ou **Resolver filtradas** (fluxo tradicional). Na configuração, escolha quantidade, tempo, embaralhamento, distribuição e prioridade. "Equilibrar por disciplina" alterna matérias disponíveis, redistribui sobras e não inventa questões de matérias insuficientes. Questões sem disciplina formam um grupo separado; a prioridade funciona dentro de cada grupo. No boletim, veja acertos, erros, questões sem correção e em branco por disciplina. Refazer erros da sessão inicia uma nova sessão sem apagar tentativas anteriores.
 
+### Gabaritos comentados e classificação de apostilas (0.15)
+
+- Reconhece tabelas de revisão nas quais a letra está na mesma linha do resumo da resposta ou centralizada entre linhas do comentário. Identifica número e letra pelas linhas e alinhamento, preserva o comentário completo na coluna de texto e ignora folhas de respostas em branco e páginas de resumo sem título de gabarito. Mantém leitura dos formatos anteriores, inclusive gabaritos simples e matrizes. Também usa a nova leitura quando a tabela de revisão está em um PDF de gabarito separado.
+- Em **Importar questões**, descompacte o ZIP no dispositivo e selecione todos os PDFs. Durante a revisão, veja a contagem de questões com gabarito por PDF e no lote. Quando uma página do gabarito integrado for identificada, use **Ver gabarito** e **Voltar ao enunciado** para conferir a fonte. A letra ainda deve ser confirmada quando houver dúvida; respostas múltiplas/conflitantes continuam pendentes.
+- Reconhece os títulos específicos de cadernos de Legislação Específica e os classifica automaticamente em Lei de Drogas, Estatuto do Desarmamento, Lei Maria da Penha, Lei de Tortura, Estatuto da Criança e do Adolescente, Crimes hediondos e Abuso de autoridade; títulos exatos na capa prevalecem sobre o nome do arquivo e alternativas distratoras. Não altera classificações que o usuário preencheu.
+- Teste: `node tests/test-review-table.mjs` para cenários sintéticos; `PDFJS_DIR=/caminho/pdfjs-dist node tests/test-review-table.mjs /private/legislacao/*.pdf` para os sete cadernos autorizados, com conferência independente por Poppler dos 700 gabaritos e comentários, segunda leitura como gabarito separado e publicação simulada. O teste real no Chromium offline verificou 698 registros únicos salvos (duas questões idênticas reaproveitadas pela regra existente), sete cadernos e abertura da página original do gabarito. Teste opcional de navegador: `SQ_PRIVATE_LEGAL_DIR=/private/legislacao python tests/test-review-browser.py`.
+- Não atualiza silenciosamente questões já publicadas. Uma reimportação com gabarito novo e questão previamente cadastrada sem gabarito pode gerar uma divergência/repetição para revisão: confira antes de publicar para preservar o histórico e evitar duplicação. Nenhum documento privado é incluído no repositório.
+
 ### Cartão-resposta e OCR local (0.14)
 
 - Durante uma sessão, clique em **Cartão-resposta** (ou selecione o modo ao configurar uma nova sessão). Marque A–E ou Certo/Errado em uma grade, navegue por blocos de 50, altere ou limpe respostas e consulte as questões quando precisar. Também é possível usar as teclas A–E, setas e Enter. O cartão pode ser salvo e retomado. A entrega corrige de uma vez e abre o boletim filtrado pelos erros, que entram no caderno de erros pelo fluxo normal. Se mudar do Modo Estudo para o cartão, as respostas já corrigidas ficam bloqueadas e não são contabilizadas outra vez; as restantes só são corrigidas ao entregar.
@@ -41,7 +49,8 @@ node tests/test-study-plan.mjs
 node tests/test-shell.mjs
 node tests/test-cloud.mjs
 node tests/test-errors.mjs
-node --check assets/sq-app-v14.js
+node --check assets/sq-app-v15.js
+node tests/test-review-table.mjs
 node tests/test-answer-sheet.mjs
 node tests/test-pdf-formats.mjs
 node tests/test-batch-import.mjs
