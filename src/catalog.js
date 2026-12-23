@@ -1,5 +1,7 @@
 /* Curated, offline question bank. Stable IDs and add-only import semantics. */
 const CATALOG_SOURCES={
+ stf:'https://portal.stf.jus.br/jurisprudencia/',
+ peStatute:'https://legislacao-sad.pe.gov.br/Legislacao/html/lei_6_783___16_10_1974.htm',
  cf:'https://www2.camara.leg.br/legin/fed/consti/1988/constituicao-1988-5-outubro-1988-322142-normaatualizada-pl.html',
  un:'https://www.unicef.org/brazil/declaracao-universal-dos-direitos-humanos',
  pact:'https://www.planalto.gov.br/ccivil_03/decreto/d0678.htm',
@@ -48,7 +50,40 @@ function catalogBuild(){
  }
  return all;
 }
-const PMPE_CATALOG=catalogBuild();
+// The original 300 IDs, content and answer positions are unchanged.
+const PMPE_INITIAL_CATALOG=catalogBuild();
+const EXPANSION_SOURCES={
+ hi01:'duarte',hi02:'duarte',hi03:'olinda',hi04:'nassau',hi05:'revolucao',hi06:'governadores',hi07:'iphan',hi08:'baquevirado',
+ in03:'cert',in04:'cert',dc01:'cf',dc02:'cf',dc03:'cf',dc04:'cf',dc05:'cf',dc06:'stf',
+ dh02:'un',dh03:'cf',dh04:'un',dh05:'pact',dh14:'peStatute',dh18:'stf'
+};
+function practiceBlocks(raw=PMPE_PRACTICE){
+ return raw.trim().split(/\n(?=\[[a-z]{2}\d{2}\])/).map(block=>{
+  const [heading,...lines]=block.split('\n');
+  return [heading.slice(1,-1),lines.filter(Boolean).map(line=>line.split('|').map(t=>t.trim()))];
+ });
+}
+function expansionBuild(){
+ const all=[];
+ for(const [topicId,pairs] of practiceBlocks()){
+  const t=PMPE_TOPICS.find(x=>x.id===topicId);if(!t||pairs.length!==10)throw Error('Bloco de questões inválido: '+topicId);
+  pairs.forEach(([concept,description],i)=>{
+   for(let direction=0;direction<2;direction++){
+    // Two complementary retrieval directions: example -> concept and concept -> example.
+    const col=direction,correct=pairs[i][col],choices=[1,3,5,7].map((offset,j)=>pairs[(i+offset+direction*2)%10][col]);
+    // Offsets for direction 1 are 3,5,7,9; all unique and different from target.
+    const at=(i*3+direction*2)%5;choices.splice(at,0,correct);
+    const ref='sq-pmpe26-extra-'+topicId+'-'+String(i+1).padStart(2,'0')+'-'+(direction?'b':'a');
+    const source=CATALOG_SOURCES[EXPANSION_SOURCES[topicId]||topicId]||'';
+    const statement=direction?'Em '+t.title+', qual alternativa exemplifica ou descreve corretamente «'+concept+'»?':'Em '+t.title+', identifique o conceito ou item correspondente à situação: '+description;
+    all.push({id:ref,catalogId:ref,topicId,group:t.group,number:301+all.length,statement,alternatives:choices.map((content,j)=>({label:keys[j],content})),answer:keys[at],explanation:concept+' — '+description,subject:t.subject,topic:t.title,subtopic:concept,board:'Autoral — treino PMPE',year:'2026',institution:'PM PE',position:'Soldado',sourceRef:'StudyQuest • prática conceitual • '+ref,sourceUrl:source,type:'MC',difficulty:'Não classificada',classificationLocks:['subject','topic','subtopic'],classification:{confidence:'curated',sources:{subject:'Catálogo do edital',topic:'Catálogo do edital',subtopic:'Objetivo de aprendizagem'},needsReview:false}});
+   }
+  });
+ }
+ return all;
+}
+const PMPE_EXPANSION=expansionBuild();
+const PMPE_CATALOG=[...PMPE_INITIAL_CATALOG,...PMPE_EXPANSION];
 function catalogCoverage(questions=S.questions){
  const counts=new Map(),available=new Map();
  for(const q of PMPE_CATALOG)available.set(q.topicId,(available.get(q.topicId)||0)+1);
@@ -71,15 +106,15 @@ function catalogModal(){
  const coverage=catalogCoverage(), groups=PMPE_GROUPS.map(([group])=>{
   const rows=coverage.filter(t=>t.group===group),pool=PMPE_CATALOG.filter(q=>q.group===group);
   const owned=rows.reduce((n,t)=>n+t.owned,0);
-  return '<section class="panel stack"><div class="row between wrap-row"><h3>'+esc(group)+'</h3>'+btn('Adicionar '+pool.length,'catalog-add','plus','sm primary','data-id="'+esc(group)+'"')+'</div><small>'+pool.length+' prontas · '+owned+' no seu banco (classificação reconhecida)</small><details><summary>Ver cobertura dos assuntos do edital</summary>'+rows.map(t=>'<div class="row between wrap-row" style="padding:8px 0;border-bottom:1px solid var(--line)"><span>'+esc(t.title)+'</span><span class="muted">'+t.owned+'/50 no banco · '+t.available+' prontas</span>'+(t.available?btn('Adicionar','catalog-topic','plus','sm','data-id="'+t.id+'"'):'')+'</div>').join('')+'</details></section>';
+  return '<section class="panel stack"><div class="row between wrap-row"><h3>'+esc(group)+'</h3>'+btn('Adicionar '+pool.length,'catalog-add','plus','sm primary','data-id="'+esc(group)+'"')+'</div><small>'+pool.length+' prontas · '+owned+' no seu banco (classificação reconhecida)</small><details><summary>Ver cobertura dos assuntos do edital</summary>'+rows.map(t=>'<div class="row between wrap-row" style="padding:8px 0;border-bottom:1px solid var(--line)"><span>'+esc(t.title)+'</span><span class="muted">'+t.owned+' no banco · '+t.available+' prontas</span>'+(t.available?btn('Adicionar','catalog-topic','plus','sm','data-id="'+t.id+'"'):'')+'</div>').join('')+'</details></section>';
  });
- modal('Banco pronto — PMPE Soldado','<div class="stack"><p class="muted">300 questões autorais comentadas, 50 por disciplina, conforme a estrutura do Edital 001/2026. A meta por assunto é 50; a cobertura inicial varia. As questões não são provas oficiais.</p><div class="row wrap-row">'+btn('Adicionar todas as 300 questões','catalog-add','plus','primary','data-id="all"')+'<a class="btn" href="'+PMPE_EDITAL+'" target="_blank" rel="noopener noreferrer">Consultar edital</a><a class="btn" href="https://www.institutoaocp.org.br/concursos/status/finalizados" target="_blank" rel="noopener noreferrer">Provas anteriores — AOCP</a></div><small>Localize a PMPE nos concursos anteriores da AOCP e baixe os cadernos/gabaritos quando disponíveis; use Importar PDF. O catálogo funciona sem internet após o aplicativo carregar. Adicionar novamente não duplica nem sobrescreve questões.</small>'+groups.join('')+'</div>',true);
+ modal('Banco pronto — PMPE Soldado','<div class="stack"><p class="muted">1.500 questões autorais comentadas: as 300 iniciais e 20 novas por cada um dos 60 assuntos distintos do Edital 001/2026. As novas questões praticam 10 objetivos por assunto em duas direções (conceito e exemplo). Não são provas oficiais.</p><div class="row wrap-row">'+btn('Adicionar todas as 1.500 questões','catalog-add','plus','primary','data-id="all"')+btn('Adicionar só as 1.200 novas','catalog-add','plus','','data-id="expansion"')+'<a class="btn" href="'+PMPE_EDITAL+'" target="_blank" rel="noopener noreferrer">Consultar edital</a><a class="btn" href="https://www.institutoaocp.org.br/concursos/status/finalizados" target="_blank" rel="noopener noreferrer">Provas anteriores — AOCP</a></div><small>Localize a PMPE nos concursos anteriores da AOCP e baixe os cadernos/gabaritos quando disponíveis; use Importar PDF. O catálogo funciona sem internet após o aplicativo carregar. Adicionar novamente não duplica nem sobrescreve questões.</small>'+groups.join('')+'</div>',true);
 }
 async function catalogAdd(which,topic=false){
  if(catalogBusy||!dbOK||cloudSwitching||cloudBusy||cloudConflict.length)return toast('Aguarde a sincronização ou resolva o conflito antes de adicionar.');
- const items=PMPE_CATALOG.filter(q=>which==='all'||(topic?q.topicId===which:q.group===which));if(!items.length)return;
- const state=S,plan=catalogPlan(state,items),name='PMPE • '+(which==='all'?'Banco inicial':topic?PMPE_TOPICS.find(t=>t.id===which).title:which);
- const key=topic?which:which==='all'?'all':items[0].catalogId.split('-')[2];
+ const items=PMPE_CATALOG.filter(q=>which==='all'||(which==='expansion'?q.catalogId.startsWith('sq-pmpe26-extra-'):(topic?q.topicId===which:q.group===which)));if(!items.length)return;
+ const state=S,plan=catalogPlan(state,items),name='PMPE • '+(which==='all'?'Banco completo':which==='expansion'?'Banco complementar':topic?PMPE_TOPICS.find(t=>t.id===which).title:which);
+ const key=topic?which:['all','expansion'].includes(which)?which:items[0].catalogId.split('-')[2];
  const notebookId='sq-pmpe26-notebook-'+key,existing=nbBy(notebookId);
  catalogBusy=true;const prevQ=state.questions,prevN=state.notebooks;
  state.questions=[...state.questions,...plan.created];
