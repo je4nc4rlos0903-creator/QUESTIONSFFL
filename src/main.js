@@ -1,4 +1,4 @@
-document.addEventListener('click',async event=>{const b=event.target.closest('[data-action]');if(!b||b.disabled)return;let a=b.dataset.action,i=b.dataset.id,index=Number(b.dataset.index);if(a.startsWith('cloud-')){await sqHandleAction(a);return;}if(a==='close-overlay'){if(event.target===b)closeModal();return}if(a.startsWith('nav-')){go(a.slice(4));return}
+document.addEventListener('click',async event=>{const b=event.target.closest('[data-action]');if(!b||b.disabled)return;if(batchImport?.busy)return;let a=b.dataset.action,i=b.dataset.id,index=Number(b.dataset.index);if(a.startsWith('cloud-')){await sqHandleAction(a);return;}if(a==='close-overlay'){if(event.target===b)closeModal();return}if(a.startsWith('nav-')){go(a.slice(4));return}
 switch(a){
 case'nav':go(b.dataset.route);break;
 case'toggle-menu':mobileOpen=!mobileOpen;$('.sidebar').classList.toggle('open',mobileOpen);break;
@@ -57,12 +57,20 @@ case'download-template-json':event.preventDefault();downloadQuestionTemplate('js
 case'download-template-csv':event.preventDefault();downloadQuestionTemplate('csv');break;
 case'draft-scan':applyDraftFields();updateDraftDiagnostics();render();toast(draft.duplicates.exact+' repetidas idênticas encontradas.');break;
 case'draft-pending':nextDraftPending();break;
+case'draft-filter-all':setDraftFilter(false);break;
+case'draft-filter-pending':setDraftFilter(true);break;
+case'pdf-selection-remove':removeSelectedPdf(index);break;
+case'key-selection-clear':selectedKeyFile=null;if($('#key-file'))$('#key-file').value='';if($('#key-file-label'))$('#key-file-label').textContent='Selecione o gabarito separado';break;
+case'batch-select':chooseBatchEntry(index);break;
+case'batch-exclude':removeFailedBatchEntry(index);break;
+case'batch-publish':await publishBatch();break;
+case'review-filter':scheduledReviewFilter=b.dataset.mode;render();break;
 case'draft-drop-invalid':dropIncompleteDraft();break;
 case'export-question-pack':exportQuestionPack();break;
-case'cancel-draft':if(confirm('Cancelar esta importação? As alterações ainda não publicadas serão descartadas.')){draft.pdf?.destroy().catch(()=>{});draft=null;selectedPdfFile=selectedKeyFile=selectedQuestionFile=null;render()}break;
+case'cancel-draft':cancelImport();break;
 case'draft-jump':jumpDraft(index);break;
-case'draft-prev':jumpDraft(draft.idx-1);break;
-case'draft-next':applyDraftFields();draft.questions[draft.idx].reviewed=true;jumpDraft(draft.idx+1);break;
+case'draft-prev':moveDraft(-1);break;
+case'draft-next':moveDraft(1,true);break;
 case'draft-add':addDraft();break;
 case'draft-delete':deleteDraft();break;
 case'pdf-prev':case'pdf-next':applyDraftFields();draft.originalPage=Math.min(draft.pageCount,Math.max(1,draft.originalPage+(a==='pdf-next'?1:-1)));render();break;
@@ -78,15 +86,15 @@ case'export':await exportBackup();break;
 document.addEventListener('submit',async event=>{event.preventDefault();let f=event.target,fd=new FormData(f),data=Object.fromEntries(fd.entries());
 switch(f.id){
 case'sq-auth-form':await sqHandleAuth(data,f);break;
-case'import-form':if(importMode==='text')await importTextOrFile(data);else if(importMode==='url')await importDirectUrl(data);else await parseImport(data);break;
+case'import-form':if(importMode==='text')await importTextOrFile(data);else if(importMode==='url')await importDirectUrl(data);else await parseSelectedPdfs(data);break;
 case'question-form':{if(!modalQ)return;updateModalQ();let q=modalQ;if(!validateQ(q))return toast('Preencha o enunciado, pelo menos duas alternativas e um gabarito válido, se informado.');q.alternatives=q.alternatives.filter(a=>a.content.trim());if(modalType==='edit'){let idx=S.questions.findIndex(x=>x.id===q.id);if(idx!==-1)S.questions[idx]=q;}else S.questions.push(q);save();closeModal();render();toast('Questão salva.');break;}
 case'error-nb-form':{const name=String(data.name||'').trim();if(!name||name.length>120)return toast('Informe um nome de até 120 caracteres.');const ef={...f._errorFilters};const ids=errorRows(ef).map(r=>r.q.id);if(!ids.length)return toast('Nenhuma questão corresponde aos filtros atuais.');const state=S,n=makeNotebook(name,ids,data.dynamic?{type:'errors',errorFilters:ef}:{});if(!await save()){if(S===state)state.notebooks=state.notebooks.filter(x=>x.id!==n.id);return toast('Não foi possível salvar o caderno.');}if(S===state){go('notebooks');toast('Caderno de erros criado.');}break;}
 case'nb-form':{let name=String(data.name||'').trim();if(!name)return toast('Informe um nome.');let ids=filterQuestions(filters).map(q=>q.id);makeNotebook(name,ids,data.dynamic?{type:'filter',filters:{...filters}}:{});save();go('notebooks');toast('Caderno criado.');break;}
 case'start-form':{let ids=planStudyIds(f._ids,S.questions,{count:data.count,shuffle:!!data.shuffle,distribution:data.distribution,priority:data.priority,attempts:S.attempts,flags:S.flags,reviews:S.reviews,today:day()});if(!ids.length)return toast('Não há questões disponíveis para esta sessão.');let name=f._name,review=f._review;closeModal();startSession(ids,name,data.mode,Math.max(0,Number(data.minutes)||0),review);break;}
 case'classification-prefs':await saveReviewPrefs(data);break;
 case'prefs-form':{let ints=String(data.intervals).split(',').map(s=>Number(s.trim()));if(!ints.length||ints.some(n=>!Number.isInteger(n)||n<=0||n>3650))return toast('Informe intervalos inteiros positivos, separados por vírgulas.');S.profile.name=String(data.name).trim()||'Estudante';S.profile.theme=data.theme;S.profile.intervals=[...new Set(ints)].sort((a,b)=>a-b);save();render();toast('Preferências salvas.');break;}
-case'key-form':{let k=keyFromText(data.key);if(!Object.keys(k).length)return toast('Não foi possível identificar pares como 1-A.');let applied=0;for(let q of draft.questions){if(k[q.number]){let x=useKey(q,k[q.number]);if(x){q.answer=x;applied++}}}draft.key={...draft.key,...k};closeModal();render();toast(applied+' gabaritos associados.');break;}
-case'batch-form':{for(let q of draft.questions){for(let k of ['board','year','institution','position','subject','topic','subtopic','difficulty'])if(data[k]?.trim()){lockClassificationField(q,k,data[k].trim());q[k]=data[k].trim()}}closeModal();render();toast('Metadados aplicados.');break;}
+case'key-form':{let k=keyFromText(data.key);if(!Object.keys(k).length)return toast('Não foi possível identificar pares como 1-A.');let applied=0;for(let q of draft.questions){if(k[q.number]){let x=useKey(q,k[q.number]);if(x){q.answer=x;applied++}}}draft.key={...draft.key,...k};updateDraftDiagnostics();closeModal();render();toast(applied+' gabaritos associados.');break;}
+case'batch-form':{for(let q of draft.questions){for(let k of ['board','year','institution','position','subject','topic','subtopic','difficulty'])if(data[k]?.trim()){lockClassificationField(q,k,data[k].trim());q[k]=data[k].trim()}}updateDraftDiagnostics();closeModal();render();toast('Metadados aplicados.');break;}
 }
 });
 document.addEventListener('change',async e=>{let t=e.target;
@@ -94,7 +102,8 @@ if(t.matches('[data-error-filter]')){syncErrorFilters();let k=t.dataset.errorFil
 if(t.matches('[data-filter]')){let k=t.dataset.filter;filters[k]=t.value;if(k==='subject'){filters.topic='';filters.subtopic=''}else if(k==='topic')filters.subtopic='';bankPage=0;render()}
 if(t.id==='question-file'){selectedQuestionFile=t.files[0]||null;$('#question-file-label').textContent=selectedQuestionFile?.name||'Se selecionado, o arquivo tem prioridade sobre o texto.';}
 if(t.id==='draft-reuse'&&draft){applyDraftFields();draft.reuseDuplicates=t.checked;updateDraftDiagnostics();render();return;}
-if(t.id==='pdf-file'){selectedPdfFile=t.files[0]||null;$('#pdf-file-label').textContent=selectedPdfFile?.name||'Clique ou arraste o PDF aqui';}
+if(t.id==='pdf-file'){choosePdfFiles(t.files);t.value='';}
+if(t.id==='draft-key-pdf'){await attachDraftKey(t.files[0]);return;}
 if(t.id==='key-file'){selectedKeyFile=t.files[0]||null;$('#key-file-label').textContent=selectedKeyFile?.name||'Selecione o gabarito separado';}
 if(t.id==='preview-page'&&draft){applyDraftFields();draft.originalPage=Math.min(draft.pageCount,Math.max(1,Number(t.value)||1));render()}
 if(t.id==='restore-file'&&t.files[0])await restoreBackup(t.files[0]);
@@ -106,7 +115,7 @@ let searchTimer;
 document.addEventListener('input',e=>{let t=e.target;if(t.id==='bank-search'){filters.search=t.value;bankPage=0;clearTimeout(searchTimer);searchTimer=setTimeout(()=>{if(route!=='bank')return;let pos=t.selectionStart;render();let n=$('#bank-search');n?.focus();n?.setSelectionRange(pos,pos)},300)}else if(t.id==='question-note'&&activeQ()){S.notes[activeQ().id]=t.value;save();$('#note-status').textContent='Anotação atualizada no dispositivo.'}});
 document.addEventListener('dragover',e=>{if(e.target.closest('#pdf-drop')){e.preventDefault();$('#pdf-drop')?.classList.add('drag')}});
 document.addEventListener('dragleave',e=>{if(e.target.closest('#pdf-drop'))$('#pdf-drop')?.classList.remove('drag')});
-document.addEventListener('drop',e=>{if(e.target.closest('#pdf-drop')){e.preventDefault();$('#pdf-drop')?.classList.remove('drag');let f=e.dataTransfer.files[0];if(f&&/\.pdf$/i.test(f.name)){selectedPdfFile=f;$('#pdf-file-label').textContent=f.name}else toast('Selecione um arquivo PDF.')}});
+document.addEventListener('drop',e=>{if(e.target.closest('#pdf-drop')){e.preventDefault();$('#pdf-drop')?.classList.remove('drag');choosePdfFiles(e.dataTransfer.files)}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#modal-root').children.length){closeModal();return}if(route!=='study'||$('#modal-root').children.length||!S.session||e.ctrlKey||e.metaKey||e.altKey||['INPUT','TEXTAREA','SELECT','SUMMARY'].includes(document.activeElement?.tagName))return;if(/^[a-e]$/i.test(e.key)){e.preventDefault();selectAlt(e.key.toUpperCase())}else if(e.key==='Enter'){e.preventDefault();confirmAnswer()}else if(e.key==='ArrowRight'){e.preventDefault();navigateQuestion(S.session.index+1)}else if(e.key==='ArrowLeft'){e.preventDefault();navigateQuestion(S.session.index-1)}});
 window.addEventListener('beforeunload',e=>{if(draft&&!draft.busy){e.preventDefault();e.returnValue=''}});
 setInterval(updateClock,500);
