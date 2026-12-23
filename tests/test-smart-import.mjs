@@ -1,7 +1,7 @@
 import fs from 'node:fs';import vm from 'node:vm';import assert from 'node:assert/strict';import {fileURLToPath} from 'node:url';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const ctx=vm.createContext({console,assert,crypto:globalThis.crypto,Date,Math,structuredClone,Uint8Array,atob,Blob,URL,Map,Set,JSON,TextEncoder,document:{querySelector:()=>null,querySelectorAll:()=>[]},confirm:()=>true});
-const source=['data.js','classify.js','edital.js','classification-review.js','pdf.js','smart-import.js'].map(x=>fs.readFileSync(root+'src/'+x,'utf8')).join('\n');
+const source=['data.js','classify.js','edital.js','classification-review.js','pdf.js','smart-import.js','batch-import.js'].map(x=>fs.readFileSync(root+'src/'+x,'utf8')).join('\n');
 vm.runInContext(source+`
 let sourceA=\`Q123456
 Língua Portuguesa
@@ -62,7 +62,7 @@ await vm.runInContext(`(async()=>{
  console.log('PASS: publicação de texto, reaproveitamento de ID e histórico, arquivo não PDF não entra no Storage.');
 })()`,ctx);
 vm.runInContext(fs.readFileSync(root+'src/ui.js','utf8')+`
-draft=null;importMode='pdf';assert.ok(importPage().includes('PDF da prova'));
+draft=null;importMode='pdf';assert.ok(importPage().includes('PDFs das provas'));
 importMode='text';assert.ok(importPage().includes('name="importText"'));assert.ok(importPage().includes('question-file'));
 importMode='url';assert.ok(importPage().includes('name="directUrl"'));assert.ok(importPage().includes('Pesquisar na web'));
 assert.ok(questionFields(S.questions[0]).includes('name="sourceUrl"'));
