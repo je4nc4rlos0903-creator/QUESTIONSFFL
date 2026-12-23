@@ -143,6 +143,7 @@ function subjectCanonical(s){let t=cleanClass(s);return SUBJECTS.slice().sort((a
 function detectSection(s){
  let t=cleanClass(s).replace(/^\s*\d{1,2}\s*[.):-]\s*/,'');
  if(t.length>125||/[?!]/.test(t)||/^\d{3,}/.test(t))return null;
+ const syllabus=typeof pmpeHeading==='function'?pmpeHeading(t):null;if(syllabus)return {...syllabus,label:s};
  if(/^(?:matematica\s*(?:e|\/)\s*raciocinio logico|raciocinio logico\s*(?:e|\/)\s*matematica)\b/.test(t))return {allowed:['Matemática','Raciocínio Lógico'],label:s};
  if(/^direitos humanos e legislacao (?:extravagante|especial|especifica)$/.test(t))return {allowed:['Direitos Humanos','Legislação Específica'],label:s};
  let subject=subjectCanonical(t);
@@ -199,6 +200,7 @@ function workbookSubjectHint(lines,filename=''){
 function fileSection(filename){
  const computing=workbookSubjectHint([],filename);if(computing)return computing;
  let t=cleanClass(String(filename||'').replace(/\.pdf$/i,'').replace(/[.-]/g,' '));
+ const syllabus=typeof pmpeHeading==='function'?pmpeHeading(t):null;if(syllabus)return {...syllabus,label:filename,fromFile:true};
  if(isArticle5(t)&&(/\bcf\b|constituic|constitucional|direitos/.test(t)||/^artigo 5\b/.test(t)))return {subject:'Direito Constitucional',topic:'Direitos e garantias fundamentais',article5:true,label:filename,fromFile:true};
  // Recognize a discipline anywhere in a filename only when there is a label
  // or a standalone discipline name (not arbitrary text inside a question).
@@ -276,7 +278,7 @@ function classifyQuestion(q,section=null,docInfo={},fileHint=null){
  if(subject){
    if(ctx?.subject&&ctx.subject!==subject)ctx=null;
    let guess=topicGuess(subject,q,ctx);
-   if(enhanced?.subject===subject&&enhanced.confidence==='alta'&&!ctx?.article5&&!isArticle5(q.statement)&&(!ctx?.topic||ctx.topic===enhanced.topic)&&enhanced.topic){guess={topic:enhanced.topic,subtopic:enhanced.subtopic,source:enhanced.reason};}
+   if(enhanced?.subject===subject&&enhanced.confidence==='alta'&&!ctx?.article5&&!isArticle5(q.statement)&&(!ctx?.topic||ctx.topic===enhanced.topic||subject==='História'&&cleanClass(ctx.topic)==='historia de pernambuco')&&enhanced.topic){guess={topic:enhanced.topic,subtopic:enhanced.confidentSub?enhanced.subtopic:guess.topic===enhanced.topic?guess.subtopic:'',source:enhanced.reason};}
    if(!(Array.isArray(q.classificationLocks)?q.classificationLocks:[]).includes('topic')&&!String(q.topic||'').trim()&&guess.topic){out.topic=guess.topic;sources.topic=guess.source;}
    let effectiveTopic=String(q.topic||out.topic||'').trim();
    let compatible=!effectiveTopic||cleanClass(effectiveTopic)===cleanClass(guess.topic)||subject==='Direito Constitucional'&&(isArticle5(effectiveTopic)||/direitos (?:e garantias )?fundamentais/.test(cleanClass(effectiveTopic)))&&guess.topic==='Direitos e garantias fundamentais';
