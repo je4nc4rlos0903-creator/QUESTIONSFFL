@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## 0.12.0 — importação de vários PDFs e revisão de pendências
+
+- Seleção/arraste de até 40 PDFs, extração sequencial local e revisão por arquivo, com gabarito e classificação independentes. Apenas o PDF em revisão é mantido aberto; publicação de todos os cadernos em sequência, mantendo progresso após falha de gravação.
+- Filtro de pendências com motivo indicado, navegação restrita ao filtro, gabarito separado por documento e filtro de questões agendadas com erro na revisão espaçada.
+- Teste dos oito PDFs de Informática: 800 questões, 4.000 alternativas, 800 gabaritos comparados com Poppler, 800 comentários e oito temas; publicação em armazenamento simulado de 8 cadernos de 100 questões. Testes de falha, reuso, seleção e revisão sintéticos.
+- Shell 0.12.0, sem mudanças de banco, autenticação ou RLS. Nenhum PDF privado incorporado. Reverter o PR restaura a versão anterior; cadernos publicados continuam compatíveis.
+
 ## 0.11.0 — cobertura completa inicial do edital PMPE
 
 - 1.200 novas questões autorais A–E, 20 por cada um dos 60 tópicos distintos do Edital 001/2026, com 10 conceitos/casos por tópico testados nas duas direções. Preserva as 300 anteriores, total de 1.500. Inclui questões sobre jurisprudência, RAID e temas antes sem cobertura. Referências de legislação e jurisprudência no conteúdo; exercícios didáticos simplificados, não questões oficiais, sem validação jurídica individual especializada.
