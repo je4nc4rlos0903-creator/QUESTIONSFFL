@@ -1,5 +1,13 @@
 # Histórico de versões
 
+## 0.11.0 — cobertura completa inicial do edital PMPE
+
+- 1.200 novas questões autorais A–E, 20 por cada um dos 60 tópicos distintos do Edital 001/2026, com 10 conceitos/casos por tópico testados nas duas direções. Preserva as 300 anteriores, total de 1.500. Inclui questões sobre jurisprudência, RAID e temas antes sem cobertura. Referências de legislação e jurisprudência no conteúdo; exercícios didáticos simplificados, não questões oficiais, sem validação jurídica individual especializada.
+- Banco pronto selecionável por disciplina, assunto, lote complementar ou total. IDs estáveis, reutilização de questões existentes e proteção de gabaritos, notas e tentativas. Não importa automaticamente para contas privadas.
+- Classificador local: sinais específicos de temas, títulos exatos no PDF, análise de enunciado e evidência do gabarito/comentário. A reanálise dos campos vazios ou divergentes mantém a política de revisão de 48h; sem IA externa, sem OCR novo. Alterações manuais preservadas.
+- Testes de cobertura estrutural, respostas e alternativas, reimportação, amostras independentes das disciplinas, oito PDFs de Informática com 800 questões e regressão de caderno de erros, importação, simulado, nuvem simulada e shell.
+- Shell 0.11.0. Sem mudanças no esquema, login ou RLS. Reverter este PR restaura o código anterior; questões já importadas continuam como registros normais no banco do usuário.
+
 ## 0.10.0 — cadernos de erros inteligentes
 
 - Histórico de erros, pendentes, recuperadas e dúvidas, com filtros combinados, agrupamentos, paginação e ordenação por recorrência. Cadernos dinâmicos ou fixos salvos sem duplicar questões.
