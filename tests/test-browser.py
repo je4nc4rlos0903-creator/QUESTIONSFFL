@@ -140,15 +140,27 @@ with sync_playwright() as p:
         ctx.set_offline(True)
         files=sorted(Path(private_dir).glob("*.pdf"))
         assert len(files)==8
-        for i,f in enumerate(files,1):
-            page.locator('[data-action="nav-import"]').last.click()
-            page.locator('#pdf-file').set_input_files(str(f))
-            page.locator('#import-form button[type="submit"]').click()
-            page.wait_for_function("draft && !draft.busy && draft.questions.length===100",timeout=45000)
-            assert page.evaluate("draft.questions.every(q=>q.answer && q.explanation && q.subject==='Informática' && q.topic && q.alternatives.filter(a=>a.content).length===5)")
-            page.locator('[data-action="publish"]').click()
-            page.wait_for_function("!draft && S.notebooks.length === "+str(i),timeout=45000)
-            assert page.evaluate("S.notebooks.at(-1).qids.length") == 100
+        page.locator('[data-action="nav-import"]').last.click()
+        page.locator('#pdf-file').set_input_files([str(f) for f in files])
+        assert page.locator('#pdf-selection').locator('[data-action="pdf-selection-remove"]').count()==8
+        page.locator('#import-form button[type="submit"]').click()
+        page.wait_for_function("batchImport && !batchImport.busy && batchImport.entries.every(e=>e.status==='ready')",timeout=120000)
+        assert page.evaluate("batchImport.entries.every(e=>e.draft.questions.length===100 && e.draft.questions.every(q=>q.answer && q.explanation && q.subject==='Informática' && q.topic && q.alternatives.filter(a=>a.content).length===5))")
+        page.locator('[data-action="draft-filter-pending"]').click()
+        assert page.get_by_text('Tudo em dia',exact=True).is_visible()
+        page.locator('[data-action="draft-filter-all"]').click()
+        # Create a genuine pending issue through the form, then fix it.
+        answer=page.locator('#draft-form select[name="answer"]').input_value()
+        page.locator('#draft-form select[name="answer"]').select_option("")
+        page.locator('[data-action="draft-filter-pending"]').click()
+        assert page.get_by_text('Sem gabarito',exact=False).count()>0
+        page.locator('#draft-form select[name="answer"]').select_option(answer)
+        page.locator('[data-action="draft-next"]').click()
+        assert page.get_by_text('Tudo em dia',exact=True).is_visible()
+        page.locator('[data-action="batch-select"][data-index="7"]').click()
+        assert page.evaluate("draft.questions.every(q=>q.topic==='RAID')")
+        page.locator('[data-action="batch-publish"]').click()
+        page.wait_for_function("!draft && !batchImport && S.notebooks.length===8",timeout=120000)
         # Some questions may legitimately reuse identical records. Check the
         # individual cadernos rather than force duplicates into the bank.
         topics=page.evaluate("Array.from(new Set(S.questions.map(q=>q.topic)))")
