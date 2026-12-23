@@ -8,6 +8,13 @@ Abra o site publicado na Vercel ou GitHub Pages. O primeiro acesso precisa de in
 
 No banco, aplique os filtros e escolha **Simulado misto** (modo simulado e distribuição equilibrada) ou **Resolver filtradas** (fluxo tradicional). Na configuração, escolha quantidade, tempo, embaralhamento, distribuição e prioridade. "Equilibrar por disciplina" alterna matérias disponíveis, redistribui sobras e não inventa questões de matérias insuficientes. Questões sem disciplina formam um grupo separado; a prioridade funciona dentro de cada grupo. No boletim, veja acertos, erros, questões sem correção e em branco por disciplina. Refazer erros da sessão inicia uma nova sessão sem apagar tentativas anteriores.
 
+### Caderno de erros (0.10)
+
+- **Caderno de erros** reúne automaticamente questões cujo último resultado corrigido foi erro e questões marcadas com dúvida. Acertar uma questão retira o erro pendente se não houver dúvida; o histórico continua disponível. Respostas sem gabarito não limpam erros anteriores.
+- Use **Pendentes**, **Histórico de erros**, **Recuperadas** ou **Dúvidas** e combine período (hoje, ontem, últimos 7/30 dias ou datas específicas), disciplina, assunto, subassunto, dificuldade, caderno ao qual a questão pertence e número mínimo de erros. Agrupe por dia, disciplina ou assunto e ordene por erro recente ou recorrente. A questão aparece uma vez, no grupo referente à ocorrência mais recente dentro do período. Datas seguem o fuso local; dúvidas antigas sem data não entram nos períodos específicos.
+- **Refazer filtradas** abre uma sessão com o conjunto atual. **Salvar caderno** permite guardar filtros dinâmicos (atualização automática) ou um conjunto fixo de questões. No dinâmico, “Hoje” e outros períodos relativos avançam com o calendário; use intervalo personalizado para um dia histórico fixo. O filtro por caderno representa associação atual, não a origem histórica da tentativa.
+- Funciona offline com o banco local e utiliza a sincronização já existente; não necessita criar tabelas.
+
 ## Desenvolvimento e publicação
 
 Leia [AGENTS.md](AGENTS.md) antes de modificar o projeto. A raiz do repositório continua sendo o site estático — não mude o diretório de publicação na Vercel/GitHub Pages.
@@ -25,7 +32,8 @@ node tests/test-smart-import.mjs
 node tests/test-study-plan.mjs
 node tests/test-shell.mjs
 node tests/test-cloud.mjs
-node --check assets/sq-app-v09.js
+node tests/test-errors.mjs
+node --check assets/sq-app-v10.js
 node test-card-workbook.mjs
 node --check sw.js
 python -m http.server 8000

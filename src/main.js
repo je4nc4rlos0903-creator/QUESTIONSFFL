@@ -27,7 +27,11 @@ case'start-mixed':startDialog(filterQuestions(filters).map(q=>q.id),'Simulado mi
 case'retry-session-errors':{const r=lastResults||S.results.at(-1);startDialog(sessionWrongIds(r,S.questions),'Erros da sessão: '+(r?.name||'Estudo'));break;}
 case'single':startDialog([i],qTitle(qBy(i)));break;
 case'start-nb':case'sim-nb':{let n=nbBy(i);if(n)startDialog(notebookIds(n),n.name,a==='sim-nb'?'sim':'study');break;}
-case'start-errors':startDialog(S.questions.filter(q=>status(q.id)==='wrong'||mark(q.id).doubt).map(q=>q.id),'Caderno de erros');break;
+case'start-errors':syncErrorFilters();startDialog(errorRows(errorFilters).map(r=>r.q.id),'Caderno de erros · seleção filtrada');break;
+case'errors-clear':errorFilters={};errorPage=0;render();break;
+case'errors-prev':errorPage--;render();break;
+case'errors-next':errorPage++;render();break;
+case'errors-save':saveErrorsModal();break;
 case'start-reviews':startDialog(S.questions.filter(q=>reviewDue(q.id)).map(q=>q.id),'Revisões pendentes','study',true);break;
 case'review-one':startDialog([i],'Revisão','study',true);break;
 case'remove-review':delete S.reviews[i];save();render();break;
@@ -41,7 +45,7 @@ case'select-alt':selectAlt(b.dataset.label);break;
 case'eliminate':eliminate(b.dataset.label);break;
 case'confirm-answer':confirmAnswer();break;
 case'redo':refazer();break;
-case'toggle-doubt':{let q=activeQ();if(q){S.flags[q.id]={...mark(q.id),doubt:!mark(q.id).doubt};save();render()}break;}
+case'toggle-doubt':{let q=activeQ();if(q){const doubt=!mark(q.id).doubt;S.flags[q.id]={...mark(q.id),doubt,doubtAt:doubt?now():null};save();render()}break;}
 case'schedule':{let q=activeQ();if(q){let r=schedule(q.id,true);save();render();toast('Revisão marcada para '+dateLabel(r.due)+'.')}break;}
 case'source':sourceModal(qBy(i));break;
 case'src-prev':if(sourcePDF){sourcePDF.page=Math.max(1,sourcePDF.page-1);renderSource()}break;
@@ -76,6 +80,7 @@ switch(f.id){
 case'sq-auth-form':await sqHandleAuth(data,f);break;
 case'import-form':if(importMode==='text')await importTextOrFile(data);else if(importMode==='url')await importDirectUrl(data);else await parseImport(data);break;
 case'question-form':{if(!modalQ)return;updateModalQ();let q=modalQ;if(!validateQ(q))return toast('Preencha o enunciado, pelo menos duas alternativas e um gabarito válido, se informado.');q.alternatives=q.alternatives.filter(a=>a.content.trim());if(modalType==='edit'){let idx=S.questions.findIndex(x=>x.id===q.id);if(idx!==-1)S.questions[idx]=q;}else S.questions.push(q);save();closeModal();render();toast('Questão salva.');break;}
+case'error-nb-form':{const name=String(data.name||'').trim();if(!name||name.length>120)return toast('Informe um nome de até 120 caracteres.');const ef={...f._errorFilters};const ids=errorRows(ef).map(r=>r.q.id);if(!ids.length)return toast('Nenhuma questão corresponde aos filtros atuais.');const state=S,n=makeNotebook(name,ids,data.dynamic?{type:'errors',errorFilters:ef}:{});if(!await save()){if(S===state)state.notebooks=state.notebooks.filter(x=>x.id!==n.id);return toast('Não foi possível salvar o caderno.');}if(S===state){go('notebooks');toast('Caderno de erros criado.');}break;}
 case'nb-form':{let name=String(data.name||'').trim();if(!name)return toast('Informe um nome.');let ids=filterQuestions(filters).map(q=>q.id);makeNotebook(name,ids,data.dynamic?{type:'filter',filters:{...filters}}:{});save();go('notebooks');toast('Caderno criado.');break;}
 case'start-form':{let ids=planStudyIds(f._ids,S.questions,{count:data.count,shuffle:!!data.shuffle,distribution:data.distribution,priority:data.priority,attempts:S.attempts,flags:S.flags,reviews:S.reviews,today:day()});if(!ids.length)return toast('Não há questões disponíveis para esta sessão.');let name=f._name,review=f._review;closeModal();startSession(ids,name,data.mode,Math.max(0,Number(data.minutes)||0),review);break;}
 case'classification-prefs':await saveReviewPrefs(data);break;
@@ -85,6 +90,7 @@ case'batch-form':{for(let q of draft.questions){for(let k of ['board','year','in
 }
 });
 document.addEventListener('change',async e=>{let t=e.target;
+if(t.matches('[data-error-filter]')){syncErrorFilters();let k=t.dataset.errorFilter;errorFilters[k]=t.value;if(k==='subject'){errorFilters.topic='';errorFilters.subtopic=''}else if(k==='topic')errorFilters.subtopic='';errorPage=0;render();return}
 if(t.matches('[data-filter]')){let k=t.dataset.filter;filters[k]=t.value;if(k==='subject'){filters.topic='';filters.subtopic=''}else if(k==='topic')filters.subtopic='';bankPage=0;render()}
 if(t.id==='question-file'){selectedQuestionFile=t.files[0]||null;$('#question-file-label').textContent=selectedQuestionFile?.name||'Se selecionado, o arquivo tem prioridade sobre o texto.';}
 if(t.id==='draft-reuse'&&draft){applyDraftFields();draft.reuseDuplicates=t.checked;updateDraftDiagnostics();render();return;}

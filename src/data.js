@@ -64,15 +64,89 @@ function labels(q){return [q.subject,q.topic,q.subtopic,q.board,q.year,q.difficu
 function qTitle(q){return q.number?'Questão '+q.number:'Questão'}
 function renderContent(s){return esc(s).replace(/\n/g,'<br>')}
 function normalize(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()}
-function filterQuestions(f={},list=S.questions){
-const latest=new Map();if(f.status&&f.status!=='all'&&f.status!=='doubt')for(const a of S.attempts)latest.set(a.qid,a);
+function filterQuestions(f={},list=S.questions,state=S){
+const latest=new Map();if(f.status&&f.status!=='all'&&f.status!=='doubt')for(const a of state.attempts)latest.set(a.qid,a);
 const filteredStatus=qid=>{const a=latest.get(qid);return !a?'new':a.correct===true?'correct':a.correct===false?'wrong':'ungraded'};
 return list.filter(q=>{for(let k of ['subject','topic','subtopic','board','year','difficulty','documentId'])if(f[k]){if(f[k]==='__missing__'){if(String(q[k]??'').trim())return false;}else if(String(q[k]??'')!==String(f[k]))return false;}
-if(f.status&&f.status!=='all'){if(f.status==='doubt'){if(!mark(q.id).doubt)return false}else if(filteredStatus(q.id)!==f.status)return false;}
+if(f.status&&f.status!=='all'){if(f.status==='doubt'){if(!state.flags?.[q.id]?.doubt)return false}else if(filteredStatus(q.id)!==f.status)return false;}
 if(f.search&&!normalize([q.statement,q.number,q.board,q.subject,q.topic,q.subtopic,...q.alternatives.map(a=>a.content)].join(' ')).includes(normalize(f.search)))return false;return true})}
+// Errors are derived from immutable attempts. No duplicate question records
+// and no extra persistence table are needed for a daily or thematic notebook.
+function attemptDay(at){let d=new Date(at||'');return Number.isFinite(d.getTime())?day(d):''}
+function attemptHistoryIndex(attempts){
+ const index=new Map();
+ for(const a of attempts||[]){
+  let h=index.get(a.qid);if(!h){h={latest:null,graded:null,wrong:0,correct:0,lastWrong:'',wrongDays:new Map()};index.set(a.qid,h)}
+  h.latest=a;
+  if(a.correct===true){h.graded=a;h.correct++}
+  else if(a.correct===false){h.graded=a;h.wrong++;const d=attemptDay(a.at);if(d){h.wrongDays.set(d,(h.wrongDays.get(d)||0)+1);if(d>h.lastWrong)h.lastWrong=d}}
+ }
+ return index;
+}
+function isErrorPending(qid,index,flags){return index.get(qid)?.graded?.correct===false||!!flags?.[qid]?.doubt}
+function errorCounts(state=S,index=attemptHistoryIndex(state.attempts)){
+ const counts={pending:0,recovered:0,repeated:0,history:0};
+ for(const q of state.questions){
+  const h=index.get(q.id),pending=isErrorPending(q.id,index,state.flags);
+  if(pending)counts.pending++;
+  if(h?.wrong){counts.history++;if(!pending&&h.graded?.correct===true)counts.recovered++;if(pending&&h.wrong>=2)counts.repeated++}
+ }
+ return counts;
+}
+function errorRange(f,today){
+ const period=f.period||'all';
+ if(period==='today')return [today,today];
+ if(period==='yesterday'||period==='7'||period==='30'){
+  const n=period==='yesterday'?1:Number(period)-1;
+  const d=new Date(today+'T12:00:00');d.setDate(d.getDate()-n);
+  return [day(d),period==='yesterday'?day(d):today];
+ }
+ if(period==='custom')return [f.from||'',f.to||''];
+ return ['',''];
+}
+function errorRows(f={},state=S,index=attemptHistoryIndex(state.attempts),today=day()){
+ const mode=['pending','history','recovered','doubt'].includes(f.mode)?f.mode:'pending', [from,to]=errorRange(f,today),dated=!!(from||to);
+ if(from&&to&&from>to)return [];
+ const inside=d=>!!d&&(!from||d>=from)&&(!to||d<=to);
+ let membership=null;
+ if(f.notebook){
+  const n=state.notebooks.find(n=>n.id===f.notebook&&n.type!=='errors');
+  if(!n)return [];
+  // Membership is the current source notebook, not an invented historical
+  // session origin. Error notebooks cannot depend on one another.
+  membership=new Set(n.type==='filter'?filterQuestions(n.filters||{},state.questions,state).map(q=>q.id):n.qids||[]);
+ }
+ const rows=[];
+ for(const q of state.questions){
+  if(membership&&!membership.has(q.id))continue;
+  if(!['subject','topic','subtopic','difficulty'].every(k=>!f[k]||(f[k]==='__missing__'?!String(q[k]||'').trim():String(q[k]||'')===f[k])))continue;
+  const h=index.get(q.id),doubt=!!state.flags?.[q.id]?.doubt,pending=isErrorPending(q.id,index,state.flags),wrong=h?.wrong||0;
+  if(mode==='pending'&&!pending||mode==='history'&&!wrong||mode==='recovered'&&(!wrong||pending||h?.graded?.correct!==true)||mode==='doubt'&&!doubt)continue;
+  if(wrong<Math.max(0,Number(f.minErrors)||0))continue;
+  const wrongDates=[...(h?.wrongDays||[])].filter(([d])=>inside(d));
+  const doubtDate=doubt?attemptDay(state.flags[q.id].doubtAt):'';
+  // The day filter matches any wrong attempt in the selected range, even
+  // when the same question was missed again later. Unknown dates stay unknown.
+  let matchWrong=wrongDates.reduce((n,[,c])=>n+c,0);
+  if(dated&&(mode==='doubt'?!inside(doubtDate):!matchWrong&&!(mode==='pending'&&inside(doubtDate))))continue;
+  if(!dated)matchWrong=wrong;
+  const latest=wrongDates.reduce((d,[v])=>v>d?v:d,'');
+  const date=mode==='doubt'?doubtDate:mode==='pending'&&inside(doubtDate)&&doubtDate>latest?doubtDate:latest||(!dated?h?.lastWrong:'')||'';
+  rows.push({q,wrong,matchWrong,correct:h?.correct||0,pending,doubt,date,lastWrong:h?.lastWrong||''});
+ }
+ const label=r=>f.group==='day'?(r.date||'Sem data registrada'):f.group==='subject'?(r.q.subject||'Sem disciplina'):f.group==='topic'?((r.q.subject||'Sem disciplina')+' / '+(r.q.topic||'Sem assunto')):'';
+ const order=(a,b)=>f.sort==='recent'?b.date.localeCompare(a.date)||b.wrong-a.wrong:b.matchWrong-a.matchWrong||b.wrong-a.wrong||b.date.localeCompare(a.date);
+ rows.sort((a,b)=>{
+  let g=f.group&&f.group!=='none'?(f.group==='day'?label(b).localeCompare(label(a)):label(a).localeCompare(label(b),'pt-BR')):0;
+  // Unlabelled dates go at the end, not ahead of ISO dates.
+  if(f.group==='day'&&Boolean(a.date)!==Boolean(b.date))g=a.date?-1:1;
+  return g||order(a,b)||String(a.q.id).localeCompare(String(b.q.id));
+ });
+ return rows.map(r=>({...r,group:label(r)}));
+}
 function schedule(qid,reset=false){let old=S.reviews[qid],index=reset||!old?0:Math.min((old.index||0)+1,S.profile.intervals.length-1),days=S.profile.intervals[index];let d=new Date();d.setDate(d.getDate()+days);S.reviews[qid]={qid,due:day(d),index,days,updated:now()};return S.reviews[qid]}
 function makeNotebook(name,qids,extra={}){const n={id:id(),name,qids:[...new Set(qids)],createdAt:now(),type:'manual',...extra};S.notebooks.push(n);return n}
-function notebookIds(n){if(n.type==='filter')return filterQuestions(n.filters).map(q=>q.id);const available=new Set(S.questions.map(q=>q.id));return n.qids.filter(x=>available.has(x))}
+function notebookIds(n,available=null){if(n.type==='errors')return errorRows(n.errorFilters||{}).map(r=>r.q.id);if(n.type==='filter')return filterQuestions(n.filters).map(q=>q.id);available=available||new Set(S.questions.map(q=>q.id));return n.qids.filter(x=>available.has(x))}
 function demo(){if(S.questions.some(q=>q.demo))return toast('O caderno de demonstração já está no banco.');let items=[
 ['Matemática','Porcentagem','Um produto custava R$ 250,00 e recebeu desconto de 20%. Qual é o novo preço?',['R$ 180,00','R$ 190,00','R$ 200,00','R$ 210,00','R$ 230,00'],'C','20% de 250 = 50. Então, 250 − 50 = 200.'],
 ['Matemática','Razão e proporção','Uma equipe distribui 180 livros entre três turmas na razão 2 : 3 : 4. Quantos livros recebe a turma com a maior parte?',['40','60','70','80','90'],'D','A soma das partes é 9. Cada parte vale 180 ÷ 9 = 20. A maior turma recebe 4 × 20 = 80.'],
