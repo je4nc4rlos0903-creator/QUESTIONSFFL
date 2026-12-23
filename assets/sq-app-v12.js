@@ -1,0 +1,3788 @@
+'use strict';
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=(v='')=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const id=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
+const now=()=>new Date().toISOString(), day=(d=new Date())=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+const dateLabel=s=>s?new Date(s.length===10?s+'T12:00:00':s).toLocaleDateString('pt-BR'):'—';
+const pct=(a,b)=>b?Math.round(a/b*100):0;
+const keys=['A','B','C','D','E']; const difficulties=['Não classificada','Fácil','Média','Difícil'];
+const paths={
+ dashboard:'<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>',
+ bank:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h5"/>',
+ book:'<path d="M12 7c-3-3-6-3-10-2v15c4-1 7-1 10 2 3-3 6-3 10-2V5c-4-1-7-1-10 2v15"/>',
+ upload:'<path d="M12 16V3m-5 5 5-5 5 5M4 15v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/>',
+ timer:'<circle cx="12" cy="13" r="8"/><path d="M10 2h4m-2 11 3-3M19 5l2-2"/>',
+ error:'<circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/>',
+ calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-11 6 2 2 4-4"/>',
+ chart:'<path d="M3 3v18h18M7 17v-5m5 5V8m5 9V4"/>',
+ settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2m0-14-2 2M7 17l-2 2"/><circle cx="12" cy="12" r="7"/>',
+ moon:'<path d="M20 15a9 9 0 0 1-11-11 9 9 0 1 0 11 11Z"/>',
+ sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1m0-14-1 1M6 18l-1 1"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>', search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',
+ check:'<path d="m4 12 5 5L20 6"/>', arrow:'<path d="M4 12h16m-6-6 6 6-6 6"/>', back:'<path d="M20 12H4m6-6-6 6 6 6"/>',
+ close:'<path d="m6 6 12 12M18 6 6 18"/>', menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',
+ target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+ clipboard:'<rect x="5" y="5" width="14" height="16" rx="2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m9 14 2 2 4-4"/>',
+ file:'<path d="M6 2h8l5 5v15H6zM14 2v6h5M9 12h7m-7 4h7"/>', info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/>',
+ strike:'<path d="M5 12h14M8 8c0-2 2-3 4-3s4 1 4 3M8 16c0 2 2 3 4 3s4-1 4-3"/>',
+ edit:'<path d="m14 5 5 5M4 20l5-1L21 7l-5-5L4 14z"/>',
+ trash:'<path d="M4 6h16M9 6V3h6v3m3 0-1 15H7L6 6m4 4v7m4-7v7"/>',
+ download:'<path d="M12 3v13m-5-5 5 5 5-5M4 16v5h16v-5"/>',
+ flag:'<path d="M5 22V3m0 1c4-3 7 3 14 0v11c-7 3-10-3-14 0"/>',
+ clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v6l4 2"/>',
+ filter:'<path d="M3 5h18M6 12h12m-8 7h4"/><circle cx="7" cy="5" r="2" fill="currentColor"/><circle cx="16" cy="12" r="2" fill="currentColor"/>',
+ archive:'<rect x="3" y="3" width="18" height="5" rx="1"/><path d="M5 8v13h14V8M9 12h6"/>',
+ image:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8" cy="8" r="2"/><path d="m3 17 5-5 4 4 4-6 5 5"/>',
+ wifi:'<path d="M3 8a14 14 0 0 1 18 0M6 12a9 9 0 0 1 12 0m-9 4a4 4 0 0 1 6 0m-3 4h.01"/>'
+};
+const ico=(name)=>'<svg class="ico" aria-hidden="true" viewBox="0 0 24 24">'+(paths[name]||paths.book)+'</svg>';
+const tag=(s,c='')=>s?'<span class="tag '+c+'">'+esc(s)+'</span>':'';
+const btn=(label,action,icon='',cl='',attrs='')=>'<button class="btn '+cl+'" data-action="'+esc(action)+'" '+attrs+'>'+(icon?ico(icon):'')+(label?'<span>'+esc(label)+'</span>':'')+'</button>';
+const input=(label,name,value='',placeholder='',type='text',attr='')=>'<label class="field"><span>'+esc(label)+'</span><input type="'+type+'" name="'+name+'" value="'+esc(value)+'" placeholder="'+esc(placeholder)+'" '+attr+'></label>';
+const select=(label,name,value,choices,attr='')=>'<label class="field"><span>'+esc(label)+'</span><select name="'+name+'" '+attr+'>'+choices.map(x=>{let [v,t]=Array.isArray(x)?x:[x,x];return '<option value="'+esc(v)+'"'+(String(v)===String(value)?' selected':'')+'>'+esc(t)+'</option>'}).join('')+'</select></label>';
+const textArea=(label,name,value='',placeholder='',rows=3,attr='')=>'<label class="field"><span>'+esc(label)+'</span><textarea name="'+name+'" rows="'+rows+'" placeholder="'+esc(placeholder)+'" '+attr+'>'+esc(value)+'</textarea></label>';
+const empty=(title,desc,action='',label='')=>'<div class="empty"><div class="icon-sq">'+ico('book')+'</div><h3>'+esc(title)+'</h3><p>'+esc(desc)+'</p>'+(action?btn(label,action,'plus','primary'):'')+'</div>';
+function qBase(over={}){return {id:id(),documentId:null,number:null,statement:'',alternatives:keys.map(label=>({label,content:''})),answer:null,type:'MC',subject:'',topic:'',subtopic:'',board:'',year:'',institution:'',position:'',difficulty:'Não classificada',explanation:'',page:1,endPage:1,confidence:1,image:null,createdAt:now(),...over}}
+function initState(){return {version:1,profile:{name:'Estudante',theme:'dark',intervals:[1,7,14,30]},questions:[],notebooks:[],attempts:[],notes:{},flags:{},reviews:{},documents:[],session:null,results:[]}}
+let S=initState(), db, persist=Promise.resolve(), dbOK=false, saveError=false;
+function openDb(name='studyquest-portable-v1'){return new Promise((res,rej)=>{const req=indexedDB.open(name,1);req.onupgradeneeded=()=>{const d=req.result;d.createObjectStore('app');d.createObjectStore('pdfs')};req.onerror=()=>rej(req.error);req.onsuccess=()=>res(req.result)})}
+function dbOp(store,mode,work){return new Promise((res,rej)=>{if(!db)return rej(new Error('Banco indisponível'));const tx=db.transaction(store,mode),r=work(tx.objectStore(store));tx.oncomplete=()=>res(r?.result);tx.onerror=()=>rej(tx.error||r?.error);tx.onabort=()=>rej(tx.error||new Error('Transação cancelada'))})}
+function getState(){return dbOp('app','readonly',os=>os.get('state'))}
+function save(){if(!dbOK)return Promise.resolve(false);const snapshot=structuredClone(S);persist=persist.catch(()=>{}).then(()=>dbOp('app','readwrite',os=>os.put(snapshot,'state'))).then(()=>{if(typeof sqQueue==='function')sqQueue();return true}).catch(e=>{if(!saveError){saveError=true;toast('Não foi possível salvar. Exporte um backup antes de fechar. '+e.message)}return false});return persist}
+function putPdf(docId,blob){return dbOp('pdfs','readwrite',os=>os.put(blob,docId))}
+async function getPdf(docId){const b=await dbOp('pdfs','readonly',os=>os.get(docId));return b||(typeof sqCloudReadPdf==='function'?await sqCloudReadPdf(docId):null)}
+function delPdf(docId){return dbOp('pdfs','readwrite',os=>os.delete(docId))}
+const qBy=id=>S.questions.find(q=>q.id===id); const nbBy=id=>S.notebooks.find(n=>n.id===id); const docBy=id=>S.documents.find(d=>d.id===id);
+function attemptsFor(qid){return S.attempts.filter(a=>a.qid===qid)}
+function status(qid){const a=attemptsFor(qid).at(-1);return !a?'new':a.correct===true?'correct':a.correct===false?'wrong':'ungraded'}
+function mark(qid){return S.flags[qid]||{}}
+function reviewDue(qid){const r=S.reviews[qid];return r&&r.due<=day()}
+function grade(q,answer){return !q.answer||q.answer==='X'||!answer?null:q.answer===answer}
+function score(attempts=S.attempts){let c=0,w=0,u=0;for(let a of attempts){a.correct===true?c++:a.correct===false?w++:u++}return {c,w,u,total:c+w+u,rate:pct(c,c+w)}}
+function qStatus(q){const x=status(q.id);return x==='correct'?tag('Acertada','good'):x==='wrong'?tag('Errada','bad'):x==='ungraded'?tag('Sem correção'):tag('Não resolvida')}
+function labels(q){return [q.subject,q.topic,q.subtopic,q.board,q.year,q.difficulty!=='Não classificada'?q.difficulty:null].filter(Boolean).map(x=>tag(x)).join('')}
+function qTitle(q){return q.number?'Questão '+q.number:'Questão'}
+function renderContent(s){return esc(s).replace(/\n/g,'<br>')}
+function normalize(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()}
+function filterQuestions(f={},list=S.questions,state=S){
+const latest=new Map();if(f.status&&f.status!=='all'&&f.status!=='doubt')for(const a of state.attempts)latest.set(a.qid,a);
+const filteredStatus=qid=>{const a=latest.get(qid);return !a?'new':a.correct===true?'correct':a.correct===false?'wrong':'ungraded'};
+return list.filter(q=>{for(let k of ['subject','topic','subtopic','board','year','difficulty','documentId'])if(f[k]){if(f[k]==='__missing__'){if(String(q[k]??'').trim())return false;}else if(String(q[k]??'')!==String(f[k]))return false;}
+if(f.status&&f.status!=='all'){if(f.status==='doubt'){if(!state.flags?.[q.id]?.doubt)return false}else if(filteredStatus(q.id)!==f.status)return false;}
+if(f.search&&!normalize([q.statement,q.number,q.board,q.subject,q.topic,q.subtopic,...q.alternatives.map(a=>a.content)].join(' ')).includes(normalize(f.search)))return false;return true})}
+// Errors are derived from immutable attempts. No duplicate question records
+// and no extra persistence table are needed for a daily or thematic notebook.
+function attemptDay(at){let d=new Date(at||'');return Number.isFinite(d.getTime())?day(d):''}
+function attemptHistoryIndex(attempts){
+ const index=new Map();
+ for(const a of attempts||[]){
+  let h=index.get(a.qid);if(!h){h={latest:null,graded:null,wrong:0,correct:0,lastWrong:'',wrongDays:new Map()};index.set(a.qid,h)}
+  h.latest=a;
+  if(a.correct===true){h.graded=a;h.correct++}
+  else if(a.correct===false){h.graded=a;h.wrong++;const d=attemptDay(a.at);if(d){h.wrongDays.set(d,(h.wrongDays.get(d)||0)+1);if(d>h.lastWrong)h.lastWrong=d}}
+ }
+ return index;
+}
+function isErrorPending(qid,index,flags){return index.get(qid)?.graded?.correct===false||!!flags?.[qid]?.doubt}
+function errorCounts(state=S,index=attemptHistoryIndex(state.attempts)){
+ const counts={pending:0,recovered:0,repeated:0,history:0};
+ for(const q of state.questions){
+  const h=index.get(q.id),pending=isErrorPending(q.id,index,state.flags);
+  if(pending)counts.pending++;
+  if(h?.wrong){counts.history++;if(!pending&&h.graded?.correct===true)counts.recovered++;if(pending&&h.wrong>=2)counts.repeated++}
+ }
+ return counts;
+}
+function errorRange(f,today){
+ const period=f.period||'all';
+ if(period==='today')return [today,today];
+ if(period==='yesterday'||period==='7'||period==='30'){
+  const n=period==='yesterday'?1:Number(period)-1;
+  const d=new Date(today+'T12:00:00');d.setDate(d.getDate()-n);
+  return [day(d),period==='yesterday'?day(d):today];
+ }
+ if(period==='custom')return [f.from||'',f.to||''];
+ return ['',''];
+}
+function errorRows(f={},state=S,index=attemptHistoryIndex(state.attempts),today=day()){
+ const mode=['pending','history','recovered','doubt'].includes(f.mode)?f.mode:'pending', [from,to]=errorRange(f,today),dated=!!(from||to);
+ if(from&&to&&from>to)return [];
+ const inside=d=>!!d&&(!from||d>=from)&&(!to||d<=to);
+ let membership=null;
+ if(f.notebook){
+  const n=state.notebooks.find(n=>n.id===f.notebook&&n.type!=='errors');
+  if(!n)return [];
+  // Membership is the current source notebook, not an invented historical
+  // session origin. Error notebooks cannot depend on one another.
+  membership=new Set(n.type==='filter'?filterQuestions(n.filters||{},state.questions,state).map(q=>q.id):n.qids||[]);
+ }
+ const rows=[];
+ for(const q of state.questions){
+  if(membership&&!membership.has(q.id))continue;
+  if(!['subject','topic','subtopic','difficulty'].every(k=>!f[k]||(f[k]==='__missing__'?!String(q[k]||'').trim():String(q[k]||'')===f[k])))continue;
+  const h=index.get(q.id),doubt=!!state.flags?.[q.id]?.doubt,pending=isErrorPending(q.id,index,state.flags),wrong=h?.wrong||0;
+  if(mode==='pending'&&!pending||mode==='history'&&!wrong||mode==='recovered'&&(!wrong||pending||h?.graded?.correct!==true)||mode==='doubt'&&!doubt)continue;
+  if(wrong<Math.max(0,Number(f.minErrors)||0))continue;
+  const wrongDates=[...(h?.wrongDays||[])].filter(([d])=>inside(d));
+  const doubtDate=doubt?attemptDay(state.flags[q.id].doubtAt):'';
+  // The day filter matches any wrong attempt in the selected range, even
+  // when the same question was missed again later. Unknown dates stay unknown.
+  let matchWrong=wrongDates.reduce((n,[,c])=>n+c,0);
+  if(dated&&(mode==='doubt'?!inside(doubtDate):!matchWrong&&!(mode==='pending'&&inside(doubtDate))))continue;
+  if(!dated)matchWrong=wrong;
+  const latest=wrongDates.reduce((d,[v])=>v>d?v:d,'');
+  const date=mode==='doubt'?doubtDate:mode==='pending'&&inside(doubtDate)&&doubtDate>latest?doubtDate:latest||(!dated?h?.lastWrong:'')||'';
+  rows.push({q,wrong,matchWrong,correct:h?.correct||0,pending,doubt,date,lastWrong:h?.lastWrong||''});
+ }
+ const label=r=>f.group==='day'?(r.date||'Sem data registrada'):f.group==='subject'?(r.q.subject||'Sem disciplina'):f.group==='topic'?((r.q.subject||'Sem disciplina')+' / '+(r.q.topic||'Sem assunto')):'';
+ const order=(a,b)=>f.sort==='recent'?b.date.localeCompare(a.date)||b.wrong-a.wrong:b.matchWrong-a.matchWrong||b.wrong-a.wrong||b.date.localeCompare(a.date);
+ rows.sort((a,b)=>{
+  let g=f.group&&f.group!=='none'?(f.group==='day'?label(b).localeCompare(label(a)):label(a).localeCompare(label(b),'pt-BR')):0;
+  // Unlabelled dates go at the end, not ahead of ISO dates.
+  if(f.group==='day'&&Boolean(a.date)!==Boolean(b.date))g=a.date?-1:1;
+  return g||order(a,b)||String(a.q.id).localeCompare(String(b.q.id));
+ });
+ return rows.map(r=>({...r,group:label(r)}));
+}
+function schedule(qid,reset=false){let old=S.reviews[qid],index=reset||!old?0:Math.min((old.index||0)+1,S.profile.intervals.length-1),days=S.profile.intervals[index];let d=new Date();d.setDate(d.getDate()+days);S.reviews[qid]={qid,due:day(d),index,days,updated:now()};return S.reviews[qid]}
+function makeNotebook(name,qids,extra={}){const n={id:id(),name,qids:[...new Set(qids)],createdAt:now(),type:'manual',...extra};S.notebooks.push(n);return n}
+function notebookIds(n,available=null){if(n.type==='errors')return errorRows(n.errorFilters||{}).map(r=>r.q.id);if(n.type==='filter')return filterQuestions(n.filters).map(q=>q.id);available=available||new Set(S.questions.map(q=>q.id));return n.qids.filter(x=>available.has(x))}
+function demo(){if(S.questions.some(q=>q.demo))return toast('O caderno de demonstração já está no banco.');let items=[
+['Matemática','Porcentagem','Um produto custava R$ 250,00 e recebeu desconto de 20%. Qual é o novo preço?',['R$ 180,00','R$ 190,00','R$ 200,00','R$ 210,00','R$ 230,00'],'C','20% de 250 = 50. Então, 250 − 50 = 200.'],
+['Matemática','Razão e proporção','Uma equipe distribui 180 livros entre três turmas na razão 2 : 3 : 4. Quantos livros recebe a turma com a maior parte?',['40','60','70','80','90'],'D','A soma das partes é 9. Cada parte vale 180 ÷ 9 = 20. A maior turma recebe 4 × 20 = 80.'],
+['Raciocínio lógico','Proposições','Considere a proposição: “Todos os estudantes da turma entregaram a atividade”. Qual alternativa expressa sua negação?',['Nenhum estudante entregou a atividade.','Pelo menos um estudante da turma não entregou a atividade.','Todos os estudantes não entregaram a atividade.','Alguns estudantes entregaram a atividade.','Exatamente um estudante entregou a atividade.'],'B','A negação de “todos” é “existe pelo menos um que não”.'],
+['Português','Classes de palavras','Em “O candidato respondeu cuidadosamente às questões”, a palavra “cuidadosamente” desempenha a função de:',['Substantivo','Adjetivo','Conjunção','Pronome','Advérbio'],'E','Cuidadosamente modifica o verbo “respondeu”, indicando modo; portanto, é um advérbio.'],
+['Matemática','Equações','Qual é a solução da equação 3x − 7 = 14?',['7','5','6','8','9'],'A','Somando 7 nos dois membros, 3x = 21; logo x = 7.'],
+['Raciocínio lógico','Sequências','A sequência 2, 6, 12, 20, 30 segue um padrão. Qual é o próximo termo?',['36','38','40','42','44'],'D','As diferenças são 4, 6, 8, 10. A próxima diferença é 12, totalizando 42.'],
+['Português','Interpretação','Leia: “Apesar da chuva, os estudantes compareceram ao encontro.” A expressão “Apesar da chuva” exprime uma ideia de:',['Causa','Finalidade','Concessão','Consequência','Condição'],'C','A expressão introduz um fator contrário ao que se esperaria, sem impedir a realização da ação.'],
+['Matemática','Frações','Julgue a afirmação: a soma de 1/3 e 1/6 é igual a 1/2.',['Certo','Errado'],'A','1/3 = 2/6. Somando, 2/6 + 1/6 = 3/6 = 1/2.']
+];const qs=items.map(([subject,topic,statement,alternatives,answer,explanation],i)=>qBase({number:i+1,subject,topic,statement,alternatives:alternatives.map((content,j)=>({label:keys[j],content})),answer,explanation,type:alternatives.length===2?'TF':'MC',board:'Autoral — demonstração',difficulty:'Fácil',demo:true}));S.questions.push(...qs);makeNotebook('Caderno de demonstração',qs.map(q=>q.id),{type:'demo'});save();render();toast('Caderno com 8 questões autorais adicionado.');}
+let toastTimer;function toast(message){const t=$('#toast');t.className='toast';t.textContent=message;clearTimeout(toastTimer);toastTimer=setTimeout(()=>{t.textContent=''},5200)}
+function fileDownload(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+async function blobToBase64(blob){return await new Promise((res,rej)=>{const reader=new FileReader();reader.onload=()=>res(reader.result.split(',')[1]);reader.onerror=()=>rej(reader.error);reader.readAsDataURL(blob)})}
+function b64toBytes(s){return Uint8Array.from(atob(s),c=>c.charCodeAt(0))}
+function safeImg(x){return typeof x==='string'&&/^data:image\/(png|jpeg|webp);base64,[a-zA-Z0-9+/=]+$/.test(x)?x:''}
+async function exportBackup(){try{await persist;let snapshot=structuredClone(S),pdfs={},missing=[];for(let d of snapshot.documents){try{let b=await getPdf(d.id);if(b)pdfs[d.id]=await blobToBase64(b);else missing.push(d.name)}catch{missing.push(d.name)}}if(missing.length&&!confirm(missing.length+' PDF(s) originais não estão disponíveis. Exportar o restante dos dados e questões mesmo assim?'))return;fileDownload(new Blob([JSON.stringify({format:'studyquest-backup',version:1,state:snapshot,pdfs,missingPdfs:missing})],{type:'application/json'}),'StudyQuest-backup-'+day()+'.json');toast('Backup exportado. Guarde este arquivo em local seguro.')}catch(e){toast('Falha ao exportar: '+e.message)}}
+function validBackup(data){const s=data?.state;if(data?.format!=='studyquest-backup'||data.version!==1||!s||s.version!==1)return false;for(let k of ['questions','documents','notebooks','attempts','results'])if(!Array.isArray(s[k]))return false; if(!s.profile||!Array.isArray(s.profile.intervals)||!s.profile.intervals.length||!s.profile.intervals.every(n=>Number.isInteger(n)&&n>0))return false;if(!s.notes||!s.flags||!s.reviews)return false;return s.questions.every(q=>typeof q.id==='string'&&typeof q.statement==='string'&&Array.isArray(q.alternatives)&&q.alternatives.every(a=>keys.includes(a.label)&&typeof a.content==='string'))&&s.documents.every(d=>typeof d.id==='string'&&typeof d.name==='string')&&s.notebooks.every(n=>typeof n.id==='string'&&Array.isArray(n.qids))&&s.attempts.every(a=>typeof a.qid==='string');}
+async function restoreBackup(file){try{let data=JSON.parse(await file.text());if(!validBackup(data))throw new Error('Arquivo incompatível ou corrompido.');if(typeof cloudBusy!=='undefined'&&(cloudBusy||cloudSwitching))return toast('Aguarde a sincronização terminar antes de restaurar.');if(!confirm('Restaurar este backup substituirá seus dados atuais'+(typeof cloudSession!=='undefined'&&cloudSession?' DESTA CONTA e sincronizará as alterações na nuvem':'')+'. Deseja continuar?'))return;let decoded=[];for(let d of data.state.documents){if(data.pdfs?.[d.id]||(typeof sqPathForUser==='function'&&!sqPathForUser(d.cloudPdf)))delete d.cloudPdf;if(data.pdfs?.[d.id])decoded.push([d.id,new Blob([b64toBytes(data.pdfs[d.id])],{type:'application/pdf'})])}await persist;await new Promise((res,rej)=>{let tx=db.transaction(['app','pdfs'],'readwrite'),pdf=tx.objectStore('pdfs');pdf.clear();for(let [k,b] of decoded)pdf.put(b,k);tx.objectStore('app').put(data.state,'state');tx.oncomplete=res;tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error||Error('Restauração cancelada'))});S=data.state;closeModal();go('dashboard');toast('Backup restaurado com sucesso.')}catch(e){toast('Não foi possível restaurar: '+e.message)}}
+
+/* Classificação local: cabeçalhos são priorizados; termos do conteúdo só
+ * sugerem uma matéria quando há evidência suficiente. Campos preenchidos
+ * pelo usuário nunca são sobrescritos. Não envia dados pela internet. */
+const CLASS_FIELDS=['subject','topic','subtopic','board','year','institution','position'];
+const cleanClass=v=>normalize(v).replace(/[_–—]/g,' ').replace(/\s+/g,' ').trim();
+const SUBJECTS=[
+ {name:'Língua Portuguesa',head:/^(?:lingua portuguesa|portugues|gramatica|interpretacao (?:de|do) textos?)\b/,signals:[/\b(?:crase|regencia|concordancia|ortografia|acentuacao|morfologia|sintaxe|pronome|adverbio|conjuncao|verbo|substantivo|adjetivo|periodo composto|figura de linguagem|coesao|coerencia)\b/,/\b(?:texto|trecho|frase|vocábulo|vocabulo|palavra|expressao)\b.*\b(?:sentido|significado|reescrita|inferencia|gramatical|autor|interpreta|funcao|classe|sujeito|predicado)\b/,/\b(?:interpretacao de texto|norma culta|norma-padrao|voz passiva|colocacao pronominal|pontuacao|tipo textual|genero textual|acento grave)\b/]},
+ {name:'Matemática',head:/^(?:matematica(?: financeira)?|aritmetica|algebra|geometria|calculo)\b/,signals:[/\b(?:equacao|inequacao|porcentagem|percentual|desconto|juros|fracao|proporcao|regra de tres|probabilidade|permutacao|combinacao|progressao aritmetica|progressao geometrica|polinomio|matriz|determinante|logaritmo|funcao quadratica|raiz quadrada|triangulo|retangulo|circunferencia|perimetro|hipotenusa|volume|media aritmetica)\b/,/\b(?:calcule|determinar|determine|valor de|quantos|resultado|medida)\b.{0,85}(?:\d|\bx\b|area|volume|raio|angulo)/,/\b(?:vendeu|custava|comprou|preco|reais|lucro|recebeu|capital|taxa de juros)\b.{0,100}(?:\d|%|r\$)/,/(?:\d+\s*[%×÷]|\b\d+\s*[+−=]\s*\d+|\b\d+\s*x\s*[+=−-]|\d+\s*\/\s*\d+)/]},
+ {name:'Raciocínio Lógico',head:/^(?:raciocinio logico(?: matematico)?|logica proposicional|logica)\b/,signals:[/\b(?:proposicao|proposicoes|tautologia|contradicao|contingencia|valor logico|tabela verdade|conectivo logico|equivalencia logica|negacao logica|silogismo|argumento logico|diagrama logico|sequencia logica)\b/,/\b(?:negacao|equivalente|condicional|bicondicional)\b.{0,80}\b(?:proposicao|sentenca|afirmacao|premissa)\b/,/\b(?:sequencia|padrao)\b.{0,100}\b(?:proximo termo|qual numero|numeros|figuras)\b/]},
+ {name:'Direito Constitucional',head:/^(?:direito constitucional|nocoes de direito constitucional|constituicao federal|direitos e garantias fundamentais|organizacao do estado)\b/,signals:[/\b(?:constituicao federal|constitucional|constituicao de 1988|art(?:igo)?\.?\s*5[º°o]?|art(?:igo)?\.?\s*6[º°o]?|art(?:igo)?\.?\s*37|habeas data|mandado de injuncao|direitos e garantias fundamentais|poder constituinte|controle de constitucionalidade|clausulas petreas|direitos politicos|nacionalidade brasileira)\b/,/\b(?:liberdade de expressao|acao popular|mandado de seguranca|inviolabilidade domiciliar|direito de reuniao|direito de associacao|soberania dos veredictos|presuncao de inocencia|direitos fundamentais|emenda constitucional)\b/]},
+ {name:'Direito Administrativo',head:/^(?:direito administrativo|nocoes de direito administrativo|administracao publica|regime juridico administrativo)\b/,signals:[/\b(?:ato administrativo|atos administrativos|poder de policia|poder hierarquico|poder disciplinar|poder regulamentar|licitacao|licitacoes|contratos administrativos|agente publico|servidor publico|improbidade administrativa|responsabilidade civil do estado|autarquia|empresa publica|sociedade de economia mista|concurso publico|servico publico|administracao direta|administracao indireta|lei 14[. ]?133)\b/,/\b(?:revogacao|anulacao|convalidacao|discricionariedade|vinculacao)\b.{0,90}\b(?:ato|administracao|administrativo)\b/]},
+ {name:'Direito Penal',head:/^(?:direito penal(?! militar)|nocoes de direito penal(?! militar)|codigo penal(?! militar))\b/,signals:[/\b(?:codigo penal|tipicidade|ilicitude|culpabilidade|dolo eventual|culpa consciente|crime consumado|tentativa|concurso de pessoas|concurso de crimes|dosimetria|legitima defesa|estado de necessidade|arrependimento posterior|prescricao penal|furto|roubo|estelionato|peculato|concussao|corrupcao passiva|homicidio)\b/,/\b(?:crime|pena|delito)\b.{0,90}\b(?:tipificado|elemento subjetivo|codigo penal|tentativa|consumacao|qualificadora)\b/]},
+ {name:'Direito Processual Penal',head:/^(?:direito processual penal(?! militar)|processo penal(?! militar)|nocoes de direito processual penal|codigo de processo penal(?! militar))\b/,signals:[/\b(?:codigo de processo penal|inquerito policial|acao penal|prisao preventiva|prisao temporaria|audiencia de custodia|prova pericial|cadeia de custodia|busca e apreensao|competencia criminal|procedimento penal|recurso em sentido estrito|denuncia do ministerio publico)\b/,/\b(?:investigacao|delegado|autoridade policial)\b.{0,80}\b(?:inquerito|procedimento|indiciamento|depoimento)\b/]},
+ {name:'Direito Penal Militar',head:/^(?:direito penal militar|codigo penal militar|nocoes de direito penal militar)\b/,signals:[/\b(?:codigo penal militar|crime militar|crimes militares|desercao|insubordinacao|motim|revolta|justica militar)\b/]},
+ {name:'Direito Processual Penal Militar',head:/^(?:direito processual penal militar|processo penal militar|codigo de processo penal militar)\b/,signals:[/\b(?:codigo de processo penal militar|inquerito policial militar|auto de prisao em flagrante delito militar|conselho de justica militar|ipm)\b/]},
+ {name:'Direitos Humanos',head:/^(?:direitos humanos|nocoes de direitos humanos|direito internacional dos direitos humanos)\b/,signals:[/\b(?:declaracao universal dos direitos humanos|pacto de san jose|convencao americana sobre direitos humanos|corte interamericana|comissao interamericana|sistema interamericano|pacto internacional sobre direitos|onu|direito internacional humanitario)\b/,/\b(?:direitos humanos|tratados internacionais)\b.{0,80}\b(?:convencao|declaracao|sistema internacional|protecao internacional)\b/]},
+ {name:'Informática',head:/^(?:informatica|nocoes de informatica|tecnologia da informacao|conhecimentos de informatica)\b/,signals:[/\b(?:windows|linux|word|excel|powerpoint|libreoffice|planilha eletronica|hardware|software|raid|striping|mirroring|malware|phishing|ransomware|firewall|antivirus|backup|navegador|protocolo tcp|dns|ip(?:v[46])?|sistema operacional|arquivo digital|computacao em nuvem|tecla de atalho|http|https|internet|intranet|criptografia)\b/,/\b(?:celula|formula|funcao|atalho|arquivo|pasta|rede)\b.{0,65}\b(?:excel|windows|navegador|computador|planilha|software)\b/]},
+ {name:'Legislação Específica',head:/^(?:legislacao especifica|legislacao especial|legislacao institucional|legislacao militar|estatuto dos militares|legislacao de transito)\b/,signals:[/\b(?:estatuto dos policiais militares|estatuto dos militares|lei maria da penha|estatuto da crianca e do adolescente|estatuto do desarmamento|lei de drogas|lei de abuso de autoridade|codigo de transito brasileiro|lei de execucao penal|lei de tortura|lei de crimes hediondos|lei de organizacao criminosa|estatuto do idoso|lei geral de protecao de dados)\b/]},
+ {name:'História',head:/^(?:historia(?: do brasil| de pernambuco| geral)?|conhecimentos historicos)\b/,signals:[/\b(?:brasil colonia|revolucao francesa|revolucao industrial|imperio brasileiro|republica velha|era vargas|ditadura militar|renascimento|iluminismo|feudalismo|reforma protestante|revolucao pernambucana|confederacao do equador|ocupacao holandesa|invasoes holandesas|revolucao do porto|independencia do brasil)\b/,/\b(?:periodo colonial|processo historico|movimento historico|revolta|coroa portuguesa)\b.{0,80}\b(?:brasil|pernambuco|portugal|seculo)\b/]},
+ {name:'Geografia',head:/^(?:geografia(?: do brasil| de pernambuco| geral)?|conhecimentos geograficos)\b/,signals:[/\b(?:bioma|clima|relevo|cartografia|latitude|longitude|fuso horario|bacia hidrografica|urbanizacao|migracao|demografia|globalizacao|caatinga|mata atlantica|cerrado|industrializacao|geopolitica|coordenadas geograficas)\b/,/\b(?:territorio|regiao|populacao)\b.{0,70}\b(?:densidade demografica|vegetacao|clima|relevo|hidrografia|economia regional)\b/]},
+ {name:'Atualidades',head:/^(?:atualidades|conhecimentos gerais e atualidades)\b/,signals:[/\b(?:atualidades|conflito geopolitico contemporaneo|agenda 2030|objetivos de desenvolvimento sustentavel|copa do mundo|mudancas climaticas)\b/]},
+ {name:'Ética no Serviço Público',head:/^(?:etica(?: no servico publico| profissional)?|etica e cidadania)\b/,signals:[/\b(?:etica profissional|codigo de etica|conflito de interesses|conduta etica|deveres eticos|etica no servico publico)\b/]},
+ {name:'Administração',head:/^(?:administracao geral|administracao de recursos humanos|gestao publica|gestao de pessoas|administracao)\b/,signals:[/\b(?:planejamento estrategico|gestao de pessoas|lideranca|organograma|departamentalizacao|teoria administrativa|gestao por competencias|gestao de projetos|processos organizacionais|controle gerencial|administracao cientifica)\b/]},
+ {name:'Contabilidade',head:/^(?:contabilidade(?: geral| publica)?|nocoes de contabilidade)\b/,signals:[/\b(?:balanco patrimonial|ativo circulante|passivo circulante|patrimonio liquido|demonstracao do resultado|lancamento contabil|debito e credito|regime de competencia|depreciacao|escrituracao contabil)\b/]},
+ {name:'Física',head:/^(?:fisica|ciencias fisicas)\b/,signals:[/\b(?:velocidade media|aceleracao|forca resultante|lei de newton|energia cinetica|trabalho mecanico|calor especifico|lei de ohm|corrente eletrica|campo magnetico|reflexao|refracao|comprimento de onda|frequencia|movimento uniforme)\b/]},
+ {name:'Química',head:/^(?:quimica|ciencias quimicas)\b/,signals:[/\b(?:ligacao covalente|ligacao ionica|tabela periodica|estequiometria|mol|massa molar|reacao quimica|equilibrio quimico|eletroquimica|acido|base|pH|hidrocarboneto|solucao aquosa)\b/]},
+ {name:'Biologia',head:/^(?:biologia|ciencias biologicas)\b/,signals:[/\b(?:fotossintese|mitose|meiose|organelas|dna|rna|genetica|hereditariedade|ecossistema|selecao natural|evolucao biologica|membrana plasmatica|celula|sistema circulatorio|sistema digestorio)\b/]}
+];
+// Entries [topic, subtopic, distinctive patterns]. A taxonomy is shared by
+// all PDFs, so equivalent subjects receive identical filter labels.
+const TOPICS={
+ 'Língua Portuguesa':[
+ ['Interpretação de textos','Compreensão e inferência',/interpretacao|compreensao|inferencia|ideia (?:central|principal)|de acordo com o texto|segundo o texto|intencao (?:do|da) autor/],
+ ['Interpretação de textos','Coesão e coerência',/coesao|coerencia|referente|retomada|progressao textual/],
+ ['Interpretação de textos','Gêneros e tipos textuais',/genero textual|tipo textual|narrativo|dissertativo|argumentativo|tipologia/],
+ ['Morfologia','Classes de palavras',/classe (?:gramatical|de palavras)|substantivo|adjetivo|adverbio|artigo definido|pronome|conjuncao|preposicao|interjeicao/],
+ ['Morfologia','Verbos',/tempo verbal|modo verbal|conjugacao|verbo|participio|gerundio|infinitivo/],
+ ['Sintaxe','Concordância verbal e nominal',/concordancia/],
+ ['Sintaxe','Regência verbal e nominal',/regencia/],
+ ['Sintaxe','Crase',/crase|acento grave/],
+ ['Sintaxe','Pontuação',/pontuacao|virgula|ponto e virgula|dois pontos/],
+ ['Sintaxe','Termos da oração e períodos',/sujeito|predicado|objeto direto|objeto indireto|oracao subordinada|oracao coordenada|periodo (?:simples|composto)|analise sintatica/],
+ ['Sintaxe','Colocação pronominal',/colocacao pronominal|proclise|enclise|mesoclise/],
+ ['Ortografia','Acentuação gráfica',/acentuacao|acento grafico|oxitona|paroxitona|proparoxitona/],
+ ['Ortografia','Grafia e hífen',/ortografia|grafia|hifen|acordo ortografico/],
+ ['Semântica','Sinônimos, antônimos e sentidos',/sinonim|antonim|polissemia|ambiguidade|sentido (?:literal|figurado|da palavra)|significado da/],
+ ['Estilística','Figuras de linguagem',/figura de linguagem|metafora|metonimia|hiperbole|ironia|eufemismo|antitese|personificacao/]],
+ 'Matemática':[
+ ['Aritmética','Porcentagem',/porcentagem|percentual|desconto|aumento percentual|\d+\s*%/],
+ ['Aritmética','Razão, proporção e regra de três',/razao|proporcao|regra de tres|proporcional/],
+ ['Aritmética','Frações e números racionais',/fracao|fracoes|numero racional|\d+\s*\/\s*\d+/],
+ ['Aritmética','Divisibilidade, MMC e MDC',/divisibilidade|multiplos|divisores|\bmmc\b|\bmdc\b/],
+ ['Álgebra','Equações e sistemas',/equacao|inequacao|sistema de equacoes|\d+\s*x\s*[+=−-]/],
+ ['Álgebra','Funções',/funcao (?:afim|quadratica|exponencial|logaritmica|linear)|f\(x\)|logaritmo/],
+ ['Matemática financeira','Juros e capitalização',/juros|capitalizacao|montante|taxa de juros/],
+ ['Geometria','Geometria plana',/triangulo|retangulo|circunferencia|perimetro|hipotenusa|pitagoras|area de um/],
+ ['Geometria','Geometria espacial',/volume|prisma|cilindro|cone|esfera|paralelepipedo/],
+ ['Estatística','Média, mediana e moda',/media aritmetica|mediana|\bmoda\b|desvio padrao|variancia/],
+ ['Estatística','Gráficos e tabelas',/grafico|tabela|frequencia absoluta|frequencia relativa/],
+ ['Probabilidade e combinatória','Probabilidade',/probabilidade|chance de|evento aleatorio|espaco amostral/],
+ ['Probabilidade e combinatória','Análise combinatória',/permutacao|arranjo|combinacao|principio fundamental da contagem|quantas maneiras|quantas formas/],
+ ['Sequências','PA e PG',/progressao aritmetica|progressao geometrica|\bpa\b|\bpg\b/],
+ ['Aritmética','Operações básicas',/\d+\s*[+−×÷=]\s*\d+|quanto e|resultado (?:da|de) soma/]],
+ 'Raciocínio Lógico':[
+ ['Lógica proposicional','Negação de proposições',/negacao|negue|negar/],['Lógica proposicional','Equivalências e conectivos',/equivalencia|conectivo|condicional|bicondicional|tabela verdade|tautologia|contradicao|proposicao/],
+ ['Lógica de argumentação','Inferência e validade',/argumento|premissa|silogismo|conclusao/],['Lógica de conjuntos','Diagramas e conjuntos',/conjunto|diagrama de venn|intersecao|uniao de/],['Sequências lógicas','Padrões e sequências',/sequencia|padrao|proximo termo/]],
+ 'Direito Administrativo':[
+ ['Princípios administrativos','Princípios e regime jurídico',/legalidade|impessoalidade|moralidade|publicidade|eficiencia|supremacia do interesse publico|indisponibilidade/],
+ ['Atos administrativos','Elementos, atributos e extinção',/ato administrativo|revogacao|anulacao|convalidacao|atributo/],
+ ['Poderes administrativos','Poderes e abuso de poder',/poder de policia|poder hierarquico|poder disciplinar|poder regulamentar|abuso de poder/],
+ ['Organização administrativa','Administração direta e indireta',/autarquia|fundacao publica|empresa publica|sociedade de economia mista|administracao direta|administracao indireta/],
+ ['Licitações e contratos','Lei de licitações e contratos',/licitacao|contrato administrativo|pregao|concorrencia|14[. ]?133/],
+ ['Agentes públicos','Regime e responsabilidade',/agente publico|servidor|cargo publico|provimento|responsabilidade disciplinar/],
+ ['Responsabilidade estatal','Responsabilidade civil do Estado',/responsabilidade civil do estado|risco administrativo|dano causado/],
+ ['Improbidade administrativa','Atos de improbidade',/improbidade/]],
+ 'Direito Constitucional':[
+ ['Direitos e garantias fundamentais','Remédios constitucionais',/remedio constitucional|habeas (?:corpus|data)|mandado de (?:injuncao|seguranca)|acao popular/],
+ ['Direitos e garantias fundamentais','Liberdades individuais e coletivas',/liberdade de|direito de reuniao|direito de associacao|manifestacao do pensamento|sigilo da fonte|liberdade religiosa/],
+ ['Direitos e garantias fundamentais','Igualdade, legalidade e dignidade',/igualdade|isonomia|legalidade|tratamento degradante|tortura/],
+ ['Direitos e garantias fundamentais','Propriedade e direitos patrimoniais',/propriedade|desapropriacao|heranca|sucessao|direitos autorais|penhora/],
+ ['Direitos e garantias fundamentais','Garantias processuais e penais',/devido processo|ampla defesa|contraditorio|juri|presuncao de inocencia|prisao|pena|inafiancavel|imprescritivel|crime|prova ilicita|extradicao/],
+ ['Direitos e garantias fundamentais','Intimidade, domicílio e sigilo',/intimidade|vida privada|inviolabilidade|domicilio|sigilo|dados pessoais|honra|imagem/],
+ ['Direitos e garantias fundamentais','Acesso à justiça e informação',/acesso a justica|direito de peticao|certidao|informacao|assistencia juridica|duracao razoavel/],
+ ['Direitos e garantias fundamentais','Tratados e aplicabilidade',/tratad|convencao internacional|aplicacao imediata|equivalencia a emenda/],
+ ['Direitos sociais','Direitos sociais e trabalhistas',/art(?:igo)?\.?\s*[67][º°o]?\b|direitos sociais|salario minimo|trabalhador urbano|licenca maternidade/],
+ ['Organização do Estado','Federação, competências e entes',/federacao|municipios|competencia da uniao|competencia legislativa|intervencao federal/],
+ ['Organização dos Poderes','Legislativo, Executivo e Judiciário',/poder legislativo|poder executivo|poder judiciario|processo legislativo|congresso nacional/],
+ ['Controle de constitucionalidade','Controle difuso e concentrado',/controle de constitucionalidade|acao direta de inconstitucionalidade|\badi\b|\badpf\b/],
+ ['Direitos políticos e nacionalidade','Cidadania, eleições e nacionalidade',/direitos politicos|nacionalidade|sufragio|inelegibilidade|alistamento eleitoral/],
+ ['Administração Pública na Constituição','Artigo 37 e princípios',/art(?:igo)?\.?\s*37\b|principios da administracao publica/]],
+ 'Direito Penal':[
+ ['Teoria do crime','Tipicidade, ilicitude e culpabilidade',/tipicidade|ilicitude|culpabilidade|dolo|culpa|legitima defesa|estado de necessidade|tentativa|consumacao/],
+ ['Crimes contra a pessoa','Homicídio e lesão corporal',/homicidio|lesao corporal|infanticidio|aborto/],
+ ['Crimes contra o patrimônio','Furto, roubo e estelionato',/furto|roubo|estelionato|receptacao|extorsao/],
+ ['Crimes contra a Administração Pública','Crimes funcionais',/peculato|concussao|corrupcao passiva|prevaricacao|corrupcao ativa/],
+ ['Teoria da pena','Penas, concurso e prescrição',/dosimetria|pena|concurso de crimes|prescricao/]],
+ 'Direito Processual Penal':[
+ ['Investigação criminal','Inquérito policial',/inquerito|indiciamento|investigacao/],['Ação penal','Ação pública e privada',/acao penal|denuncia|queixa/],['Provas','Provas e cadeia de custódia',/prova|pericia|cadeia de custodia|busca e apreensao/],['Prisões e cautelares','Flagrante, preventiva e temporária',/prisao|cautelar|audiencia de custodia/],['Procedimentos e recursos','Competência e recursos',/competencia|procedimento|recurso/]],
+ 'Direitos Humanos':[
+ ['Sistema internacional','Declaração Universal e ONU',/declaracao universal|onu/],['Sistema interamericano','Convenção Americana e Corte IDH',/pacto de san jose|convencao americana|corte interamericana|comissao interamericana|sistema interamericano/],['Tratados internacionais','Pactos e convenções',/tratado|convencao|pacto internacional/]],
+ 'Informática':[
+ ['RAID','Arranjos de discos',/\braid\b|\bstriping\b|\bmirroring\b|paridade (?:dedicada|distribuida|dupla)/],
+ ['Sistemas operacionais','Windows e Linux',/windows|linux|sistema operacional|explorador de arquivos/],
+ ['Editor de textos','Word e Writer',/\bword\b|writer|editor de texto/],
+ ['Planilhas eletrônicas','Excel e Calc',/excel|libreoffice calc|planilha|celula|\bproc[vx]\b/],
+ ['Apresentações','PowerPoint e Impress',/powerpoint|impress|slide/],
+ ['Redes e internet','Protocolos e navegação',/internet|intranet|navegador|http|dns|tcp|\bip\b|rede/],
+ ['Segurança da informação','Ataques e proteção',/malware|phishing|ransomware|firewall|antivirus|criptografia|senha|ataque cibernetico/],
+ ['Armazenamento e nuvem','Backup e arquivos',/backup|nuvem|armazenamento|arquivo/],
+ ['Fundamentos de informática','Hardware e software',/hardware|software|memoria ram|processador|periferico/]],
+ 'Legislação Específica':[
+ ['Legislação penal especial','Lei Maria da Penha',/maria da penha/],['Legislação penal especial','Lei de Drogas',/lei de drogas/],['Legislação penal especial','Abuso de autoridade',/abuso de autoridade/],['Legislação penal especial','Estatuto do Desarmamento',/desarmamento/],['Estatutos','ECA',/crianca e do adolescente|\beca\b/],['Estatutos','Estatuto dos militares',/estatuto dos militares|estatuto dos policiais militares/],['Legislação de trânsito','Código de Trânsito Brasileiro',/codigo de transito|\bctb\b/],['Proteção de dados','LGPD',/protecao de dados|\blgpd\b/]],
+ 'História':[
+ ['História do Brasil','Brasil Colônia',/brasil colonia|periodo colonial|coroa portuguesa|invasoes holandesas|capitanias|escravidao|engenho|mercantilismo/],
+ ['História do Brasil','Brasil Império',/imperio brasileiro|independencia do brasil|primeiro reinado|segundo reinado|regencia/],
+ ['História do Brasil','República',/republica velha|era vargas|ditadura militar|republica brasileira/],
+ ['História de Pernambuco','Movimentos e revoluções',/revolucao pernambucana|confederacao do equador|revolucao praieira|ocupacao holandesa|guerra dos mascates/],
+ ['História Geral','Idade Moderna',/renascimento|reforma protestante|iluminismo|absolutismo/],
+ ['História Geral','Revoluções e Idade Contemporânea',/revolucao francesa|revolucao industrial|guerra mundial/]],
+ 'Geografia':[
+ ['Geografia Física','Clima, relevo e vegetação',/bioma|clima|relevo|vegetacao|caatinga|cerrado|mata atlantica/],
+ ['Geografia Física','Hidrografia',/hidrografia|bacia hidrografica|rio/],
+ ['Cartografia','Coordenadas e escalas',/cartografia|latitude|longitude|fuso horario|escala cartografica/],
+ ['Geografia Humana','População e urbanização',/urbanizacao|migracao|demografia|densidade demografica|populacao/],
+ ['Geografia Econômica','Industrialização e globalização',/industrializacao|globalizacao|economia regional/]],
+ 'Física':[['Mecânica','Cinemática e dinâmica',/velocidade|aceleracao|newton|forca|movimento/],['Mecânica','Energia e trabalho',/energia cinetica|energia potencial|trabalho mecanico/],['Ondulatória e óptica','Ondas e óptica',/reflexao|refracao|comprimento de onda|frequencia/],['Eletricidade','Circuitos elétricos',/corrente eletrica|lei de ohm|resistencia eletrica|tensao eletrica/],['Termologia','Calor e temperatura',/calor|temperatura/]],
+ 'Química':[['Química geral','Estrutura atômica e ligações',/tabela periodica|ligacao|atomo/],['Química geral','Estequiometria',/estequiometria|massa molar|\bmol\b/],['Físico-química','Equilíbrio e soluções',/equilibrio|solucao|ph|acido|base/],['Química orgânica','Funções orgânicas',/hidrocarboneto|alcool|cetona|aldeido/]],
+ 'Biologia':[['Citologia','Células e divisão celular',/celula|organelas|mitose|meiose|membrana/],['Genética','DNA e hereditariedade',/dna|rna|genetica|hereditariedade/],['Ecologia','Ecossistemas e relações',/ecossistema|cadeia alimentar|ecologia/],['Evolução','Seleção natural',/selecao natural|evolucao/],['Fisiologia','Sistemas do corpo',/sistema circulatorio|sistema digestorio|respiratorio/],['Botânica','Fotossíntese',/fotossintese/]]
+};
+// Artigo 5º: agrupamentos didáticos por referência identificada no gabarito.
+const ARTICLE5_GROUPS=[
+ ['Remédios constitucionais','LXVIII LXIX LXX LXXI LXXII LXXIII'],
+ ['Liberdades individuais e coletivas','IV VI VII VIII IX XIII XIV XV XVI XVII XVIII XIX XX XXI'],
+ ['Igualdade, legalidade e dignidade','I II III XLI XLII XLIII XLIV'],
+ ['Propriedade e direitos patrimoniais','XXII XXIII XXIV XXV XXVI XXVII XXVIII XXIX XXX XXXI'],
+ ['Intimidade, domicílio e sigilo','V X XI XII LXXIX'],
+ ['Acesso à justiça e informação','XXXII XXXIII XXXIV XXXV LXXIV LXXVI LXXVII LXXVIII'],
+ ['Garantias processuais e penais','XXXVI XXXVII XXXVIII XXXIX XL XLV XLVI XLVII XLVIII XLIX L LI LII LIII LIV LV LVI LVII LVIII LIX LX LXI LXII LXIII LXIV LXV LXVI LXVII LXXV']
+];
+const ARTICLE5_SUB=new Map(ARTICLE5_GROUPS.flatMap(([name,refs])=>refs.split(' ').map(r=>[r,name])));
+function isArticle5(text){return /\b(?:art(?:igo)?\s*\.?\s*5(?:[º°o])?|direitos e deveres individuais e coletivos)\b/.test(cleanClass(text)+' ')||/\bart(?:igo)?\.?\s*5[º°]/.test(cleanClass(text))}
+function subjectCanonical(s){let t=cleanClass(s);return SUBJECTS.slice().sort((a,b)=>b.name.length-a.name.length).find(x=>x.head.test(t))?.name||''}
+function detectSection(s){
+ let t=cleanClass(s).replace(/^\s*\d{1,2}\s*[.):-]\s*/,'');
+ if(t.length>125||/[?!]/.test(t)||/^\d{3,}/.test(t))return null;
+ const syllabus=typeof pmpeHeading==='function'?pmpeHeading(t):null;if(syllabus)return {...syllabus,label:s};
+ if(/^(?:matematica\s*(?:e|\/)\s*raciocinio logico|raciocinio logico\s*(?:e|\/)\s*matematica)\b/.test(t))return {allowed:['Matemática','Raciocínio Lógico'],label:s};
+ if(/^direitos humanos e legislacao (?:extravagante|especial|especifica)$/.test(t))return {allowed:['Direitos Humanos','Legislação Específica'],label:s};
+ let subject=subjectCanonical(t);
+ if(!subject&&/^(?:art(?:igo)?\.?\s*5[º°o]?|direitos e deveres individuais e coletivos)\s*(?:[-:]\s*(?:direitos (?:e garantias fundamentais|e deveres individuais e coletivos)|questoes|exercicios))?\s*$/.test(t))subject='Direito Constitucional';
+ if(!subject)return null;
+ // A heading has a short name and an optional divider/range or known qualifier;
+ // full prose beginning with a discipline is not considered a section.
+ let suffix=t.replace(SUBJECTS.find(x=>x.name===subject).head,'').trim();
+ if(suffix&& !/^(?:[/():-]|bloco\b|questoes?\b|itens?\b|art(?:igo)?\.?\s*\d|\d{1,3}\s*(?:a|[-–])\s*\d|do brasil\b|de pernambuco\b|geral\b|basica\b|aplicada\b|e\s+interpretacao\b)/.test(suffix) && !(subject==='Direito Constitucional'&&isArticle5(t)&&suffix.length<85))return null;
+ let section={subject,label:s};
+ if(subject==='Direito Constitucional'&&isArticle5(t)){section.topic='Direitos e garantias fundamentais';section.article5=true;}
+ if(subject==='História'&&/pernambuco/.test(t))section.topic='História de Pernambuco';
+ return section;
+}
+function annotateSections(lines){
+ let context=null;
+ return lines.map((l,i)=>{
+   let section=detectSection(l.text);
+   // Do not remove content only because it resembles a discipline name.
+   // A section title should be near the top or precede the next question.
+   let next=lines.slice(i+1,i+5).filter(x=>x.page===l.page),beforeOptions=next.find(x=>recognizeStart(x.text)||bareNum.test(x.text)||altStart.test(x.text));
+   let top=Number.isFinite(l.y)&&Number.isFinite(l.height)&&l.y>=l.height*.89;
+   let headingSlot=top||!!(beforeOptions&&(recognizeStart(beforeOptions.text)||bareNum.test(beforeOptions.text)))||i===0;
+   if(section&&headingSlot){context=section;return {...l,sectionHeading:true,sectionContext:context}}
+   if(/^(?:conhecimentos especificos|conhecimentos gerais|conhecimentos basicos|conhecimentos complementares)\s*(?:[-:/].*)?$/i.test(cleanClass(l.text)))context=null;
+   return {...l,sectionContext:context}
+ })
+}
+// Explicit, narrow study-book titles. A real cover/section title outranks
+// individual distractors, even in numerical computing questions.
+const COMPUTING_WORKBOOK_TOPICS=[
+ ['Internet e intranet',/^internet(?: e)? intranet$/],
+ ['Navegação, serviços e nuvem',/^navegacao(?:,? servicos)?(?: e)? nuvem$/],
+ ['Segurança da informação',/^seguranca da informacao$/],
+ ['Armazenamento e backup',/^armazenamento(?: e)? backup$/],
+ ['Arquivos, hardware e periféricos',/^arquivos(?:,)? hardware(?: e)? perifericos$/],
+ ['Windows 11 e Prompt de Comando',/^windows 11(?: e)? prompt de comando$/],
+ ['Office 2019 e LibreOffice 7',/^office(?: 2019)?(?: e)? libreoffice(?: 7)?$/],
+ ['RAID',/^raid$/]
+];
+function computingWorkbookTopic(text){
+ const label=cleanClass(text).replace(/^\d{1,2}\s*[.):]?\s*/,'').replace(/\s+\d+\s+questoes?$/,'');
+ return COMPUTING_WORKBOOK_TOPICS.find(([,re])=>re.test(label))?.[0]||'';
+}
+function workbookSubjectHint(lines,filename=''){
+ const cover=lines.filter(l=>l.page===1);
+ const explicit=cover.find(l=>computingWorkbookTopic(l.text));
+ const fromFile=computingWorkbookTopic(String(filename).split(/[\\/]/).at(-1).replace(/\.pdf$/i,''));
+ const topic=explicit?computingWorkbookTopic(explicit.text):fromFile;
+ if(!topic)return null;
+ // Exact study-book titles provide evidence; avoid incidental words in prose.
+ return {subject:'Informática',topic,label:explicit?.text||filename,fromFile:!explicit,workbookTitle:true};
+}
+function fileSection(filename){
+ const computing=workbookSubjectHint([],filename);if(computing)return computing;
+ let t=cleanClass(String(filename||'').replace(/\.pdf$/i,'').replace(/[.-]/g,' '));
+ const syllabus=typeof pmpeHeading==='function'?pmpeHeading(t):null;if(syllabus)return {...syllabus,label:filename,fromFile:true};
+ if(isArticle5(t)&&(/\bcf\b|constituic|constitucional|direitos/.test(t)||/^artigo 5\b/.test(t)))return {subject:'Direito Constitucional',topic:'Direitos e garantias fundamentais',article5:true,label:filename,fromFile:true};
+ // Recognize a discipline anywhere in a filename only when there is a label
+ // or a standalone discipline name (not arbitrary text inside a question).
+ let candidates=SUBJECTS.filter(x=>new RegExp(x.head.source.replace(/^\^/,'(?:^|\\b)'),x.head.flags).test(t));if(candidates.length===1)return {subject:candidates[0].name,label:filename,fromFile:true};
+ return null;
+}
+const BOARD_NAMES=[['Instituto AOCP',/\b(?:instituto\s+)?aocp\b/i],['Cebraspe',/\b(?:cebraspe|cespe)\b/i],['FGV',/\b(?:fgv|fundacao getulio vargas)\b/i],['FCC',/\b(?:fcc|fundacao carlos chagas)\b/i],['Vunesp',/\bvunesp\b/i],['IBFC',/\bibfc\b/i],['Instituto Consulplan',/\bconsulplan\b/i],['IDECAN',/\bidecan\b/i],['Quadrix',/\bquadrix\b/i],['IADES',/\biades\b/i],['Fundatec',/\bfundatec\b/i]];
+function boardFrom(text){let t=cleanClass(text);let b=BOARD_NAMES.filter(([,re])=>re.test(t));return b.length===1?b[0][0]:''}
+function inferDocumentInfo(lines,filename=''){
+ const out={};let t=cleanClass(filename.replace(/\.pdf$/i,'').replace(/[.-]/g,' '));
+ let p1=lines.filter(l=>l.page===1).slice(0,18).map(l=>l.text.trim());
+ for(let s of p1){
+   if(s.length>175||/^(?:questao|\d{3})\b/i.test(cleanClass(s)))continue;
+   let m=s.match(/^\s*(Banca(?:\s+organizadora)?|Ano(?:\s+da\s+prova)?|[ÓO]rg[ãa]o|Cargo(?:\s+pretendido)?)\s*[:–-]\s*(.+?)\s*$/i);
+   if(m){let label=cleanClass(m[1]),v=m[2].trim();
+     if(label.startsWith('banca'))out.board=boardFrom(v)||v;
+     if(label.startsWith('ano')&&/^(?:19|20)\d{2}$/.test(v))out.year=v;
+     if(label==='orgao')out.institution=v;
+     if(label.startsWith('cargo'))out.position=v;
+   }
+   if(!out.board&&s.length<48&&boardFrom(s)&&/^(?:instituto\s+)?(?:aocp|cebraspe|cespe|fgv|fcc|vunesp|ibfc|consulplan|idecan|quadrix|iades|fundatec)\s*$/i.test(cleanClass(s)))out.board=boardFrom(s);
+ }
+ if(!out.board&&boardFrom(t))out.board=boardFrom(t);
+ const yearMatches=[...new Set((t.match(/\b(?:19|20)\d{2}\b/g)||[]))];
+ if(!out.year&&yearMatches.length===1&&/\b(?:prova|concurso|edital|simulado|pmpe|pm pe)\b/.test(t)&&!isArticle5(t))out.year=yearMatches[0];
+ if(!out.institution&&/\bpm\s*pe\b/.test(t))out.institution='PM PE';
+ if(!out.position&&/\b(?:cargo\s+)?soldado\b/.test(t)&&/\b(?:prova|concurso|pm\s*pe)\b/.test(t))out.position='Soldado';
+ return out;
+}
+function rankSubjects(q,allowed){
+ const stem=cleanClass(q.statement),explain=cleanClass(q.explanation),other=cleanClass(q.answer&&q.answer!=='X'?(q.alternatives||[]).find(a=>a.label===q.answer)?.content:'');
+ return SUBJECTS.filter(x=>!allowed||allowed.includes(x.name)).map(x=>{
+   let strong=x.signals.filter(re=>re.test(stem)).length,secondary=x.signals.filter(re=>re.test(other)).length,comments=x.signals.filter(re=>re.test(explain)).length;
+   return {name:x.name,score:strong*5+secondary*2+comments*4,strong};
+ }).sort((a,b)=>b.score-a.score||b.strong-a.strong);
+}
+function topicGuess(subject,q,context){
+ let stem=cleanClass(q.statement),alt=cleanClass(q.answer&&q.answer!=='X'?(q.alternatives||[]).find(a=>a.label===q.answer)?.content:''),exp=cleanClass(q.explanation);
+ const article5=subject==='Direito Constitucional'&&(context?.article5||isArticle5(stem)||isArticle5(q.topic));
+ if(article5){
+   let ref=String(q.explanation||'').match(/fundamento indicado no gabarito do PDF:\s*(.*)/i)?.[1]||'';
+   let refUpper=ref.toUpperCase().split(/\s*•\s*/)[0];let groups=new Map();
+   for(let m of refUpper.matchAll(/\b[IVXLCDM]{1,7}\b/g)){let g=ARTICLE5_SUB.get(m[0]);if(g)groups.set(g,(groups.get(g)||0)+1)}
+   let best=[...groups].sort((a,b)=>b[1]-a[1]);
+   if(best.length)return {topic:'Direitos e garantias fundamentais',subtopic:best[0][0],source:'Fundamento do gabarito'};
+   if(/§|caput/i.test(ref))return {topic:'Direitos e garantias fundamentais',subtopic:'Tratados e aplicabilidade',source:'Fundamento do gabarito'};
+ }
+ let rows=(TOPICS[subject]||[]).map(([topic,subtopic,re])=>({topic,subtopic,score:(re.test(stem)?6:0)+(re.test(exp)?3:0)+(re.test(alt)?2:0)})).filter(r=>r.score>=5).sort((a,b)=>b.score-a.score);
+ // Respect a clear PDF topic. A term in a distractor shouldn't drag the
+ // classification into an unrelated branch.
+ if(context?.topic)rows=rows.filter(x=>x.topic===context.topic);
+ if(article5)rows=rows.filter(x=>x.topic==='Direitos e garantias fundamentais');
+ if(rows.length)return {...rows[0],source:'Conteúdo da questão'};
+ if(context?.topic)return {topic:context.topic,subtopic:'',source:'Cabeçalho do PDF'};
+ if(article5)return {topic:'Direitos e garantias fundamentais',subtopic:'',source:'Referência ao artigo 5º'};
+ return {};
+}
+function classifyQuestion(q,section=null,docInfo={},fileHint=null){
+ const out={};const sources={};let confidence='review';
+ // Preserve user-entered tags and per-question source metadata.
+ for(let k of ['board','year','institution','position'])if(!String(q[k]||'').trim()&&docInfo[k])out[k]=docInfo[k];
+ let existing=String(q.subject||'').trim(),subject=subjectCanonical(existing)||existing;
+ let ctx=section||fileHint;
+ const enhanced=typeof analysisCandidate==='function'?analysisCandidate({...q,sourceSection:section||q.sourceSection}):null;
+ if(existing&&ctx?.subject&&subject!==ctx.subject)ctx=null;
+ if(!subject){
+   if(section?.subject){subject=section.subject;sources.subject='Cabeçalho do PDF';confidence='heading';}
+   else if(enhanced?.confidence==='alta'&&!fileHint?.workbookTitle&&(!section?.allowed||section.allowed.includes(enhanced.subject))&&!(fileHint?.article5)){subject=enhanced.subject;sources.subject=enhanced.reason;confidence='review';}
+   else if(fileHint?.subject&&!section?.allowed){subject=fileHint.subject;sources.subject='Nome do PDF';confidence='review';}
+   else {let ranked=rankSubjects(q,section?.allowed),a=ranked[0],b=ranked[1];
+    if(a&&(a.score>=5&&a.strong>=1||a.score>=6)&&a.score-(b?.score||0)>=2){subject=a.name;sources.subject='Conteúdo da questão';confidence='review';}
+   }
+   if(subject&&!(Array.isArray(q.classificationLocks)?q.classificationLocks:[]).includes('subject'))out.subject=subject;
+ }
+ if(subject){
+   if(ctx?.subject&&ctx.subject!==subject)ctx=null;
+   let guess=topicGuess(subject,q,ctx);
+   if(enhanced?.subject===subject&&enhanced.confidence==='alta'&&!ctx?.article5&&!isArticle5(q.statement)&&(!ctx?.topic||ctx.topic===enhanced.topic||subject==='História'&&cleanClass(ctx.topic)==='historia de pernambuco')&&enhanced.topic){guess={topic:enhanced.topic,subtopic:enhanced.confidentSub?enhanced.subtopic:guess.topic===enhanced.topic?guess.subtopic:'',source:enhanced.reason};}
+   if(!(Array.isArray(q.classificationLocks)?q.classificationLocks:[]).includes('topic')&&!String(q.topic||'').trim()&&guess.topic){out.topic=guess.topic;sources.topic=guess.source;}
+   let effectiveTopic=String(q.topic||out.topic||'').trim();
+   let compatible=!effectiveTopic||cleanClass(effectiveTopic)===cleanClass(guess.topic)||subject==='Direito Constitucional'&&(isArticle5(effectiveTopic)||/direitos (?:e garantias )?fundamentais/.test(cleanClass(effectiveTopic)))&&guess.topic==='Direitos e garantias fundamentais';
+   if(!(Array.isArray(q.classificationLocks)?q.classificationLocks:[]).includes('subtopic')&&!String(q.subtopic||'').trim()&&guess.subtopic&&compatible){out.subtopic=guess.subtopic;sources.subtopic=guess.source;}
+ }
+ if(Object.keys(sources).length)out.classification={sources,confidence,needsReview:confidence!=='heading'||sources.topic==='Conteúdo da questão'||!out.subtopic&&!q.subtopic};
+ return out;
+}
+function assignClassification(q,section,docInfo,fileHint){Object.assign(q,classifyQuestion(q,section,docInfo,fileHint));return q}
+function classificationCounts(qs){
+ let map=new Map();for(let q of qs){let name=q.subject||'Sem disciplina';let o=map.get(name)||{name,count:0,topics:new Set(),subs:new Set()};o.count++;if(q.topic)o.topics.add(q.topic);if(q.subtopic)o.subs.add(q.subtopic);map.set(name,o)}
+ return [...map.values()].sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name,'pt-BR'))
+}
+// Existing imported questions: prepare a preview, then fill only blank fields.
+// Re-read the saved local PDF when available for its section headings and
+// original metadata; never change question text, alternatives or answers.
+let pendingClassification=null,classificationRun=0;
+function missingClass(q){return CLASS_FIELDS.some(k=>!String(q[k]||'').trim())}
+function mergeClassificationSuggestion(q,patch){
+ let changed=false;
+ for(let k of CLASS_FIELDS){if(!(Array.isArray(q.classificationLocks)?q.classificationLocks:[]).includes(k)&&!String(q[k]||'').trim()&&String(patch[k]||'').trim()){q[k]=patch[k];changed=true}}
+ if(changed&&patch.classification)q.classification={...(q.classification||{}),...patch.classification,sources:{...(q.classification?.sources||{}),...(patch.classification.sources||{})}};
+ return changed;
+}
+function findSourceQuestion(q,parsed){
+ let possible=(parsed?.questions||[]).filter(x=>x.number===q.number&&x.page===q.page);
+ if(possible.length===1)return possible[0];
+ let exact=possible.filter(x=>cleanClass(x.statement)===cleanClass(q.statement));return exact.length===1?exact[0]:null;
+}
+async function prepareExistingClassification(){
+ let run=++classificationRun;pendingClassification=null;
+ let targets=S.questions.filter(missingClass).map(q=>structuredClone(q));
+ if(!targets.length)return toast('Todos os campos de classificação deste banco já estão preenchidos.');
+ modal('Classificar questões existentes','<div class="stack" id="classify-progress"><div class="row"><div class="spinner"></div><strong>Lendo questões e PDFs locais…</strong></div><p class="muted">A análise apenas sugere valores para campos vazios. O texto e o histórico serão preservados.</p><div class="progress"><span id="classify-bar" style="width:0%"></span></div><small id="classify-status">Preparando '+targets.length+' questões.</small></div>');
+ let docs=new Map(),proposals=[],done=0;
+ for(let q of targets){
+   if(run!==classificationRun||!$('#classify-progress'))return;
+   let documentInfo={},hint=null,section=q.sourceSection||null,source=null;
+   if(q.documentId){
+     let d=docBy(q.documentId);
+     if(!docs.has(q.documentId)){
+       let result=null,pdf=null;
+       try{let blob=await getPdf(q.documentId);if(blob){pdf=await loadPDF(blob);let extract=await extractPDF(pdf);result=parseQuestions(extract.lines,{},d?.name||'')}}
+       catch(e){console.warn('Classificação: PDF não disponível para análise.',e)}
+       finally{if(pdf)await pdf.destroy().catch(()=>{})}
+       docs.set(q.documentId,result);
+     }
+     let parsed=docs.get(q.documentId);source=findSourceQuestion(q,parsed);
+     section=source?.sourceSection||section;
+     documentInfo={...(d?.metadata||{}),...(parsed?.docInfo||{})};
+     hint=parsed?.fileHint||d?.metadata?.fileHint||fileSection(d?.name||'');
+     if(source)for(let k of ['board','year','institution','position'])if(source[k])documentInfo[k]=source[k];
+   }
+   let patch=classifyQuestion({...q,explanation:q.explanation||source?.explanation||''},section,documentInfo,hint);
+   // Only report suggestions that can actually be applied.
+   if(CLASS_FIELDS.some(k=>patch[k]&&!String(q[k]||'').trim()))proposals.push({id:q.id,patch});
+   done++;if(done%5===0||done===targets.length){let bar=$('#classify-bar'),st=$('#classify-status');if(bar)bar.style.width=pct(done,targets.length)+'%';if(st)st.textContent=done+' de '+targets.length+' questões analisadas';await new Promise(r=>setTimeout(r,0))}
+ }
+ if(run!==classificationRun||!$('#classify-progress'))return;
+ pendingClassification=proposals;
+ let mapped=proposals.map(x=>({...qBy(x.id),...x.patch}));
+ modal('Sugestões de classificação','<div class="stack"><p><strong>'+proposals.length+'</strong> de '+targets.length+' questões com novos dados sugeridos.</p><p class="muted">Apenas campos vazios serão preenchidos. Revise as sugestões; a classificação por conteúdo não é infalível.</p>'+classificationSummary(mapped,true)+(proposals.length?'<div class="row wrap-row">'+btn('Aplicar sugestões','apply-classification','check','primary')+btn('Cancelar','close-modal','','ghost')+'</div>':btn('Fechar','close-modal','','primary'))+'</div>',true);
+}
+async function applyExistingClassification(){
+ let proposals=pendingClassification;if(!proposals?.length)return;
+ pendingClassification=null;let before=[],count=0;
+ for(let x of proposals){let q=qBy(x.id);if(q){let old={...q};if(mergeClassificationSuggestion(q,x.patch)){before.push({id:q.id,old});count++}}}
+ let ok=await save();
+ if(!ok){for(let x of before){let i=S.questions.findIndex(q=>q.id===x.id);if(i>=0)S.questions[i]=x.old}closeModal();render();return toast('Não foi possível preservar a classificação no banco local.')}
+ closeModal();render();toast(count+' questões receberam novos dados. Os campos existentes foram mantidos.');
+}
+
+/* PMPE Soldado — Edital 001/2026, Anexo de conteúdos. Tópicos resumidos.
+ * Maria da Penha consta duas vezes; uma única meta evita contagem duplicada.
+ * As questões de treino são autorais, não provas oficiais. */
+const PMPE_EDITAL='https://www.agrobase.com.br/concursos/wp-content/uploads/sites/4/2026/12/PMPE-Edital.pdf';
+const PMPE_GROUPS=[
+ ['Língua Portuguesa','Língua Portuguesa',[
+ ['pt01','Interpretação de textos',/interpretacao|compreensao|inferencia|ideia central/],
+ ['pt02','Tipos e gêneros textuais',/generos? (?:e tipos? )?textua|tipologia|tipo textual/],
+ ['pt03','Figuras de linguagem',/figuras? de linguagem|metafora|metonimia|hiperbole|eufemismo/],
+ ['pt04','Relações semânticas entre orações',/relacoes semanticas|concessao|causalidade|oposicao|conclusao|alternancia|conectivos textuais/],
+ ['pt05','Ortografia oficial',/ortografia|grafia e hifen|acordo ortografico/],
+ ['pt06','Acentuação gráfica',/acentuacao|oxitona|paroxitona|proparoxitona/],
+ ['pt07','Classes de palavras',/classes? (?:de palavras|gramatica)|morfologia|verbos?$/],
+ ['pt08','Crase',/crase|acento grave/],
+ ['pt09','Sintaxe da oração e do período',/termos da oracao|periodos?|sintaxe da oracao|analise sintatica/],
+ ['pt10','Funções de que e se',/funcoes? (?:de|do) (?:que|se)|particula se/],
+ ['pt11','Coesão textual',/coesao|retomada|referente/],
+ ['pt12','Pontuação',/pontuacao|virgula/],
+ ['pt13','Concordância',/concordancia/],
+ ['pt14','Regência',/regencia/],
+ ['pt15','Colocação pronominal',/colocacao pronominal|proclise|enclise|mesoclise/],
+ ['pt16','Formação de palavras',/formacao de palavras|derivacao|composicao de palavras/],
+ ['pt17','Significação das palavras',/significacao|sinonim|antonim|polissemia|sentidos?|semantica/],
+ ['pt18','Variação linguística',/variacao linguistica|registro linguistico|sociolinguistica/]
+ ]],
+ ['História de Pernambuco','História',[
+ ['hi01','Colonização e capitanias',/colonizacao|capitanias|duarte coelho/],
+ ['hi02','Economia açucareira',/acucareir|engenhos?|economia do acucar/],
+ ['hi03','Formação de Olinda e Recife',/formacao de olinda|formacao urbana|olinda e recife/],
+ ['hi04','Domínio neerlandês e Nassau',/holandes|neerland|nassau/],
+ ['hi05','Resistência e emancipação',/resistencia|emancipa|quilomb|insurreicao|mascates|revolucao pernambucana|confederacao do equador|cabanos|praieira/],
+ ['hi06','Pernambuco republicano',/republican|republica/],
+ ['hi07','Cultura popular pernambucana',/cultura popular|frevo|maracatu|festas populares|culinaria/],
+ ['hi08','Aspectos afro-brasileiros',/afro.brasileir|afro.pernambucan/]
+ ]],
+ ['Raciocínio Lógico','Raciocínio Lógico',[
+ ['rl01','Estruturas lógicas',/estruturas logicas|logica proposicional|negacao|conectivo|quantificador|falacia|tabela verdade/],
+ ['rl02','Argumentação e inferência',/argumentacao|inferencia|deducao|silogismo|validade|implicacao logica|equivalencia logica/],
+ ['rl03','Diagramas lógicos',/diagramas?|logica de conjuntos|intersecao|uniao de conjuntos/],
+ ['rl04','Contagem e probabilidade',/contagem|combinatoria|probabilidade|permutacao|arranjo|combinacao/]
+ ]],
+ ['Informática','Informática',[
+ ['in01','Internet e intranet',/^internet e intranet$|conceitos? de internet|intranet/],
+ ['in02','Navegação, serviços e nuvem',/navegacao|navegadores?|servicos de internet|computacao em nuvem|redes e internet/],
+ ['in03','Segurança da informação',/seguranca da informacao|malware|ataques e protecao|phishing|criptografia|autenticacao/],
+ ['in04','Armazenamento e backup',/backup|armazenamento|restauracao de dados|\braid\b/],
+ ['in05','Arquivos, hardware e periféricos',/hardware|perifericos?|fundamentos de informatica|gerenciamento de arquivos|organizacao de arquivos/],
+ ['in06','Windows 11',/windows|sistemas operacionais/],
+ ['in07','Office 2019 e LibreOffice 7',/office|word|writer|editor de textos|excel|calc|planilhas|powerpoint|impress|apresentacoes/]
+ ]],
+ ['Direito Constitucional','Direito Constitucional',[
+ ['dc01','Princípios fundamentais',/principios fundamentais|fundamentos da republica|objetivos fundamentais/],
+ ['dc02','Direitos e garantias fundamentais',/direitos (?:e garantias )?fundamentais|artigo 5|direitos sociais|direitos politicos|nacionalidade|remedios constitucionais/],
+ ['dc03','Organização do Estado e administração pública',/organizacao do estado|administracao publica|federacao|competencias e entes|artigo 37|servidores publicos/],
+ ['dc04','Organização dos Poderes',/organizacao dos poderes|legislativo|executivo|judiciario|funcoes essenciais/],
+ ['dc05','Defesa do Estado e instituições democráticas',/defesa do estado|instituicoes democraticas|estado de defesa|estado de sitio|seguranca publica/],
+ ['dc06','Jurisprudência constitucional',/jurisprudencia constitucional|sumulas constitucionais/]
+ ]],
+ ['Direitos Humanos e Legislação Extravagante','Direitos Humanos',[
+ ['dh01','Teoria geral dos direitos humanos',/teoria geral|fundamentos dos direitos humanos|caracteristicas dos direitos humanos/],
+ ['dh02','Evolução e gerações de direitos humanos',/geracoes|dimensoes|evolucao historica/],
+ ['dh03','Tratados de direitos humanos no Brasil',/tratados internacionais|hierarquia dos tratados|incorporacao dos tratados/],
+ ['dh04','Declaração Universal dos Direitos Humanos',/declaracao universal|\bdudh\b/],
+ ['dh05','Convenção Americana de Direitos Humanos',/convencao americana|pacto de san jose|sistema interamericano|corte idh/],
+ ['dh06','Estatuto da Criança e do Adolescente',/estatuto da crianca|\beca\b|8[. ]?069/,'Legislação Específica'],
+ ['dh07','Abuso de autoridade',/abuso de autoridade|13[. ]?869/,'Legislação Específica'],
+ ['dh08','Lei de Tortura',/lei de tortura|9[. ]?455/,'Legislação Específica'],
+ ['dh09','Lei Maria da Penha',/maria da penha|11[. ]?340/,'Legislação Específica'],
+ ['dh10','Crimes de preconceito racial',/preconceito racial|racismo|7[. ]?716/,'Legislação Específica'],
+ ['dh11','Crimes ambientais',/crimes ambientais|9[. ]?605/,'Legislação Específica'],
+ ['dh12','Crimes hediondos',/hediondos|8[. ]?072/,'Legislação Específica'],
+ ['dh13','Lei de Drogas',/lei de drogas|11[. ]?343/,'Legislação Específica'],
+ ['dh14','Estatuto dos Policiais Militares de PE',/estatuto dos policiais militares|estatuto dos militares|6[. ]?783/,'Legislação Específica'],
+ ['dh15','Estatuto da Pessoa Idosa',/estatuto (?:da pessoa idosa|do idoso)|10[. ]?741/,'Legislação Específica'],
+ ['dh16','Estatuto da Juventude',/estatuto da juventude|12[. ]?852/,'Legislação Específica'],
+ ['dh18','Jurisprudência de direitos humanos e legislação',/jurisprudencia de direitos humanos|sumulas de direitos humanos/]
+ ]]
+];
+const PMPE_TOPICS=PMPE_GROUPS.flatMap(([group,subject,rows])=>rows.map(([id,title,pattern,override])=>({id,title,group,subject:override||subject,pattern})));
+function pmpeTopic(q){
+ const subject=subjectCanonical(q.subject)||q.subject;
+ const matching=PMPE_TOPICS.filter(t=>t.subject===subject||(t.id==='rl04'&&subject==='Matemática')||(t.id.startsWith('dh')&&['Direitos Humanos','Legislação Específica'].includes(subject)));
+ // Prefer an exact parent label; a drill's theme may mention a second law or subject.
+ const exactParent=matching.filter(t=>cleanClass(t.title)===cleanClass(q.topic));if(exactParent.length===1)return exactParent[0];
+ for(const v of [q.subtopic,q.topic]){
+  const label=cleanClass(v);if(!label)continue;
+  const exact=matching.filter(t=>cleanClass(t.title)===label);if(exact.length===1)return exact[0];
+  const found=matching.filter(t=>t.pattern.test(label));if(found.length===1)return found[0];
+ }
+ return null;
+}
+
+// Exact standalone titles, never approximate matches with prose or options.
+function pmpeHeading(raw){
+ const label=cleanClass(raw).replace(/^\s*\d{1,2}\s*[.):-]?\s+/,'').replace(/\s+\d+\s+questoes?(?:\s+comentadas?)?$/,'').trim();
+ const found=PMPE_TOPICS.filter(t=>cleanClass(t.title)===label);
+ return found.length===1?{subject:found[0].subject,topic:found[0].title,label:raw,syllabusTitle:true}:null;
+}
+
+/* Local content analysis. Strong evidence in the question, its marked correct
+ * alternative or supplied commentary; distractors never decide a classification.
+ * No network, no AI claims, no changes to answer keys or study history. */
+const REVIEW_INTERVAL=48*60*60*1000, REVIEW_ENGINE=3;
+const REVIEW_TAGS=['subject','topic','subtopic'];
+// Additional distinctive exam cues not covered by the general taxonomy.
+const EXAM_HINTS={
+ pt02:/\b(?:tipologia textual|genero textual|texto (?:narrativo|dissertativo|injuntivo|argumentativo|descritivo))\b/,
+ pt03:/\b(?:figura de linguagem|personificacao|sinestesia|metonimia|hiperbole|eufemismo|metafora)\b/,
+ pt04:/\b(?:relacao (?:de sentido|semantica)|valor semantico|conectivo textual|conjuncao (?:causal|concessiva|adversativa)|sentido de concessao)\b/,
+ pt10:/\b(?:funcao (?:do|de) [“"']?(?:que|se)|particula apassivadora|indice de indeterminacao)\b/,
+ pt16:/\b(?:formacao de palavras|derivacao (?:prefixal|sufixal|regressiva|parassintetica)|composicao por (?:justaposicao|aglutinacao))\b/,
+ pt18:/\b(?:variacao linguistica|registro linguistico|variante regional|norma culta e linguagem)\b/,
+ hi01:/\b(?:duarte coelho|capitania de pernambuco|donatario|capitanias hereditarias)\b/,
+ hi02:/\b(?:engenho de acucar|economia acucareira|senhores de engenho|zona da mata canavieira)\b/,
+ hi03:/\b(?:porto do recife|formacao de olinda|formacao (?:urbana|historica) do recife)\b/,
+ hi04:/\b(?:mauricio de nassau|dominio holandes|ocupacao holandesa|companhia das indias ocidentais|brasil holandes|brasil neerlandes)\b/,
+ hi05:/\b(?:revolucao pernambucana|confederacao do equador|guerra dos mascates|revolucao praieira|guerra dos cabanos|insurreicao pernambucana|quilombo dos palmares|cabanada|frei caneca)\b/,
+ hi06:/\b(?:agamenon magalhaes|ligas camponesas|francisco juliao|pernambuco republicano)\b/,
+ hi07:/\b(?:frevo|maracatu rural|baque solto|caboclo de lanca|carnaval pernambucano)\b/,
+ hi08:/\b(?:maracatu.nacao|baque virado|cultura afro.brasileira em pernambuco)\b/,
+ rl01:/\b(?:quantificador|tabela verdade|proposicao logica|conectivo logico|negacao da proposicao|tautologia|falacia logica)\b/,
+ rl02:/\b(?:modus ponens|modus tollens|silogismo|contrapositiva|implicacao logica|equivalencia logica|validade do argumento)\b/,
+ rl03:/\b(?:diagrama de venn|diagrama logico|intersecao de conjuntos|uniao de conjuntos|ambos os conjuntos)\b/,
+ rl04:/\b(?:principio multiplicativo|principio fundamental da contagem|analise combinatoria|permutacao|arranjos? simples|combinacao simples|espaco amostral|probabilidade)\b/,
+ in01:/\b(?:intranet|rede interna|endereco ip|protocolo tcp\/ip)\b/,
+ in02:/\b(?:navegador|firefox|google chrome|computacao em nuvem|servico de nuvem|\bhttps\b|\bdns\b)\b/,
+ in03:/\b(?:phishing|malware|ransomware|firewall|criptografia|autenticacao em dois fatores|seguranca da informacao)\b/,
+ in04:/\b(?:backup|copia de seguranca|restauracao de dados|copia incremental|copia diferencial)\b/,
+ in05:/\b(?:hardware|periferico|processador|memoria ram|dispositivo de entrada|dispositivo de saida|gerenciamento de arquivos)\b/,
+ in06:/\b(?:windows 11|prompt de comando|gerenciador de tarefas|explorador de arquivos)\b/,
+ in07:/\b(?:excel|powerpoint|libreoffice|writer|planilha eletronica|microsoft word|office 2019)\b/,
+ dc01:/\b(?:fundamentos da republica|objetivos fundamentais|principios fundamentais|art(?:igo)?\.?\s*[134]º? da constituicao)\b/,
+ dc02:/\b(?:direitos e garantias fundamentais|habeas corpus|habeas data|mandado de injuncao|mandado de seguranca|direitos sociais|direitos politicos|nacionalidade brasileira)\b/,
+ dc03:/\b(?:administracao publica na constituicao|art(?:igo)?\.?\s*37\b|organizacao politico.administrativa|competencia legislativa dos municipios|militares dos estados)\b/,
+ dc04:/\b(?:poder legislativo|poder executivo|poder judiciario|funcoes essenciais a justica|congresso nacional)\b/,
+ dc05:/\b(?:estado de defesa|estado de sitio|defesa do estado|instituicoes democraticas|art(?:igo)?\.?\s*144\b)\b/,
+ dc06:/\b(?:sumula vinculante|jurisprudencia constitucional)\b/,
+ dh01:/\b(?:universalidade dos direitos humanos|indivisibilidade dos direitos humanos|interdependencia dos direitos humanos|teoria geral dos direitos humanos)\b/,
+ dh02:/\b(?:geracoes de direitos humanos|dimensoes de direitos humanos|primeira dimensao|segunda dimensao|terceira dimensao)\b/,
+ dh03:/\b(?:tratados (?:internacionais )?de direitos humanos|hierarquia dos tratados|status supralegal)\b/,
+ dh04:/\b(?:declaracao universal dos direitos humanos|\bdudh\b)\b/,
+ dh05:/\b(?:convencao americana|pacto de san jose|corte interamericana|comissao interamericana|decreto (?:n[ºo.]?\s*)?678)\b/,
+ dh06:/\b(?:estatuto da crianca e do adolescente|\beca\b|lei (?:n[ºo.]?\s*)?8[. ]?069)\b/,
+ dh07:/\b(?:lei (?:de |do )?abuso de autoridade|lei (?:n[ºo.]?\s*)?13[. ]?869)\b/,
+ dh08:/\b(?:lei (?:de |da )?tortura|lei (?:n[ºo.]?\s*)?9[. ]?455)\b/,
+ dh09:/\b(?:maria da penha|lei (?:n[ºo.]?\s*)?11[. ]?340)\b/,
+ dh10:/\b(?:lei (?:n[ºo.]?\s*)?7[. ]?716|crime de racismo|injuria racial)\b/,
+ dh11:/\b(?:lei (?:de )?crimes ambientais|lei (?:n[ºo.]?\s*)?9[. ]?605)\b/,
+ dh12:/\b(?:lei (?:dos )?crimes hediondos|lei (?:n[ºo.]?\s*)?8[. ]?072)\b/,
+ dh13:/\b(?:lei de drogas|sisnad|lei (?:n[ºo.]?\s*)?11[. ]?343)\b/,
+ dh14:/\b(?:estatuto dos policiais militares (?:de|do estado de) pernambuco|lei (?:estadual )?(?:n[ºo.]?\s*)?6[. ]?783)\b/,
+ dh15:/\b(?:estatuto (?:da pessoa idosa|do idoso)|lei (?:n[ºo.]?\s*)?10[. ]?741)\b/,
+ dh16:/\b(?:estatuto da juventude|lei (?:n[ºo.]?\s*)?12[. ]?852)\b/,
+ dh18:/\b(?:jurisprudencia de direitos humanos|sumulas de direitos humanos)\b/
+};
+/* Signals for specific themes. Scoped to a single syllabus topic; generic
+ * words (e.g. direito, rede, artigo, texto) do not count. Some themes use
+ * contextual phrases to avoid collisions with unrelated disciplines. */
+const THEME_HINTS=[
+ ['pt01','Compreensão e inferência',/\b(?:ideia (?:principal|central)|informacao (?:explicita|implicita)|infere.se do texto|pressuposto (?:do|no) texto|de acordo com o texto)\b/],
+ ['pt02','Gêneros textuais',/\b(?:genero (?:textual|discursivo)|resenha critica|editorial (?:do|de um) jornal|verbete de dicionario)\b/],
+ ['pt02','Tipologia textual',/\b(?:tipologia textual|sequencia (?:narrativa|descritiva|injuntiva|argumentativa)|tipo textual)\b/],
+ ['pt03','Metáfora',/\bmetafora\b/],['pt03','Metonímia',/\bmetonimia\b/],
+ ['pt03','Personificação',/\b(?:personificacao|prosopopeia)\b/],['pt03','Hipérbole',/\bhiperbole\b/],
+ ['pt03','Figuras de sentido',/\b(?:eufemismo|sinestesia|antitese|paradoxo|alitera[cç]ao)\b/],
+ ['pt04','Conectivos e valor semântico',/\b(?:valor semantico|relacao semantica|conjuncao (?:concessiva|adversativa|causal|condicional|conclusiva)|locucao conjuntiva)\b/],
+ ['pt05','Grafia e hífen',/\b(?:acordo ortografico|grafia correta|grafia incorreta|emprego do hifen|ortografia oficial)\b/],
+ ['pt06','Regras de acentuação',/\b(?:oxitona|paroxitona|proparoxitona|acento diferencial|acentuacao grafica|hiato tonico|ditongo aberto)\b/],
+ ['pt07','Classes gramaticais',/\b(?:classe gramatical|classe de palavras|substantivo|adjetivo|adverbio|pronome possessivo|numeral ordinal)\b/],
+ ['pt08','Emprego do acento grave',/\b(?:crase|acento grave)\b/],
+ ['pt09','Termos da oração',/\b(?:sujeito (?:simples|composto|indeterminado)|objeto (?:direto|indireto)|adjunto (?:adnominal|adverbial)|predicativo do sujeito|complemento nominal|aposto|vocativo)\b/],
+ ['pt09','Coordenação e subordinação',/\b(?:oracao subordinada|oracao coordenada|periodo composto|periodo simples)\b/],
+ ['pt10','Funções do se',/\b(?:particula apassivadora|indice de indeterminacao|funcao do [“"']?se\b|pronome reflexivo)\b/],
+ ['pt10','Funções do que',/\b(?:funcao do [“"']?que\b|que (?:e|funciona como) (?:pronome relativo|conjuncao integrante))\b/],
+ ['pt11','Referenciação e retomada',/\b(?:coesao textual|coesao referencial|referente do pronome|retoma o termo|catafora|elipse textual)\b/],
+ ['pt12','Vírgula e outros sinais',/\b(?:emprego da virgula|sinal de pontuacao|uso da virgula|pontuacao|ponto e virgula)\b/],
+ ['pt13','Concordância verbal',/\b(?:concordancia verbal|verbo impessoal|haver (?:com sentido|no sentido) de existir)\b/],
+ ['pt13','Concordância nominal',/\b(?:concordancia nominal|flexao do adjetivo)\b/],
+ ['pt14','Regência verbal',/\b(?:regencia verbal|transitividade verbal|verbo (?:assistir|aspirar|obedecer).{0,60}(?:regencia|preposicao))\b/],
+ ['pt14','Regência nominal',/\b(?:regencia nominal|regencia do nome)\b/],
+ ['pt15','Posição dos pronomes átonos',/\b(?:proclise|enclise|mesoclise|colocacao pronominal|pronome obliquo atono)\b/],
+ ['pt16','Derivação e composição',/\b(?:parassintese|derivacao (?:prefixal|sufixal|regressiva|impropria|parassintetica)|composicao por (?:aglutinacao|justaposicao))\b/],
+ ['pt17','Sentidos das palavras',/\b(?:polissemia|homonimia|paronimia|antonimia|sinonimia|denotacao|conotacao|hiponimia)\b/],
+ ['pt18','Variedades e registros',/\b(?:variacao (?:linguistica|diatopica|diacronica|diastratica|diafasica)|preconceito linguistico|registro (?:formal|informal))\b/],
+ ['hi01','Capitanias e colonização',/\b(?:duarte coelho|capitanias hereditarias|donatario|carta de doacao|sesmarias)\b/],
+ ['hi02','Sistema açucareiro',/\b(?:engenho de acucar|senhores de engenho|moenda de cana|economia acucareira|zona da mata canavieira)\b/],
+ ['hi03','Formação urbana e portuária',/\b(?:porto do recife|formacao urbana de (?:olinda|recife)|arrecifes do recife|elevacao do recife a vila)\b/],
+ ['hi04','Brasil neerlandês',/\b(?:mauricio de nassau|companhia das indias ocidentais|frans post|albert eckhout|cidade mauricia|willem piso)\b/],
+ ['hi05','Insurreição Pernambucana',/\b(?:insurreicao pernambucana|batalhas? dos guararapes)\b/],
+ ['hi05','Guerra dos Mascates',/\bguerra dos mascates\b/],
+ ['hi05','Revolução de 1817',/\b(?:revolucao pernambucana|revolucao de 1817|pernambuco em 1817)\b/],
+ ['hi05','Confederação do Equador',/\b(?:confederacao do equador|frei caneca)\b/],
+ ['hi05','Cabanada e Praieira',/\b(?:cabanada|guerra dos cabanos|revolucao praieira)\b/],
+ ['hi05','Quilombo dos Palmares',/\b(?:quilombo dos palmares|zumbi dos palmares)\b/],
+ ['hi06','Pernambuco na República',/\b(?:ligas camponesas|francisco juliao|miguel arraes|agamenon magalhaes|movimento de cultura popular)\b/],
+ ['hi07','Frevo e maracatu rural',/\b(?:frevo|maracatu rural|baque solto|caboclo de lanca|cavalo.marinho)\b/],
+ ['hi08','Tradições afro-brasileiras',/\b(?:maracatu.nacao|baque virado|xango pernambucano|afoxe|ancestralidade afro.brasileira)\b/],
+ ['rl01','Proposições e tabelas-verdade',/\b(?:proposicao logica|tabela.verdade|conectivo logico|tautologia|contingencia|bicondicional)\b/],
+ ['rl02','Validade e inferência',/\b(?:modus ponens|modus tollens|silogismo|contrapositiva|afirmacao do consequente|leis? de de morgan)\b/],
+ ['rl03','Operações de conjuntos',/\b(?:diagrama de venn|intersecao de conjuntos|uniao de conjuntos|inclusao.exclusao|conjuntos disjuntos)\b/],
+ ['rl04','Análise combinatória',/\b(?:permutacao|principio multiplicativo|arranjo simples|combinacao simples|analise combinatoria|anagramas? distintos)\b/],
+ ['rl04','Probabilidade',/\b(?:espaco amostral|probabilidade|eventos independentes|evento complementar|eventos mutuamente exclusivos)\b/],
+ ['in01','Redes e protocolos',/\b(?:intranet|extranet|ipv[46]|protocolo tcp|protocolo udp|roteador|rede local|enderecamento ip)\b/],
+ ['in02','Navegadores e Web',/\b(?:navegador|cache do navegador|navegacao privada|dns|https|cookies? de navegacao)\b/],
+ ['in02','Computação em nuvem',/\b(?:computacao em nuvem|saas|paas|iaas|servicos? de nuvem)\b/],
+ ['in03','Ameaças e prevenção',/\b(?:ransomware|phishing|malware|engenharia social|firewall|antivirus)\b/],
+ ['in03','Autenticação e proteção de dados',/\b(?:autenticacao multifator|autenticacao em dois fatores|criptografia|hash criptografico)\b/],
+ ['in03','Princípios de segurança',/\b(?:confidencialidade.{0,60}integridade|integridade.{0,60}disponibilidade|triade de seguranca)\b/],
+ ['in04','Tipos de backup',/\b(?:backup (?:completo|incremental|diferencial)|copia de seguranca|regra 3.2.1|restauracao de backup)\b/],
+ ['in05','Hardware e periféricos',/\b(?:memoria ram|processador|perifericos?|ssd|hdd|dispositivo de entrada|dispositivo de saida)\b/],
+ ['in05','Arquivos e diretórios',/\b(?:extensao de arquivo|sistema de arquivos|gerenciamento de arquivos|compactacao de arquivos)\b/],
+ ['in06','Windows e atalhos',/\b(?:windows 11|gerenciador de tarefas|explorador de arquivos|ctrl\s*\+\s*shift\s*\+\s*esc)\b/],
+ ['in06','Prompt de Comando',/\b(?:prompt de comando|comando (?:dir|mkdir|cd)\b)\b/],
+ ['in07','Word e Writer',/\b(?:microsoft word|libreoffice writer|mala direta|editor de textos?)\b/],
+ ['in07','Excel e Calc',/\b(?:excel|libreoffice calc|planilha eletronica|referencia absoluta|referencia relativa|funcao soma|proc[vx])\b/],
+ ['in07','PowerPoint e Impress',/\b(?:powerpoint|libreoffice impress|transicao de slides|apresentacao de slides)\b/],
+ ['dc01','Fundamentos e objetivos',/\b(?:fundamentos da republica|objetivos fundamentais|pluralismo politico|valores sociais do trabalho)\b/],
+ ['dc02','Remédios constitucionais',/\b(?:habeas corpus|habeas data|mandado de injuncao|mandado de seguranca|acao popular)\b/],
+ ['dc02','Direitos individuais',/\b(?:inviolabilidade domiciliar|liberdade de crenca|direito de reuniao|direito de peticao|presuncao de inocencia)\b/],
+ ['dc02','Direitos sociais e políticos',/\b(?:direitos sociais|direitos politicos|nacionalidade brasileira)\b/],
+ ['dc03','Federação e competências',/\b(?:organizacao politico.administrativa|competencia legislativa (?:privativa|concorrente)|entes federativos)\b/],
+ ['dc03','Administração pública',/\b(?:art(?:igo)?\.?\s*37\b|principios da administracao publica|impessoalidade administrativa|moralidade administrativa)\b/],
+ ['dc04','Poderes e funções essenciais',/\b(?:camara dos deputados|senado federal|congresso nacional|funcoes essenciais a justica|comissao parlamentar de inquerito)\b/],
+ ['dc05','Defesa e segurança pública',/\b(?:estado de defesa|estado de sitio|conselho de defesa nacional|art(?:igo)?\.?\s*144\b|policia ostensiva)\b/],
+ ['dc06','Súmulas vinculantes',/\b(?:sumula vinculante|reserva de plenario)\b/],
+ ['dh01','Características dos direitos humanos',/\b(?:universalidade|indivisibilidade|interdependencia|historicidade|inalienabilidade) dos direitos humanos\b/],
+ ['dh02','Dimensões e evolução histórica',/\b(?:geracoes de direitos humanos|dimensoes de direitos humanos|conferencia de viena|primeira dimensao|segunda dimensao|terceira dimensao)\b/],
+ ['dh03','Hierarquia e incorporação',/\b(?:status supralegal|controle de convencionalidade|tratados de direitos humanos|pacta sunt servanda)\b/],
+ ['dh04','Declaração Universal',/\b(?:dudh|declaracao universal dos direitos humanos)\b/],
+ ['dh05','Sistema interamericano',/\b(?:pacto de san jose|convencao americana|corte interamericana|comissao interamericana)\b/],
+ ['dh06','Medidas socioeducativas',/\b(?:ato infracional|medida socioeducativa|liberdade assistida|internacao de adolescente)\b/],
+ ['dh06','Proteção integral',/\b(?:conselho tutelar|estatuto da crianca e do adolescente|lei\s*(?:n[ºo.]?\s*)?8[. ]?069)\b/],
+ ['dh07','Elementos e efeitos do abuso',/\b(?:lei (?:de |do )?abuso de autoridade|lei\s*(?:n[ºo.]?\s*)?13[. ]?869|finalidade especifica.{0,90}abuso)\b/],
+ ['dh08','Crimes de tortura',/\b(?:tortura.prova|tortura.castigo|lei (?:de |da )?tortura|lei\s*(?:n[ºo.]?\s*)?9[. ]?455)\b/],
+ ['dh09','Formas de violência doméstica',/\b(?:violencia (?:patrimonial|psicologica|moral|domestica e familiar))\b/],
+ ['dh09','Medidas protetivas',/\b(?:medida[s]? protetiva[s]? de urgencia|afastamento do lar|proibicao de aproximacao)\b/],
+ ['dh10','Discriminação racial',/\b(?:injuria racial|crime de racismo|lei\s*(?:n[ºo.]?\s*)?7[. ]?716)\b/],
+ ['dh11','Sanções e crimes ambientais',/\b(?:crimes ambientais|crime contra a fauna|crime contra a flora|lei\s*(?:n[ºo.]?\s*)?9[. ]?605)\b/],
+ ['dh12','Rol e equiparação',/\b(?:crimes hediondos|rol de hediondos|equiparado a hediondo|lei\s*(?:n[ºo.]?\s*)?8[. ]?072)\b/],
+ ['dh13','Política de drogas',/\b(?:sisnad|prevencao do uso indevido de drogas|reinsercao social de usuarios de drogas)\b/],
+ ['dh13','Tráfico e disposições penais',/\b(?:trafico privilegiado|associacao para o trafico|financiamento do trafico|lei\s*(?:n[ºo.]?\s*)?11[. ]?343)\b/],
+ ['dh14','Hierarquia e disciplina militar',/\b(?:hierarquia policial.militar|disciplina policial.militar|circulo hierarquico|estatuto dos policiais.militares|lei\s*(?:n[ºo.]?\s*)?6[. ]?783)\b/],
+ ['dh15','Proteção à pessoa idosa',/\b(?:estatuto (?:da pessoa idosa|do idoso)|lei\s*(?:n[ºo.]?\s*)?10[. ]?741|prioridade especial.{0,60}idos)\b/],
+ ['dh16','Direitos da juventude',/\b(?:estatuto da juventude|lei\s*(?:n[ºo.]?\s*)?12[. ]?852)\b/],
+ ['dh18','Precedentes de direitos humanos',/\b(?:adpf\s*(?:132|186|347)|adi\s*4277|ado\s*26|hc\s*118533|re\s*466343)\b/]
+];
+function themeEvidence(q){
+ const {stem,correct,exp}=analysisText(q);
+ const allowed=q.sourceSection?.allowed;
+ const heading=q.sourceSection?.subject;
+ const rows=[];
+ for(const [id,theme,re] of THEME_HINTS){
+  const st=re.test(stem),co=re.test(correct),ex=re.test(exp);
+  if(!st&&!co&&!ex)continue;
+  const t=PMPE_TOPICS.find(x=>x.id===id);
+  if(!t||allowed&&!allowed.includes(t.subject)||heading&&heading!==t.subject)continue;
+  const score=(st?8:0)+(co?3:0)+(ex?5:0);
+  // One correct option by itself is insufficient. Prefer the stem and
+  // corroborated explanation; an isolated commentary is only a suggestion.
+  rows.push({...t,theme,score,strong:st||co&&ex});
+ }
+ return rows.sort((a,b)=>b.score-a.score);
+}
+function analysisText(q){
+ return {stem:cleanClass(q.statement),correct:cleanClass(q.answer&&q.answer!=='X'?q.alternatives?.find(a=>a.label===q.answer)?.content:''),exp:cleanClass(q.explanation)};
+}
+function examEvidence(q,themes=themeEvidence(q)){
+ const {stem,correct,exp}=analysisText(q);
+ const rows=PMPE_TOPICS.flatMap(t=>{
+  const re=EXAM_HINTS[t.id],best=themes.find(x=>x.id===t.id);if(!re&&!best)return [];
+  const inStem=!!re?.test(stem),inCorrect=!!re?.test(correct),inExp=!!re?.test(exp);
+  let score=(inStem?8:0)+(inCorrect?3:0)+(inExp?5:0);
+  if(best)score=Math.max(score,best.score);
+  if(t.id==='dc02'&&isArticle5(stem)&&!PMPE_TOPICS.some(x=>x.id.startsWith('dh')&&EXAM_HINTS[x.id]?.test(stem))){score+=8;}
+  return score?[{...t,score,strong:inStem||!!best?.strong||t.id==='dc02'&&isArticle5(stem)}]:[];
+ }).sort((a,b)=>b.score-a.score);
+ return rows;
+}
+function analysisCandidate(q){
+ // Curated entries retain their assigned labels, including deliberately blank subtopics.
+ if(q.sourceKind==='catalog'||q.catalogId)return null;
+ const text=analysisText(q),raid=/\braid\b|\bstriping\b|\bmirroring\b|paridade (?:dedicada|distribuida|dupla)/;
+ // A distinctive storage-array term must occur in the statement, or in
+ // both the correct option and the explanation. Never infer from distractors.
+ if((!q.sourceSection?.subject||q.sourceSection.subject==='Informática')&&(!q.sourceSection?.topic||q.sourceSection.topic==='RAID')&&(raid.test(text.stem)||raid.test(text.correct)&&raid.test(text.exp))){
+  const levels=[...new Set(text.stem.match(/\braid\s*(?:10|[01356])\b/g)||[])].map(x=>x.toUpperCase().replace(/RAID\s*/,'RAID '));
+  const single=[...new Set(levels)];
+  return {subject:'Informática',topic:'RAID',subtopic:single.length===1?single[0]:'',confidence:'alta',confidentTopic:true,confidentSub:single.length===1,reason:'Termos específicos de arranjos de discos'};
+ }
+ const themeRows=themeEvidence(q),rank=rankSubjects(q),first=rank[0],second=rank[1],evidence=examEvidence(q,themeRows),a=evidence[0],b=evidence[1];
+ const section=q.sourceSection,heading=section?.subject,broadHistory=heading==='História'&&cleanClass(section?.topic)==='historia de pernambuco';
+ const explicit=a&&a.strong&&a.score>=8&&a.score-(b?.score||0)>=4;
+ // Explicit subject-specific cues outrank a filename or distractors; a real
+ // section heading still needs manual review if incompatible.
+ let subject=explicit?a.subject:heading||((first?.score>=5&&first.score-(second?.score||0)>=3)?first.name:'');
+ if(!subject)return null;
+ let confidence=heading===subject||explicit||first?.name===subject&&first.score>=9&&first.score-(second?.score||0)>=4?'alta':'sugestão';
+ if(heading&&heading!==subject)confidence='sugestão';
+ const guessed=topicGuess(subject,{...q,subject:'',topic:'',subtopic:''},heading===subject?(broadHistory?{...section,topic:''}:section):null);
+ let topic=guessed.topic||'',subtopic=guessed.subtopic||'';
+ if(explicit&&a.subject===subject){
+   // Keep the established taxonomy when it maps to the same syllabus topic.
+   const mapped=pmpeTopic({subject,topic,subtopic});
+   if(mapped?.id!==a.id){topic=a.title;subtopic='';}
+ }
+ const texts=analysisText(q), topicScores=(TOPICS[subject]||[]).filter(([t])=>!heading||!section?.topic||t===section.topic).map(([t,sub,re])=>({t,sub,score:(re.test(texts.stem)?6:0)+(re.test(texts.exp)?3:0)+(re.test(texts.correct)?2:0)})).sort((a,b)=>b.score-a.score);
+ const bestTopic=topicScores[0], runnerTopic=topicScores.find(x=>x.t!==bestTopic?.t),runnerSub=topicScores[1];
+ const confidentTopic=!!(explicit&&a.subject===subject||section?.topic===topic&&heading===subject||bestTopic?.score>=6&&bestTopic.score-(runnerTopic?.score||0)>=2);
+ const themes=themeRows.filter(x=>x.subject===subject&&x.id===(explicit?a.id:pmpeTopic({subject,topic,subtopic})?.id));
+ const theme=themes[0],secondTheme=themes[1];
+ const precise=theme?.strong&&theme.score>=8&&theme.score-(secondTheme?.score||0)>=4;
+ const themeApplied=precise&&(!section?.topic||broadHistory||pmpeTopic({subject,topic:section.topic})?.id===theme.id)&&!section?.article5&&!isArticle5(q.statement);
+ if(themeApplied){topic=theme.title;subtopic=theme.theme;}
+ const confidentSub=!!(themeApplied||subtopic&&(bestTopic?.sub===subtopic&&bestTopic.score>=6&&bestTopic.score-(runnerSub?.score||0)>=2||section?.article5&&guessed.source==='Fundamento do gabarito'));
+ return {subject,topic,subtopic,confidence,confidentTopic,confidentSub,reason:explicit?'Termos específicos do edital no enunciado':heading===subject?'Cabeçalho do PDF':'Enunciado, alternativa correta e comentário'};
+}
+function sameTag(k,a,b){return k==='subject'?(subjectCanonical(a)||cleanClass(a))===(subjectCanonical(b)||cleanClass(b)):cleanClass(a)===cleanClass(b)}
+function classificationLocked(q,k){return Array.isArray(q.classificationLocks)&&q.classificationLocks.includes(k)}
+function lockClassificationField(q,k,v){
+ if(REVIEW_TAGS.includes(k)&&String(q[k]||'')!==String(v||'')){
+  q.classificationLocks=[...new Set([...(Array.isArray(q.classificationLocks)?q.classificationLocks:[]),k])];
+  if(q.classification?.sources)delete q.classification.sources[k];
+ }
+}
+function reviewProposal(q){
+ const candidate=analysisCandidate(q);if(!candidate)return null;
+ const changes={};const safe={};let parentConflict=false;
+ for(const k of REVIEW_TAGS){
+  let old=String(q[k]||'').trim(),next=String(candidate[k]||'').trim();
+  if(!next){if(old&&k!=='subtopic')parentConflict=true;continue}
+  if(old&&sameTag(k,old,next))continue;
+  if(old){changes[k]=next;parentConflict=true;continue}
+  if(!classificationLocked(q,k)){changes[k]=next;if(!parentConflict&&candidate.confidence==='alta'&&(k==='subject'||k==='topic'&&candidate.confidentTopic||k==='subtopic'&&candidate.confidentSub&&(!changes.topic||safe.topic)))safe[k]=next}
+  else parentConflict=true;
+ }
+ // Avoid filling parent fields underneath incompatible existing child labels.
+ if(parentConflict)for(let k of Object.keys(safe))delete safe[k];
+ if(!Object.keys(changes).length)return null;
+ return {id:q.id,old:Object.fromEntries(REVIEW_TAGS.map(k=>[k,q[k]||''])),changes,safe,confidence:candidate.confidence,reason:candidate.reason,identity:reviewIdentity(q)};
+}
+function reviewIdentity(q){
+ return JSON.stringify([q.statement,q.answer,q.explanation,q.alternatives,q.sourceSection,REVIEW_TAGS.map(k=>q[k]||''),q.classificationLocks||[]]);
+}
+function applySafeReview(q,proposal){
+ if(reviewIdentity(q)!==proposal.identity)return false;
+ const fields=Object.keys(proposal.safe).filter(k=>!String(q[k]||'').trim()&&!classificationLocked(q,k));
+ if(!fields.length)return false;
+ q.classification={...(q.classification||{}),sources:{...(q.classification?.sources||{})},confidence:'review',needsReview:true};
+ for(const k of fields){q[k]=proposal.safe[k];q.classification.sources[k]='Reanálise local: '+proposal.reason}
+ return true;
+}
+function reviewPrefs(state=S){
+ const r=state.profile.classificationReview||{};
+ return {enabled:r.enabled!==false,autoApply:r.autoApply===true,lastAt:Number(r.lastAt)||0,scanned:Number(r.scanned)||0,pending:Number(r.pending)||0,applied:Number(r.applied)||0,engine:Number(r.engine)||0};
+}
+function reviewDueAt(p,time=Date.now()){return p.enabled&&(p.engine!==REVIEW_ENGINE||!p.lastAt||time-p.lastAt>=REVIEW_INTERVAL||p.lastAt>time)}
+let reviewRunning=false,reviewResult=null,reviewPage=0;
+function reviewCanRun(manual=false){
+ return dbOK&&(!cloudSwitching&&!cloudBusy&&!cloudConflict.length&&!(cloudSession&&sqOnline()&&cloudPending))&&!draft&&route!=='study'&&(manual||!document.hidden&&sqSafeToApply());
+}
+function reviewStatusPanel(){
+ const p=reviewPrefs();
+ return '<section class="panel stack" style="margin-bottom:16px"><div class="row between wrap-row"><div><h3>Reanálise das questões</h3><small>'+(p.lastAt?'Última análise: '+esc(new Date(p.lastAt).toLocaleString('pt-BR'))+' · '+p.scanned+' verificadas · '+p.pending+' sugestões restantes':'Nenhuma análise executada ainda.')+'</small></div>'+btn('Analisar agora','review-classification','search','sm')+'</div><p class="muted">A cada 48 horas, com o aplicativo aberto, o classificador revisa os campos do banco. '+(p.autoApply?'Campos vazios de alta confiança serão preenchidos.':'As alterações dependem da sua revisão.')+'</p>'+btn('Configurar reanálise','nav-settings','settings','sm')+'</section>';
+}
+function reviewSettings(){
+ const p=reviewPrefs();
+ return '<section class="panel stack" style="margin-top:16px"><h2>Classificação automática</h2><p class="muted">Revisão local a cada 48 horas, executada quando o aplicativo estiver aberto e ocioso. Se estiver fechado, ocorre na próxima abertura. Não usa IA nem altera enunciados, gabaritos, históricos ou campos já preenchidos.</p><form id="classification-prefs" class="stack"><label class="check-label"><input type="checkbox" name="enabled" '+(p.enabled?'checked':'')+'> Reanalisar automaticamente a cada 2 dias</label><label class="check-label"><input type="checkbox" name="autoApply" '+(p.autoApply?'checked':'')+'> Preencher automaticamente campos vazios com alta confiança</label><button type="submit" class="btn primary">Salvar configuração</button></form>'+btn('Analisar agora','review-classification','search','sm')+'</section>';
+}
+function showReviewResult(){
+ if(reviewResult?.state!==S)return toast('Execute uma nova análise.');
+ const proposals=reviewResult.proposals.filter(p=>{let q=qBy(p.id);return q&&reviewIdentity(q)===p.identity});
+ const max=Math.max(1,Math.ceil(proposals.length/15));reviewPage=Math.max(0,Math.min(max-1,reviewPage));
+ const rows=proposals.slice(reviewPage*15,reviewPage*15+15).map(p=>{
+  const q=qBy(p.id);return '<section class="panel stack"><strong>'+esc(qTitle(q))+' · '+esc(q.statement.slice(0,160))+'</strong><small>'+esc(p.reason)+' · confiança '+esc(p.confidence)+'</small>'+Object.entries(p.changes).map(([k,v])=>'<div class="muted">'+esc(({subject:'Disciplina',topic:'Assunto',subtopic:'Subassunto'})[k])+': '+esc(p.old[k]||'vazio')+' → <strong>'+esc(v)+'</strong>'+ (classificationLocked(q,k)?' (edição manual preservada)':'')+'</div>').join('')+btn('Editar questão','edit-q','edit','sm','data-id="'+esc(q.id)+'"')+'</section>';
+ }).join('');
+ const safeN=proposals.filter(p=>Object.keys(p.safe).length).length;
+ modal('Resultado da reanálise','<div class="stack"><p><strong>'+reviewResult.scanned+'</strong> questões analisadas · '+proposals.length+' sugestões · '+reviewResult.applied+' preenchidas automaticamente.</p><small>Somente campos vazios, não bloqueados e de alta confiança podem ser aplicados em lote. As divergências de classificações preenchidas aparecem para consulta e edição individual.</small>'+ (safeN?btn('Preencher campos vazios ('+safeN+' questões)','review-apply','check','primary'):'')+(rows||'<p class="muted">Não há sugestões pendentes nesta análise.</p>')+(max>1?'<div class="pagination">'+btn('Anterior','review-prev','back','sm',reviewPage?'':'disabled')+'<small>'+ (reviewPage+1)+' de '+max+'</small>'+btn('Próxima','review-next','arrow','sm',reviewPage<max-1?'':'disabled')+'</div>':'')+'</div>',true);
+}
+async function runClassificationReview(manual=false){
+ if(reviewRunning||!reviewCanRun(manual)){if(manual)toast('Aguarde o fim da edição, importação ou sincronização.');return}
+ const state=S,epoch=cloudEpoch,prefs=reviewPrefs(state);if(!manual&&!reviewDueAt(prefs))return;
+ if(!state.questions.length){if(manual)toast('Adicione questões antes de analisar.');return}
+ reviewRunning=true;const targets=state.questions.slice(),proposals=[];
+ if(manual)modal('Reanalisar banco','<div class="stack" id="review-progress"><p>Verificando conteúdo e sugestões de classificação…</p><div class="progress"><span id="review-bar" style="width:0%"></span></div><small id="review-count">0 de '+targets.length+'</small></div>');
+ try{
+  for(let i=0;i<targets.length;i++){
+   if(S!==state||cloudEpoch!==epoch||!reviewCanRun(manual)||manual&&!$('#review-progress'))return;
+   const p=reviewProposal(targets[i]);if(p)proposals.push(p);
+   if((i+1)%40===0||i===targets.length-1){if(manual){let x=$('#review-count'),b=$('#review-bar');if(x)x.textContent=(i+1)+' de '+targets.length;if(b)b.style.width=pct(i+1,targets.length)+'%'}await new Promise(r=>setTimeout(r,0))}
+  }
+  if(S!==state||cloudEpoch!==epoch||!reviewCanRun(manual)||manual&&!$('#review-progress'))return;
+  const current=new Map(state.questions.map(q=>[q.id,q])),valid=proposals.filter(p=>current.has(p.id)&&reviewIdentity(current.get(p.id))===p.identity);
+  const apply=!manual&&prefs.autoApply&&reviewPrefs(state).autoApply;const before=[],oldPrefs=state.profile.classificationReview;
+  if(apply)for(const p of valid){let q=current.get(p.id),old=structuredClone(q);if(applySafeReview(q,p))before.push({q,old,identity:reviewIdentity(q)})}
+  const pending=valid.filter(p=>reviewIdentity(current.get(p.id))===p.identity);
+  const updated={...reviewPrefs(state),lastAt:Date.now(),engine:REVIEW_ENGINE,scanned:targets.length,pending:pending.length,applied:before.length};
+  state.profile.classificationReview=updated;let ok=await save();
+  if(!ok){if(S===state){for(const item of before)if(reviewIdentity(item.q)===item.identity){for(const k of REVIEW_TAGS)item.q[k]=item.old[k];item.q.classification=item.old.classification;}if(state.profile.classificationReview===updated)state.profile.classificationReview=oldPrefs;}if(manual){closeModal();toast('Não foi possível salvar a análise.')}return}
+  if(S!==state||cloudEpoch!==epoch)return;
+  reviewResult={state,proposals:pending,scanned:targets.length,applied:before.length};reviewPage=0;
+  if(manual&&$('#review-progress'))showReviewResult();
+  else if(!manual&&reviewCanRun()&&(route==='bank'||route==='settings'))render();
+ }catch(e){console.warn('Reanálise local:',e);if(manual&&$('#review-progress')){closeModal();toast('Não foi possível concluir a análise. Tente novamente.')}}finally{reviewRunning=false}
+}
+async function applyReviewBatch(){
+ if(reviewRunning||reviewResult?.state!==S||!reviewCanRun(true))return toast('Execute novamente a análise quando a sincronização terminar.');
+ const state=S,before=[],oldPrefs=S.profile.classificationReview,byId=new Map(S.questions.map(q=>[q.id,q]));reviewRunning=true;
+ for(const p of reviewResult.proposals){let q=byId.get(p.id);if(!q)continue;let old=structuredClone(q);if(applySafeReview(q,p))before.push({q,old,identity:reviewIdentity(q)})}
+ const updated={...reviewPrefs(),pending:reviewResult.proposals.filter(p=>{let q=byId.get(p.id);return q&&reviewIdentity(q)===p.identity}).length,applied:(oldPrefs?.applied||0)+before.length};S.profile.classificationReview=updated;
+ const ok=await save();reviewRunning=false;
+ if(!ok){if(S===state){for(const item of before)if(reviewIdentity(item.q)===item.identity){for(const k of REVIEW_TAGS)item.q[k]=item.old[k];item.q.classification=item.old.classification;}if(state.profile.classificationReview===updated)state.profile.classificationReview=oldPrefs;}return toast('Não foi possível salvar as sugestões.')}
+ if(S!==state)return;reviewResult.applied+=before.length;render();showReviewResult();toast(before.length+' questões atualizadas. Classificações existentes preservadas.');
+}
+async function saveReviewPrefs(data){
+ const state=S,old=state.profile.classificationReview,p=reviewPrefs(state),next={...p,enabled:!!data.enabled,autoApply:!!data.autoApply};
+ if(next.autoApply!==p.autoApply||next.enabled!==p.enabled)next.lastAt=0;
+ state.profile.classificationReview=next;
+ if(!await save()){if(S===state&&state.profile.classificationReview===next)state.profile.classificationReview=old;return toast('Não foi possível salvar as preferências.')}
+ if(S===state){render();toast('Preferências de reanálise salvas.');setTimeout(()=>runClassificationReview(),1000)}
+}
+
+let pdfLibPromise, workerUrl, draft=null, selectedPdfFile=null, selectedKeyFile=null;
+async function pdfLib(){if(!pdfLibPromise){pdfLibPromise=(async()=>{const moduleUrl=URL.createObjectURL(new Blob([b64toBytes(PDF_MODULE)],{type:'text/javascript'}));workerUrl=URL.createObjectURL(new Blob([b64toBytes(PDF_WORKER)],{type:'text/javascript'}));const lib=await import(moduleUrl);lib.GlobalWorkerOptions.workerSrc=workerUrl;return lib})();}return pdfLibPromise}
+async function loadPDF(blob){const lib=await pdfLib();return lib.getDocument({data:new Uint8Array(await blob.arrayBuffer()),useSystemFonts:true,useWasm:false,isEvalSupported:false,enableXfa:false,useWorkerFetch:false}).promise}
+function rowLines(items){let rows=[];const ts=items.filter(o=>o.str?.trim()&&!(/^licenciado para\b/i.test(o.str.trim())|| (Math.abs(o.transform[1])>Math.abs(o.transform[0])*.25&&/protegido por|licenciado para/i.test(o.str)))).map(o=>({text:o.str,x:o.transform[4],y:o.transform[5],w:o.width||0,h:Math.abs(o.transform[3])||10})).sort((a,b)=>b.y-a.y||a.x-b.x);
+for(const t of ts){let row=rows.at(-1);if(!row||Math.abs(row.y-t.y)>Math.max(2,Math.min(4,t.h*.25))){row={y:t.y,items:[],h:t.h};rows.push(row)}row.items.push(t)}
+return rows}
+// Recognize common exam labels, including "001 Instituto AOCP / ... / 2024"
+// and numbered authorial blocks without a punctuation mark.
+const qStart=/^(?:quest(?:[ãa]o|ão|ao)\s*(?:n[º°o.]?\s*)?(\d{1,4})\s*(?:[.)º°:\-–—]\s*)?(.*)|(?:q(?:uest)?\.?\s*)?(\d{1,4})\s*[.)º°:\-–—]\s*(.*))$/i;
+const altStart=/^\s*(?:\(([ABCDE])\)|\[([ABCDE])\]|([ABCDE])\s*[.)\-–—:])\s*(.*)$/i;
+const bareNum=/^\s*(\d{1,4})\s*$/;
+function metadataHeader(text){
+  // This is source metadata, not part of the question's statement.
+  const m=text.match(/^(\d{1,4})\s+(?:(?:[\[(])\s*)?((?:Instituto\s+AOCP|AOCP|Cebraspe|CESPE|FGV|FCC|Vunesp|IBFC|Consulplan|Quadrix|IADES|IDECAN|Fundatec|Instituto\s+[^/]{1,45})(?:\s*[\])])?)\s*\/\s*(.+?)\s*\/\s*((?:19|20)\d{2})(?:\b.*)?$/i);
+  if(m)return {n:Number(m[1]),rest:'',info:{board:m[2].replace(/[\])]/g,'').trim(),institution:m[3].trim(),year:m[4]}};
+  const author=text.match(/^(\d{1,4})\s+(?:quest[ãa]o\s+autoral|quest[ãa]o\s+in[ée]dita|autoral|in[ée]dita)(?:\s+in[ée]dita)?\s*$/i);
+  if(author)return {n:Number(author[1]),rest:'',info:{board:'Autoral'}};
+  // Some exercise booklets place arbitrary board/year tags in a number header.
+  const other=text.match(/^(\d{1,4})\s+(.+?)\s*\/\s*(.+?)\s*\/\s*((?:19|20)\d{2})\b(?:.*)$/);
+  if(other&&other[2].length<50&&other[3].length<100&&/^(?:banca\s+|instituto\s+|[A-ZÁÉÍÓÚÇ]{2,12}$)/i.test(other[2]))return {n:Number(other[1]),rest:'',info:{board:other[2],institution:other[3],year:other[4]}};
+  return null;
+}
+function recognizeStart(line){
+  const header=metadataHeader(line);if(header)return header;
+  // "01–60 Questões ..." is a range in the index, not a question.
+  if(/^\d{1,4}\s*[-–—]\s*\d{1,4}(?:\s|$)/.test(line))return null;
+  let m=line.match(qStart);return m?{n:Number(m[1]||m[3]),rest:(m[2]||m[4]||'').trim()}:null;
+}
+function joinItems(items){let out='',right=-Infinity;for(let item of [...items].sort((a,b)=>a.x-b.x)){if(out&&item.x-right>Math.max(1,item.h*.11)&&!out.endsWith(' ')&&!item.text.startsWith(' '))out+=' ';out+=item.text;right=Math.max(right,item.x+item.w)}return out.replace(/\s+/g,' ').trim()}
+function pageLines(items,width,page,height=842){const rows=rowLines(items.filter(o=>!(o.str&&/^\d{1,4}$/.test(o.str.trim())&&Math.abs(Number(o.str.trim())-page)<=5&&o.transform[5]<height*.15&&(o.transform[4]<width*.085||o.transform[4]>width*.90)&&!items.some(a=>/^[A-E]$/i.test(a.str?.trim())&&Math.abs(a.transform[5]-o.transform[5])<=3&&a.transform[4]>o.transform[4]&&a.transform[4]-o.transform[4]<width*.15))));let anchors=[];for(let r of rows){let seq=[...r.items].sort((a,b)=>a.x-b.x);for(let i=0;i<seq.length;i++){if(recognizeStart(seq[i].text.trim())||(/^quest[ãa]o$/i.test(seq[i].text.trim())&&seq[i+1]&&bareNum.test(seq[i+1].text)))anchors.push(seq[i].x)}}
+let left=anchors.filter(x=>x<width*.35),right=anchors.filter(x=>x>width*.47&&x<width*.8),split=left.length>=1&&right.length>=1;
+ // Text-heavy continuation pages can have no numbered anchors on one side.
+ // Detect two aligned text columns, unless many text runs cross the gutter.
+ if(!split&&rows.length>=12){
+  let mid=width*.5,lc=0,rc=0,cross=0;
+  for(let r of rows){let a=r.items.filter(t=>t.text.trim().length>=4);if(a.some(t=>t.x<width*.35))lc++;if(a.some(t=>t.x>=mid&&t.x<width*.65))rc++;if(a.some(t=>t.x<mid-12&&t.x+t.w>mid+12))cross++}
+  split=lc>=6&&rc>=6&&cross<=Math.max(2,rows.length*.075);
+ }
+let groups=split?[rows.map(r=>({...r,items:r.items.filter(t=>t.x<width*.5)})),rows.map(r=>({...r,items:r.items.filter(t=>t.x>=width*.5)}))]:[rows];
+let result=[];for(let group of groups){for(let r of group){if(!r.items.length)continue;let text=joinItems(r.items);if(text){
+ let x=Math.min(...r.items.map(t=>t.x)),prev=result.at(-1);
+ // A superscript/shifted marker near a footer can be emitted on its own
+ // baseline while its text is 3–5 points higher. Restore reading order.
+ if(prev&&prev.page===page&&prev.y>r.y&&prev.y-r.y<=5.7&&prev.x>x+5&&/^(?:\d{1,4}[.)]|[A-E][.)])$/i.test(text)){
+   prev.text=text+' '+prev.text;prev.x=x;
+ }else result.push({text,page,y:r.y,x,width,height,split})
+}}}
+return result}
+async function extractPDF(pdf,progress=()=>{}){let lines=[],pages=[],withText=0;for(let p=1;p<=pdf.numPages;p++){let page=await pdf.getPage(p),view=page.getViewport({scale:1}),content=await page.getTextContent();let l=pageLines(content.items,view.width,p,view.height);pages.push(l);lines.push(...l);if(l.some(x=>x.text.length>5))withText++;progress(p,pdf.numPages);page.cleanup()}return {lines,pages,withText}}
+const keyHeader=/^(?:gabarito(?:\s+(?:(?:oficial|preliminar|definitivo|comentado|final|provis[óo]rio)(?:\s+(?:oficial|preliminar|definitivo|comentado|final))?|de\s+respostas|(?:e|com)\s+fundamentos?(?:\s+constitucional)?))?|respostas(?:\s+(?:corretas|oficiais))?)\s*[:\-–]?\s*$/i;
+const keyHeaderLoose=/^\s*(?:gabarito|respostas corretas)(?:\s|[:\-–]|$)/i;
+const answerSheet=/^(?:folha|cart[ãa]o|grade)\s+(?:de\s+)?respostas\s*$/i;
+const sectionTitle=/^quest[õo]es\s+(?:adaptadas|in[ée]ditas|autorais|objetivas|comentadas)\s*$/i;
+const navFooter=/^in[íi]cio\s+quest[õo]es\s+(?:folha|cart[ãa]o)\s+de\s+respostas\s+gabarito(?:\s+resumo e fontes)?(?:\s+\d+)?$/i;
+function edgeSignature(l){
+ if(!Number.isFinite(l.y)||!Number.isFinite(l.height)||!(l.y<l.height*.095||l.y>l.height*.91)||recognizeStart(l.text)||altStart.test(l.text)||keyHeader.test(l.text)||answerSheet.test(l.text))return '';
+ return normalize(l.text).replace(/\d+/g,'#').replace(/\s+/g,' ').trim();
+}
+function cleanPdfLines(lines){
+ const edges=new Map();
+ for(const l of lines){let sig=edgeSignature(l);if(sig){if(!edges.has(sig))edges.set(sig,new Set());edges.get(sig).add(l.page)}}
+ return lines.filter(l=>{let s=l.text.trim();if(!s||navFooter.test(s)||sectionTitle.test(s)||/^(p[áa]gina|folha)\s*\d+(?:\s*de\s*\d+)?$/i.test(s)||/^\d+\s*\/\s*\d+$/.test(s))return false;let sig=edgeSignature(l);return !sig||(edges.get(sig)?.size||0)<2});
+}
+function keyFromText(text){let out={};let lines=String(text||'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+for(let i=0;i<lines.length;i++){let line=lines[i].replace(keyHeaderLoose,'').trim();let m;let re=/(?:^|[\s,;|])(?:quest(?:[ãa]o)?\s*)?(\d{1,4})\s*(?:[.\-–—:=)]\s*)?(ANULAD[AO]|ANUL\.?|NUL[AO]|CERTO|ERRADO|[ABCDEX])(?=$|[\s,;|.)])/gi;while((m=re.exec(line))!==null){let v=m[2].trim().toUpperCase();if(v)out[Number(m[1])]=/^(?:ANUL|NUL)/.test(v)?'X':v}
+let cols=line.split(/[\s|;,]+/).filter(Boolean),next=lines[i+1]?.split(/[\s|;,]+/).filter(Boolean);if(cols.length===1&&/^\d{1,4}$/.test(cols[0])&&next?.length===1&&/^(?:[ABCDEX]|CERTO|ERRADO|ANULAD[AO])$/i.test(next[0])){out[Number(cols[0])]=/^anul/i.test(next[0])?'X':next[0].toUpperCase();i++;continue}if(cols.length>1&&cols.every(x=>/^\d{1,4}$/.test(x))&&next?.length===cols.length&&next.every(x=>/^(?:[ABCDEX]|CERTO|ERRADO|ANULAD[AO])$/i.test(x))){cols.forEach((n,j)=>out[Number(n)]=/^anul/i.test(next[j])?'X':next[j].toUpperCase());i++}}
+return out}
+// Tables with "Nº Letra Fundamento" can have multiple question columns.
+// Capture source references from each cell without inventing explanations.
+function keyReferences(lines){
+ let refs={};if(!lines.some(s=>/fundamentos?/i.test(s)))return refs;
+ for(let s of lines){
+   if(!/^\s*\d{1,4}\s+[ABCDE]\b/i.test(s))continue;
+   let matches=[...s.matchAll(/(?:^|\s)(\d{1,4})\s+([ABCDE])(?=\s|$)/g)];
+   for(let i=0;i<matches.length;i++){let m=matches[i],start=m.index+m[0].length,end=matches[i+1]?.index??s.length,ref=s.slice(start,end).trim();if(ref&&!/^(?:\d+|[ABCDE])$/.test(ref))refs[Number(m[1])]=ref;}
+ }
+ return refs;
+}
+function useKey(q,v){if(!v)return null;v=String(v).toUpperCase().trim();if(v==='X'||/^(?:ANUL|NUL)/.test(v))return 'X';if(q.type==='TF'){if(v==='CERTO'||v==='C')return 'A';if(v==='ERRADO'||v==='E')return 'B';if(v==='A'||v==='B')return v;return null}return keys.includes(v)&&q.alternatives.some(a=>a.label===v&&a.content.trim())?v:null}
+function parseQuestionsStandard(lines,metadata={},filename=''){
+ let questions=[],current=null,active=null,keyLines=[],inKey=false,bodyLines=[];
+ const sectioned=annotateSections(lines);
+ const docInfo=inferDocumentInfo(lines,filename);
+ const fileHint=fileSection(filename);
+ let clean=cleanPdfLines(sectioned);
+ // A blank answer sheet is not a list of questions or a gabarito.
+ const blankPages=new Set(clean.filter(l=>answerSheet.test(l.text)).map(l=>l.page));
+ const maxPage=clean.reduce((m,l)=>Math.max(m,l.page),1);
+ for(let line of clean){
+   if(keyHeader.test(line.text)||(/^gabarito\s*[:\-]/i.test(line.text)&&line.page>=maxPage-1)){inKey=true;keyLines.push(line.text);continue}
+   if(inKey){keyLines.push(line.text);continue}
+   if(blankPages.has(line.page)||line.sectionHeading)continue;
+   bodyLines.push(line);
+ }
+ function finish(){if(!current)return;current.statement=current.statement.trim();current.alternatives=current.alternatives.map(a=>({...a,content:a.content.trim()}));const present=current.alternatives.filter(a=>a.content);if(present.length===2&&present.every(a=>/^(certo|errado)$/i.test(a.content))){current.type='TF'}else if(current.type==='TF'&&!present.length){current.alternatives=[{label:'A',content:'Certo'},{label:'B',content:'Errado'}]}else if(current.type==='TF'&&present.length>2){current.type='MC'}
+ current.confidence=current.statement.length>=8&&(current.type==='TF'||current.alternatives.filter(a=>a.content).length>=4)?'high':'low';questions.push(current);current=null;active=null}
+ const linesToProcess=[];
+ for(let ln of bodyLines){
+   const text=ln.text.trim();if(!text)continue;
+   // Split inline alternatives only when there are several markers or a marker
+   // at the beginning. A legal citation like "art. 5º, alínea A)" is not an option.
+   let found=[...text.matchAll(/(?:^|\s)(?:\([ABCDE]\)|\[[ABCDE]\]|[ABCDE][.)])(?=\s|$)/g)];
+   let pieces=found.length>=2?text.split(/\s+(?=\([ABCDE]\)\s*|\[[ABCDE]\]\s*|[ABCDE][.)]\s+)/g):[text];
+   for(let piece of pieces)linesToProcess.push({...ln,text:piece});
+ }
+ for(let i=0;i<linesToProcess.length;i++){
+   let l=linesToProcess[i],s=l.text;
+   let start=recognizeStart(s);
+   // Number on its own line, or padded number followed by an enunciado.
+   if(!start&&bareNum.test(s)&&(!current||active||current.statement.length>15)){
+     const n=Number(s),next=linesToProcess[i+1];if(next&&next.page===l.page&&next.text.length>=8&&n>0&&(!current||n===Number(current.number)+1))start={n,rest:''}
+   }
+   if(!start){let m=s.match(/^(0\d{1,3})\s+([^\d\s].{7,})$/);if(m&&(!current||Number(m[1])===Number(current.number)+1)&&!(/^(?:quest[õo]es|gabarito|folha de respostas)\b/i.test(m[2]))&&linesToProcess.slice(i+1,i+12).some(x=>altStart.test(x.text)))start={n:Number(m[1]),rest:m[2]};}
+   if(start&&start.n>0&&start.n<10000){
+     let plausible=!current||active||!current.statement||start.n===Number(current.number)+1||/^quest/i.test(s)||start.info;
+     if(plausible){
+       finish();
+       let info={...(start.info||{})};for(let k of Object.keys(info))if(metadata[k])delete info[k];
+       current=qBase({...metadata,...info,sourceSection:l.sectionContext||null,number:start.n,statement:start.rest,page:l.page,endPage:l.page,confidence:'low',type:metadata.type==='TF'?'TF':'MC'});active=null;continue
+     }
+   }
+   if(!current)continue;current.endPage=l.page;let a=s.match(altStart);if(a){let label=(a[1]||a[2]||a[3]).toUpperCase(),content=a[4]||'';active=label;let alt=current.alternatives.find(x=>x.label===label);if(alt)alt.content+=(alt.content?'\n':'')+content;continue}
+   if(/^(?:\(\s*\)\s*)?(certo|errado)\s*$/i.test(s)){current.type='TF';let label=/certo/i.test(s)?'A':'B';current.alternatives.find(a=>a.label===label).content=label==='A'?'Certo':'Errado';active=label;continue}
+   if(active){const alt=current.alternatives.find(a=>a.label===active);if(alt)alt.content+=(alt.content?'\n':'')+s}else current.statement+=(current.statement?'\n':'')+s;
+ }
+ finish();
+ let key=keyFromText(keyLines.join('\n')),references=keyReferences(keyLines);
+ for(let q of questions){q.answer=useKey(q,key[q.number]);if(references[q.number]&&q.answer&&!q.explanation)q.explanation='Fundamento indicado no gabarito do PDF: '+references[q.number];assignClassification(q,q.sourceSection,docInfo,fileHint);}
+ return {questions,key,bodyLines,docInfo,fileHint}
+}
+// Long workbooks: verify numbered question starts against option evidence,
+// preserve interleaved comments, and distinguish answer-only tables from questions.
+function numberedAnswer(s){
+ const m=s.match(/^\s*(\d{1,4})\s*[.)\-–:]?\s*(?:resposta|gabarito)\s*[:.\-–]?\s*(ANULAD[AO]|NUL[AO]|CERTO|ERRADO|[ABCDEX])\b\s*(.*)$/i);
+ return m?{n:+m[1],v:/^(?:anul|nul)/i.test(m[2])?'X':m[2].toUpperCase(),tail:m[3]}:null;
+}
+function longStart(s){
+ if(numberedAnswer(s)||/^\d[.,]\d{3}\s+exerc[ií]cios/i.test(s))return null;
+ // Some PDFs place the printed page number immediately before a question.
+ let m=s.match(/^\s*\d{1,3}\s+(\d{2,4})\s*[.)]\s*(.*)$/);
+ if(m)return {n:+m[1],rest:m[2],noisy:true};
+ m=s.match(/^\s*(\d{1,4})\s*[.)]\s*(.*)$/);
+ return m?{n:+m[1],rest:m[2]}:metadataHeader(s)||(/^quest[ãa]o\s/i.test(s)?recognizeStart(s):null);
+}
+function longOptionPieces(s){
+ const first=s.match(altStart);if(!first)return [{text:s}];
+ const marker=first[1]?'paren':first[2]?'bracket':s.match(/^\s*[A-E]\s*([.)\-–—:])/i)?.[1];
+ let re=marker==='paren'?/(?:^|\s)\(([A-E])\)\s*/gi:marker==='bracket'?/(?:^|\s)\[([A-E])\]\s*/gi:marker===')'?/(?:^|\s)([A-E])\)\s*/gi:marker==='.'?/(?:^|\s)([A-E])\.\s*/gi:null;
+ if(!re)return [{label:(first[1]||first[2]||first[3]).toUpperCase(),text:first[4]||''}];
+ let hits=[...s.matchAll(re)],seen=new Set(),chosen=[];
+ for(let m of hits){let label=m[1].toUpperCase();if(seen.has(label))continue;seen.add(label);chosen.push(m)}
+ return chosen.map((m,i)=>({label:m[1].toUpperCase(),text:s.slice(m.index+m[0].length,chosen[i+1]?.index??s.length).trim()}));
+}
+function rangeInstruction(s){
+ let m=s.match(/^(?:\(?BASE\s+PARA\s+QUEST[ÕO]ES|QUEST[ÕO]ES|(?:nas|para\s+as|responda\s+às|responda\s+as)\s+quest[õo]es(?:\s+de)?(?:\s+n(?:[º°o.]|[úu]meros?)?)?)\s*(\d{1,4})\s*(?:a|até|[-–—])\s*(\d{1,4})\b/i);
+ return m?{from:+m[1],to:+m[2]}:null;
+}
+function isLongWorkbook(lines){
+ let n=0,a=0;
+ for(let l of lines){if(numberedAnswer(l.text))a++;else if(longStart(l.text))n++;if(a>=3||n>=130)return true}
+ return false;
+}
+function parseLongQuestions(lines,metadata={},filename=''){
+ const docInfo=inferDocumentInfo(lines,filename),fileHint=fileSection(filename);
+ const cleaned=cleanPdfLines(lines).filter(l=>!/^\d[.,]\d{3}\s+exerc[ií]cios/i.test(l.text)&&!/^licenciado para\b/i.test(l.text)&&!(/^\d{1,4}$/.test(l.text)&&l.y<l.height*.10));
+ const key={},comments={},questions=[],keyLines=[];
+ let firstTable=-1,section=null,passage=null,shared=null,current=null,active=null,last=0,comment=null,inAnswers=false;
+ const hasInterleaved=cleaned.some(l=>numberedAnswer(l.text));
+ // A final table is recognized independently of numbered answer paragraphs.
+ for(let i=0;i<cleaned.length;i++){
+  let s=cleaned[i].text;if(!keyHeader.test(s)||/^respostas/i.test(s))continue;
+  let scan=cleaned.slice(i+1,i+25).map(l=>l.text).join('\n');
+  if(Object.keys(keyFromText(scan)).length>=5&&!cleaned.slice(i+1,i+12).some(l=>numberedAnswer(l.text))){firstTable=i;break}
+ }
+ if(firstTable>=0){keyLines.push(...cleaned.slice(firstTable+1).map(l=>l.text));Object.assign(key,keyFromText(keyLines.join('\n')))}
+ for(let l of cleaned){let a=numberedAnswer(l.text);if(a)key[a.n]=a.v}
+ const lastIndex=firstTable>=0?firstTable:cleaned.length;
+ const starts=cleaned.map(l=>longStart(l.text));
+ function evidence(i,n){
+  const labels=new Set();let first=-1;
+  for(let j=i+1;j<Math.min(lastIndex,i+100);j++){
+   let s=cleaned[j].text,a=starts[j];
+   if(numberedAnswer(s)||keyHeader.test(s)||(/^TEXTO\s+\d+/i.test(s)&&j>i+1))break;
+   if(a&&a.n!==n&&a.n>=last+1&&a.n<=n+4&&!labels.size)break;
+   for(let p of longOptionPieces(s))if(p.label){if(first<0)first=j;labels.add(p.label)}
+   if(labels.size>=2)return true;
+   if(a&&a.n===n+1&&first>=0)break;
+  }
+  return false;
+ }
+ function finish(){
+  if(!current)return;
+  current.statement=current.statement.trim();current.alternatives=current.alternatives.map(a=>({...a,content:a.content.trim()}));
+  if(shared&&current.number>=shared.from&&current.number<=shared.to&&shared.text.trim())current.statement=shared.text.trim()+(current.statement?'\n\n'+current.statement:'');
+  if(!current.statement)current.requiresStatement=true;
+  const present=current.alternatives.filter(a=>a.content);
+  if(present.length===2&&present.every(a=>/^(certo|errado)$/i.test(a.content)))current.type='TF';
+  current.confidence=current.statement.length>=8&&present.length>=4?'high':'low';
+  questions.push(current);current=null;active=null;
+ }
+ function flushComment(){if(comment){comments[comment.n]=(comments[comment.n]||'')+(comments[comment.n]?'\n':'')+comment.text.trim();comment=null}}
+ function append(s,l){
+  if(!current)return;
+  current.endPage=l.page;
+  if(active){let a=current.alternatives.find(x=>x.label===active);if(a)a.content+=(a.content?'\n':'')+s}
+  else current.statement+=(current.statement?'\n':'')+s;
+ }
+ for(let i=0;i<lastIndex;i++){
+  let l=cleaned[i],s=l.text.trim(),a=numberedAnswer(s),st=starts[i],ri=rangeInstruction(s);
+  if(a){finish();flushComment();passage=null;inAnswers=true;comment={n:a.n,text:a.tail.replace(/^coment[áa]rio\s*:\s*/i,'')};continue}
+  if(keyHeader.test(s)){finish();flushComment();inAnswers=true;continue}
+  // Short, source-labelled, all-uppercase discipline headings.
+  let following=cleaned[i+1]?.text||'';
+  if(/^DIREITOS HUMANOS E$/i.test(s)&&/^LEGISLA[CÇ][ÃA]O EXTRAVAGANTE$/i.test(following)){
+   finish();flushComment();section={subject:'Direitos Humanos',label:s+' '+following};inAnswers=false;passage=null;i++;continue;
+  }
+  if(s===s.toUpperCase()&&/^(?:DOS CRIMES NO ESTATUTO|LEI(?: ESTADUAL)? (?:N[.º°O]?\s*)?\d|S[ÚU]MULAS, JURISPRUD[ÊE]NCIA)/i.test(s)&&!st){
+   finish();flushComment();section={subject:'Legislação Extravagante',label:s,topic:s};inAnswers=false;passage=null;continue;
+  }
+  let sec=detectSection(s);
+  if(sec&&s===s.toUpperCase()&&!altStart.test(s)&&!st){finish();flushComment();section=sec;inAnswers=false;passage=null;continue}
+  if(/^TEXTO\s+\d{1,4}\s*[:.]?$/i.test(s)){
+   finish();flushComment();inAnswers=false;passage={text:s,from:null,to:null};continue;
+  }
+  if(ri){
+   if(ri.to>=ri.from&&ri.to-ri.from<=200&&ri.to>=last+1){
+    finish();flushComment();inAnswers=false;
+    if(passage&&/^\(?BASE/i.test(s)){passage.from=ri.from;passage.to=ri.to;continue}
+    if(passage&&/^QUEST[ÕO]ES/i.test(s)){shared={from:ri.from,to:ri.to,text:passage.text};passage=null;continue}
+    if(!/^QUEST[ÕO]ES\s+\d/i.test(s)){passage={...ri,text:s};continue}
+    if(passage){shared={...ri,text:passage.text};passage=null}
+    continue;
+   }
+  }
+  let expected=last+1,valid=st&&st.n>last&&st.n<=expected+(last?12:4)&&(!st.noisy||st.n===expected)&&!(/^(?:resposta|coment[áa]rio)\b/i.test(st.rest))&&evidence(i,st.n);
+  if(valid){
+   finish();flushComment();inAnswers=false;
+   if(passage){if(passage.from!==null&&passage.from!==undefined)shared={from:passage.from,to:passage.to,text:passage.text};passage=null}
+   let info={...(st.info||{})};for(let k of Object.keys(info))if(metadata[k])delete info[k];
+   current=qBase({...metadata,...info,sourceSection:section,number:st.n,statement:st.rest,page:l.page,endPage:l.page,confidence:'low',type:metadata.type==='TF'?'TF':'MC'});
+   last=st.n;continue;
+  }
+  if(passage){passage.text+=(passage.text?'\n':'')+s;continue}
+  if(inAnswers){if(comment)comment.text+=(comment.text?'\n':'')+s.replace(/^coment[áa]rio\s*:\s*/i,'');continue}
+  if(!current)continue;
+  let pieces=longOptionPieces(s);
+  if(pieces.some(p=>p.label)){
+   if(hasInterleaved&&pieces[0].label==='A'&&current.alternatives.every(x=>x.content.trim())&&active==='E'&&l.page>current.page){finish();continue}
+   current.endPage=l.page;for(let p of pieces){if(!p.label){append(p.text,l);continue}active=p.label;let alt=current.alternatives.find(x=>x.label===active);if(alt)alt.content+=(alt.content?'\n':'')+p.text}continue}
+  append(s,l);
+ }
+ finish();flushComment();
+ let refs=keyReferences(keyLines);
+ for(let q of questions){
+  q.answer=useKey(q,key[q.number]);if(!q.answer)q.confidence='low';if(comments[q.number])q.explanation=comments[q.number];
+  else if(refs[q.number]&&q.answer)q.explanation='Fundamento indicado no gabarito do PDF: '+refs[q.number];
+  assignClassification(q,q.sourceSection,docInfo,fileHint);
+ }
+ return {questions,key,bodyLines:cleaned.slice(0,lastIndex),docInfo,fileHint,large:true}
+}
+// Exercise cards with explicit adapted/original labels and a separate review
+// table: the answer letter is vertically centred, while the printed answer
+// and comment are aligned in the text column. Use geometry, not reading order.
+function cardWorkbookHeader(text){
+ const author=text.match(/^(\d{1,4})\s+(?:treino|quest[ãa]o)\s+autoral\s+in[ée]dit[ao]$/i);
+ if(author)return {n:+author[1],info:{board:'Autoral'}};
+ const header=text.match(/^(\d{1,4})\s+(.+?)\s*›?\s+adaptada$/i);
+ if(!header)return null;
+ const m=header[2].trim().match(/^(.+?)\s*\/\s*(.+?)\s*(?:\/\s*|\s+)((?:19|20)\d{2})(?:\s*\/\s*(.+?))?\s*›?$/);
+ if(!m)return null;
+ const board=boardFrom(m[1]);if(!board)return null;
+ return {n:+header[1],info:{board,institution:m[2].trim(),year:m[3],sourceRef:'Adaptada'+(m[4]?' — '+m[4].trim():'')}};
+}
+const cardReviewTitle=/^gabarito\s+(?:e revis[ãa]o|com revis[ãa]o(?: r[áa]pida)?|comentado)\s*$/i;
+function cardWorkbookKey(pages,questions){
+ const found=new Map(),ambiguous=new Set();
+ for(const ls of pages){
+  if(!ls.some(l=>cardReviewTitle.test(l.text)))continue;
+  const anchors=ls.flatMap(l=>{
+   const m=l.text.match(/^\s*(\d{1,4})\s+([A-E])\s*$/i);
+   return m&&Number.isFinite(l.y)&&Number.isFinite(l.x)?[{...l,n:+m[1],answer:m[2].toUpperCase()}]:[];
+  }).sort((a,b)=>b.y-a.y);
+  if(!anchors.length)continue;
+  // A numeric footer or number in commentary is not a key: entries must
+  // share the left column. Reject conflicting repeated answers.
+  const minX=Math.min(...anchors.map(a=>a.x)),rows=anchors.filter(a=>Math.abs(a.x-minX)<8);
+  const spacings=rows.slice(1).map((a,i)=>rows[i].y-a.y).filter(d=>d>12).sort((a,b)=>a-b);
+  const spacing=spacings.length?spacings[Math.floor(spacings.length/2)]:0;
+  for(let i=0;i<rows.length;i++){
+   const a=rows[i],next=rows[i+1],q=questions.get(a.n);
+   const top=a.y+8, bottom=Math.max(next?next.y+8:0,spacing?a.y-spacing+8:0);
+   const cell=ls.filter(l=>l.x>a.x+20&&l.y<=top&&l.y>bottom&&!navFooter.test(l.text)).sort((x,y)=>y.y-x.y);
+   // The answer and the commentary are both printed in the right column.
+   // Preserve their text, stripping the repeated answer only when it matches
+   // the beginning of the cell exactly (ignoring line breaks/spacing).
+   let full=cell.map(l=>l.text).join(' ').replace(/\s+/g,' ').trim();
+   const answer=q?.alternatives.find(x=>x.label===a.answer)?.content?.replace(/\s+/g,' ').trim()||'';
+   let explanation=full;
+   if(answer&&full.startsWith(answer+' '))explanation=full.slice(answer.length).trim();
+   if(found.has(a.n)&&found.get(a.n).answer!==a.answer)ambiguous.add(a.n);
+   else if(!found.has(a.n))found.set(a.n,{answer:a.answer,explanation});
+  }
+ }
+ for(const n of ambiguous)found.delete(n);
+ return found;
+}
+function parseCardWorkbook(lines,metadata={},filename=''){
+ // Require actual card headers and a real review/answer-sheet section, not
+ // simply a filename or a number mentioned in a table of contents.
+ const pages=new Map();
+ for(const l of lines){if(!pages.has(l.page))pages.set(l.page,[]);pages.get(l.page).push(l)}
+ if(!lines.some(l=>cardReviewTitle.test(l.text)))return null;
+ const headings=lines.filter(l=>cardReviewTitle.test(l.text)||answerSheet.test(l.text));
+ const stop=Math.min(...headings.map(l=>l.page));
+ if(!Number.isFinite(stop)||stop<=1)return null;
+ const candidates=lines.filter(l=>l.page<stop&&cardWorkbookHeader(l.text));
+ if(candidates.length<2||new Set(candidates.map(l=>cardWorkbookHeader(l.text).n)).size!==candidates.length)return null;
+ const hint=workbookSubjectHint(lines,filename);
+ const docInfo=inferDocumentInfo(lines,filename),fileHint=hint||fileSection(filename);
+ // The cover describes a collection, not the original institution of every
+ // adapted exercise. Do not assign PMPE/AOCP as provenance of authorial items.
+ const clean=cleanPdfLines(lines),questions=[];
+ let current=null,active=null;
+ for(const l of clean){
+  if(l.page>=stop)break;
+  const head=cardWorkbookHeader(l.text);
+  if(head){
+   current=qBase({...head.info,...metadata,number:head.n,statement:'',type:'MC',page:l.page,endPage:l.page,sourceSection:hint,confidence:'low'});
+   questions.push(current);active=null;continue;
+  }
+  if(!current)continue;
+  if(navFooter.test(l.text)||sectionTitle.test(l.text)||hint&&cleanClass(l.text)===cleanClass(hint.label)||l.y>l.height*.91&&/\b(?:questoes|caderno|complemento)\b/.test(cleanClass(l.text)))continue;
+  current.endPage=l.page;
+  const m=l.text.match(altStart);
+  if(m){active=(m[1]||m[2]||m[3]).toUpperCase();const a=current.alternatives.find(a=>a.label===active);a.content+=(a.content?'\n':'')+m[4];}
+  else if(active){const a=current.alternatives.find(a=>a.label===active);a.content+=(a.content?'\n':'')+l.text;}
+  else current.statement+=(current.statement?'\n':'')+l.text;
+ }
+ // Strong positive evidence only; other PDF formats retain the previous parser.
+ if(questions.length!==candidates.length||questions.filter(q=>q.statement.trim()&&q.alternatives.filter(a=>a.content.trim()).length>=4).length<questions.length*.75)return null;
+ const entries=cardWorkbookKey([...pages.values()],new Map(questions.map(q=>[q.number,q]))),key=Object.fromEntries([...entries].map(([n,row])=>[n,row.answer]));
+ // Do not select a partial card parser for a format with many unrecognized
+ // headers. Minor gaps remain visible in the ordinary import diagnostics.
+ if(entries.size>questions.length*1.1)return null;
+ for(const q of questions){
+  const row=entries.get(q.number);
+  if(row){q.answer=useKey(q,row.answer);if(q.answer)q.explanation=row.explanation;}
+  q.confidence=q.statement.trim()&&q.alternatives.filter(a=>a.content.trim()).length===5&&q.answer?'high':'low';
+  assignClassification(q,hint,{},fileHint);
+ }
+ return {questions,key,bodyLines:clean.filter(l=>l.page<stop),docInfo,fileHint,cardWorkbook:true};
+}
+function parseQuestions(lines,metadata={},filename=''){
+ const cards=parseCardWorkbook(lines,metadata,filename);if(cards)return cards;
+ const legacy=isLongWorkbook(lines)?parseLongQuestions(lines,metadata,filename):parseQuestionsStandard(lines,metadata,filename);
+ return typeof smartPreferAdaptive==='function'?smartPreferAdaptive(lines,legacy,metadata,filename):legacy;
+}
+
+async function parsePdfDraft(file,keyFile,meta,progress=()=>{},keepPreview=true){
+ const d={busy:true,progress:0,status:'Abrindo PDF…',questions:[],idx:0,metadata:meta,file,keyFile,name:meta.name||file.name.replace(/\.pdf$/i,'')};
+ let pdf;
+ try{
+ progress('Abrindo PDF…',0);
+ pdf=await loadPDF(file);d.pdf=pdf;d.pageCount=pdf.numPages;
+ progress('Extraindo texto localmente…',0);
+ const extracted=await extractPDF(pdf,(n,total)=>progress('Página '+n+' de '+total,pct(n,total)));
+ progress('Organizando questões e gabaritos…',100);await new Promise(r=>setTimeout(r,0));
+let {questions,key,docInfo,fileHint}=parseQuestions(extracted.lines,typeof smartMetadata==='function'?smartMetadata(meta):meta,file.name);
+d.autoDocInfo=docInfo;d.fileHint=fileHint;
+if(keyFile){progress('Lendo gabarito separado…',100);let kp=await loadPDF(keyFile);try{let kl=await extractPDF(kp);key={...key,...keyFromText(kl.lines.map(l=>l.text).join('\n'))}}finally{await kp.destroy()}}
+if(meta.manualKey)key={...key,...keyFromText(meta.manualKey)};
+let hadNone=!questions.length;if(hadNone){questions=[qBase({...meta,number:1,page:1,endPage:1,confidence:'low',statement:'',alternatives:meta.type==='TF'?[{label:'A',content:'Certo'},{label:'B',content:'Errado'}]:keys.map(label=>({label,content:''}))})]}
+for(let q of questions){q.answer=useKey(q,key[q.number])||q.answer;if(typeof safeSourceUrl==='function'&&meta.sourceUrl)q.sourceUrl=safeSourceUrl(meta.sourceUrl)}
+let warnings=[];
+if(hadNone)warnings.push('Nenhuma questão reconhecida automaticamente. Cadastre manualmente na tela de revisão; PDFs escaneados ainda precisam de OCR.');
+else{
+ const questionNumbers=new Set(questions.map(q=>Number(q.number)));
+ const missingFromKey=Object.keys(key).map(Number).filter(n=>!questionNumbers.has(n));
+ if(missingFromKey.length)warnings.push('O gabarito contém '+missingFromKey.length+' número(s) não detectado(s) como questões: '+missingFromKey.slice(0,16).join(', ')+(missingFromKey.length>16?'…':'')+'. Confira se faltam questões.');
+ const seenNumbers=new Set(),duplicates=questions.filter(q=>seenNumbers.has(q.number)||!seenNumbers.add(q.number));
+ if(duplicates.length)warnings.push('Há '+duplicates.length+' numeração(ões) repetida(s). Confira a separação.');
+ if(extracted.withText<pdf.numPages)warnings.push('Algumas páginas podem ser escaneadas. Confira se não faltam questões.');
+}
+Object.assign(d,{busy:false,questions,key,idx:0,originalPage:questions[0].page,sourceKind:'pdf',warning:warnings.join(' ')});
+ return d;
+ }catch(e){if(pdf)await pdf.destroy().catch(()=>{});d.pdf=null;throw e}
+ finally{if(!keepPreview&&d.pdf){await d.pdf.destroy().catch(()=>{});d.pdf=null;}}
+}
+async function parseImport(meta){
+ if(!selectedPdfFile)return toast('Selecione um PDF da prova.');
+ if(draft?.busy)return;
+ if(!dbOK)return toast('O banco local não está disponível neste navegador.');
+ const file=selectedPdfFile,keyFile=selectedKeyFile;
+ draft={busy:true,progress:0,status:'Abrindo PDF…',file,questions:[]};render();
+ try{
+ const parsed=await parsePdfDraft(file,keyFile,meta,(status,progress)=>{draft.status=status;draft.progress=progress;const x=$('#import-progress');if(x)x.style.width=progress+'%';const t=$('#import-progress-text');if(t)t.textContent=status;});
+ draft=parsed;updateDraftDiagnostics();render();toast(draft.questions.length+' questão(ões) para revisão.');
+ }catch(e){console.error(e);draft=null;render();toast('Não foi possível ler o PDF: '+(e.message||e))}
+}
+async function showPdfPage(pdf,p,holder){if(!pdf||!holder)return;holder.innerHTML='<div class="empty"><div class="spinner"></div>Renderizando página…</div>';try{let page=await pdf.getPage(Math.max(1,Math.min(pdf.numPages,p))),base=page.getViewport({scale:1}),scale=Math.min(1.65,Math.max(.7,(holder.clientWidth||450)/base.width*1.3)),viewport=page.getViewport({scale});if(!holder.isConnected)return;let canvas=document.createElement('canvas');canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);holder.replaceChildren(canvas);await page.render({canvas,canvasContext:canvas.getContext('2d'),viewport}).promise;if(!canvas.isConnected)return;}catch(e){if(holder.isConnected)holder.textContent='Não foi possível renderizar esta página: '+e.message}}
+function captureCurrentPage(){const canvas=$('#pdf-preview canvas');if(!canvas)return toast('Aguarde a página carregar.');const img=canvas.toDataURL('image/jpeg',.78);draft.questions[draft.idx].image=img;render();toast('Página original anexada à questão.')}
+function applyDraftFields(){if(!draft||draft.busy)return;let form=$('#draft-form');if(!form)return;let q=draft.questions[draft.idx];const before=typeof questionFingerprint==='function'?questionFingerprint(q)+'|'+questionAnswerIdentity(q):'';let fd=new FormData(form);for(let key of ['statement','subject','topic','subtopic','board','year','institution','position','difficulty','explanation','sourceUrl','sourceRef']){let v=fd.get(key)||'';if(key==='sourceUrl'&&typeof safeSourceUrl==='function')v=safeSourceUrl(v);if(typeof lockClassificationField==='function')lockClassificationField(q,key,v);if(q.classification?.sources?.[key]&&String(q[key]||'')!==v){delete q.classification.sources[key];if(!Object.keys(q.classification.sources).length)delete q.classification;}q[key]=v;}q.number=Number(fd.get('number'))||q.number;q.page=Math.max(1,Math.min(draft.pageCount,Number(fd.get('page'))||q.page));q.endPage=Math.max(q.page,Math.min(draft.pageCount,Number(fd.get('endPage'))||q.endPage||q.page));q.answer=fd.get('answer')||null;q.type=fd.get('type')||'MC';q.alternatives=(q.type==='TF'?['A','B']:keys).map(label=>({label,content:String(fd.get('alt_'+label)||'')}));if(typeof questionFingerprint==='function'&&before!==questionFingerprint(q)+'|'+questionAnswerIdentity(q)){q.reviewed=true;}updateDraftDiagnostics();}
+function jumpDraft(i){applyDraftFields();draft.idx=Math.max(0,Math.min(draft.questions.length-1,i));draft.originalPage=draft.questions[draft.idx].page;render()}
+function addDraft(){applyDraftFields();let q=draft.questions[draft.idx];let next=qBase({...draft.metadata,number:Math.max(...draft.questions.map(x=>Number(x.number)||0))+1,page:q.page,endPage:q.page,confidence:'low'});draft.questions.splice(draft.idx+1,0,next);draft.idx++;if(typeof updateDraftDiagnostics==='function')updateDraftDiagnostics();render()}
+function deleteDraft(){if(draft.questions.length===1)return toast('Mantenha ao menos uma questão.');if(!confirm('Remover esta questão da importação?'))return;draft.questions.splice(draft.idx,1);draft.idx=Math.min(draft.idx,draft.questions.length-1);draft.originalPage=draft.questions[draft.idx].page;if(typeof updateDraftDiagnostics==='function')updateDraftDiagnostics();render()}
+async function publishDraft(options={}){
+ if(!options.batch)applyDraftFields();if(!draft||draft.busy)return false;
+ const importing=draft,invalid=importing.questions.findIndex(q=>!smartAssessment(q));
+ if(invalid!==-1){if(options.batch)return false;jumpDraft(invalid);return toast('Questão '+importing.questions[invalid].number+': preencha o enunciado e pelo menos duas alternativas válidas.')}
+ updateDraftDiagnostics();const plan=importing.duplicates,reuse=importing.reuseDuplicates!==false;
+ if(plan.conflict&&!options.batch&&!confirm(plan.conflict+' questão(ões) com conteúdo igual mas gabarito diferente ou dados insuficientes serão mantidas separadamente. Continuar?'))return;
+ const noKey=importing.questions.filter((q,i)=>!q.answer&&!(reuse&&['existing','draft'].includes(plan.items[i]?.kind))).length;
+ if(noKey&&!options.batch&&!confirm(noKey+' questão(ões) novas sem gabarito. Você poderá respondê-las, mas não serão corrigidas automaticamente. Publicar?'))return;
+ const publishButton=$('[data-action=publish]');if(publishButton)publishButton.disabled=true;
+ importing.busy=true;importing.status='Publicando caderno…';importing.progress=100;if(!options.batch)render();let docId=null,n=null,qs=[],allIds=[],newIds=new Set(),savedPdf=false;
+ try{
+  const hasNew=importing.questions.some((q,i)=>!reuse||!['existing','draft'].includes(plan.items[i].kind));
+  if(hasNew&&importing.file&&importing.sourceKind==='pdf'){
+   docId=id();const file=importing.file;await putPdf(docId,file);savedPdf=true;
+   S.documents.push({id:docId,name:file.name,title:importing.name,pages:importing.pageCount,createdAt:now(),size:file.size,metadata:{...(importing.autoDocInfo||{}),...Object.fromEntries(['board','year','institution','position'].filter(k=>importing.metadata[k]).map(k=>[k,importing.metadata[k]])),fileHint:importing.fileHint||null}});
+  }
+  let resolved=[];
+  importing.questions.forEach((q,i)=>{
+   const match=plan.items[i];if(reuse&&match.kind==='existing'&&qBy(match.id)){resolved[i]=match.id;allIds.push(match.id);return}
+   if(reuse&&match.kind==='draft'&&resolved[match.index]){resolved[i]=resolved[match.index];allIds.push(resolved[i]);return}
+   const {_sourceText,sourceSection,...clean}=q;
+   const next={...clean,id:id(),documentId:docId,sourceUrl:safeSourceUrl(clean.sourceUrl),alternatives:q.alternatives.filter(a=>a.content.trim()),createdAt:now()};
+   qs.push(next);newIds.add(next.id);resolved[i]=next.id;allIds.push(next.id);
+  });
+  S.questions.push(...qs);n=makeNotebook(importing.name,allIds,{type:docId?'pdf':'manual',documentId:docId});
+  let ok=await save();if(!ok)throw Error('Banco não conseguiu salvar os dados.');
+  importing.pdf?.destroy().catch(()=>{});importing.pdf=null;importing.busy=false;
+  if(options.batch)return {newCount:qs.length,reused:importing.questions.length-qs.length,total:n.qids.length};
+  draft=null;selectedPdfFile=selectedKeyFile=selectedQuestionFile=null;selectedPdfFiles=[];go('notebooks');
+  toast('Importação concluída: '+qs.length+' novas · '+(importing.questions.length-qs.length)+' reutilizadas · '+n.qids.length+' questões no caderno.');
+ }catch(e){
+  if(newIds.size)S.questions=S.questions.filter(q=>!newIds.has(q.id));
+  if(n)S.notebooks=S.notebooks.filter(x=>x.id!==n.id);
+  if(docId)S.documents=S.documents.filter(x=>x.id!==docId);
+  if(savedPdf)try{await delPdf(docId)}catch{}
+  importing.busy=false;if(publishButton?.isConnected)publishButton.disabled=false;if(!options.batch)render();toast('Não foi possível publicar: '+e.message);return false;
+ }
+}
+let sourcePDF=null;
+async function sourceModal(q){let d=docBy(q.documentId);if(!d)return toast('Esta questão não tem PDF original.');modal('PDF original — '+d.name,'<div class="row between"><button class="btn sm" data-action="src-prev">'+ico('back')+' Página anterior</button><span class="muted" id="src-label"></span><button class="btn sm" data-action="src-next">Próxima '+ico('arrow')+'</button></div><div class="pdf-view source-holder" id="src-pdf"><div class="spinner"></div></div><p class="muted" style="margin-top:10px">Página de origem indicada pelo importador; confira também as páginas vizinhas.</p>',true);try{if(sourcePDF?.pdf)await sourcePDF.pdf.destroy();let blob=await getPdf(d.id);if(!blob)throw new Error('Arquivo original não encontrado no armazenamento local.');let pdf=await loadPDF(blob);sourcePDF={pdf,page:q.page||1};renderSource()}catch(e){let x=$('#src-pdf');if(x)x.textContent=e.message}}
+function renderSource(){if(!sourcePDF||!$('#src-pdf'))return;$('#src-label').textContent='Página '+sourcePDF.page+' de '+sourcePDF.pdf.numPages;showPdfPage(sourcePDF.pdf,sourcePDF.page,$('#src-pdf'))}
+
+/* Importação de questões de formatos variados, sem transmitir texto a serviços de IA.
+   PDF.js continua extraindo PDF digital; esta camada acrescenta padrões de sites,
+   texto copiado, respostas intercaladas e arquivos estruturados. */
+let importMode='pdf', selectedQuestionFile=null;
+const SMART_FIELDS=['subject','topic','subtopic','board','year','institution','position','difficulty','type','sourceUrl','sourceRef'];
+const smartText=v=>String(v??'').normalize('NFC').replace(/\r\n?/g,'\n').replace(/[\u00ad\u200b\ufeff]/g,'').replace(/[\u00a0\u202f]/g,' ').trim();
+function safeSourceUrl(v,httpsOnly=false){
+ if(!String(v||'').trim())return '';
+ try{const u=new URL(String(v).trim());if((httpsOnly?u.protocol==='https:':['https:','http:'].includes(u.protocol))&&!u.username&&!u.password&&u.hostname)return u.href}catch{}
+ return '';
+}
+function smartMetadata(meta={}){const out={};for(const k of SMART_FIELDS){if(meta[k]!==undefined&&meta[k]!==null&&String(meta[k]).trim())out[k]=smartText(meta[k]);}
+ if(out.sourceUrl)out.sourceUrl=safeSourceUrl(out.sourceUrl);return out;}
+const smartNavigation=/^(?:alternativas|responder|resolver|ver gabarito|ocultar gabarito|comentários?|gabarito comentado|estatísticas|favoritar|reportar erro|compartilhar|anunciar|questões relacionadas|próxima questão|questão anterior|ver comentários|resolução da questão)\s*[:.]?$/i;
+function smartAnswer(s){
+ const m=s.match(/^\s*(?:gabarito(?:\s+(?:oficial|definitivo|preliminar|correto))?|resposta(?:\s+correta)?|alternativa\s+correta)\s*[:\-–=]?\s*(?:letra\s+)?[\[(]?\s*(ANULAD[AO]|NUL[AO]|CERTO|ERRADO|VERDADEIRO|FALSO|[ABCDEX])\s*[\])]?\s*(?:[.。;]|[-–—:]\s*.*)?\s*$/i);
+ if(!m)return null;let v=m[1].toUpperCase();return /^(ANUL|NUL)/.test(v)?'X':v==='VERDADEIRO'?'CERTO':v==='FALSO'?'ERRADO':v;
+}
+function smartAlt(s){
+ let m=s.match(/^\s*(?:\(([A-E])\)|\[([A-E])\]|([A-E])\s*[.)\-–—:]|([A-E])(?=\s*$))\s*(.*)$/i);
+ if(m)return {label:(m[1]||m[2]||m[3]||m[4]).toUpperCase(),content:m[5]||''};
+ const tf=s.match(/^\s*(?:\(\s*\)\s*)?(certo|errado|verdadeiro|falso)\s*$/i);
+ return tf?{label:/^(certo|verdadeiro)$/i.test(tf[1])?'A':'B',content:/^(certo|verdadeiro)$/i.test(tf[1])?'Certo':'Errado',tf:true}:null;
+}
+function smartStart(s){
+ if(smartAnswer(s)||numberedAnswer(s))return null;
+ let id=s.match(/^\s*Q\s*(\d{5,12})(?:\s*[-–:.)]?\s*(.*))?$/i);
+ if(id)return {sourceRef:'Q'+id[1],rest:id[2]||'',explicit:true};
+ let exp=s.match(/^\s*(?:quest[ãa]o|item)\s*(?:n(?:[º°o.]|úmero)\s*)?(\d{1,6})(?:\s+de\s+\d{1,6})?\s*(?:[.)º°:\-–—]\s*)?(.*)$/i);
+ if(exp)return {n:Number(exp[1]),rest:exp[2]||'',explicit:true};
+ const mh=metadataHeader(s);if(mh)return {...mh,explicit:true};
+ if(/^\d{1,6}\s*[-–—]\s*\d{1,6}(?:\b|$)/.test(s))return null;
+ let m=s.match(/^\s*(\d{1,5})\s*[.)º°:\-–—]\s*(.*)$/);
+ return m?{n:+m[1],rest:m[2]||'',explicit:false}:null;
+}
+function smartSplitLine(line){
+ let s=smartText(line.text);
+ if(!s)return [];
+ // Preserve normal citations; split inline options only on a coherent run
+ // starting at A, or on a line beginning with an option and at least 2 labels.
+ let hits=[...s.matchAll(/(?:^|\s)(?:\(([A-E])\)|\[([A-E])\]|([A-E])[.)])\s*/gi)];
+ let labels=hits.map(m=>(m[1]||m[2]||m[3]).toUpperCase());
+ const sequential=labels.length>=2&&labels.every((x,i)=>!i||x.charCodeAt(0)===labels[i-1].charCodeAt(0)+1);
+ if(sequential&&(hits[0].index===0||labels[0]==='A'&&labels.length>=3)){
+  let pieces=[],prefix=s.slice(0,hits[0].index).trim();
+  if(prefix)pieces.push({...line,text:prefix});
+  for(let i=0;i<hits.length;i++){const m=hits[i],content=s.slice(m.index+m[0].length,hits[i+1]?.index??s.length).trim();pieces.push({...line,text:labels[i]+') '+content})}
+  return pieces;
+ }
+ return [{...line,text:s}];
+}
+const smartMetaLabels={ano:'year',banca:'board','orgao':'institution',cargo:'position',disciplina:'subject',materia:'subject',assunto:'topic',subassunto:'subtopic'};
+function smartMetaLine(s){
+ let matches=[...s.matchAll(/(?:^|\s)(Ano|Banca|[ÓO]rg[ãa]o|Cargo|Disciplina|Mat[ée]ria|Assunto|Subassunto)\s*:\s*/gi)];
+ if(!matches.length||matches[0].index!==0)return null;
+ let out={};for(let i=0;i<matches.length;i++){let m=matches[i],v=s.slice(m.index+m[0].length,matches[i+1]?.index??s.length).trim().replace(/[|;]+$/,'').trim(),k=smartMetaLabels[normalize(m[1])];if(k&&v&&v.length<=240)out[k]=k==='year'?(v.match(/\b(?:19|20)\d{2}\b/)?.[0]||''):v}
+ return Object.keys(out).length?out:null;
+}
+function smartAssessment(q){
+ let opts=q.alternatives?.filter(a=>String(a.content||'').trim())||[];
+ return !!(String(q.statement||'').trim()&&opts.length>=2&&(!q.answer||q.answer==='X'||opts.some(a=>a.label===q.answer)));
+}
+function smartQuality(r){return {complete:r.questions.filter(smartAssessment).length,keys:r.questions.filter(q=>q.answer).length,low:r.questions.filter(q=>q.confidence==='low').length,options:r.questions.reduce((n,q)=>n+q.alternatives.filter(a=>a.content.trim()).length,0)}}
+function parseAdaptiveQuestions(rawLines,metadata={},filename=''){
+ const meta=smartMetadata(metadata),docInfo=inferDocumentInfo(rawLines,filename),fileHint=fileSection(filename);
+ const lines=rawLines.flatMap(smartSplitLine),questions=[],key={},globalKeyLines=[];
+ let current=null,active=null,comment=false,section=null,preamble={},raw=[],inTable=false,hadHeader=false;
+ const starts=lines.map(l=>smartStart(l.text));
+ function evidence(i){
+  let labels=new Set(),tf=false;
+  for(let j=i+1;j<Math.min(lines.length,i+100);j++){
+   let text=lines[j].text,st=starts[j],a=smartAlt(text),ans=smartAnswer(text);
+   if(st?.explicit||st&&!labels.size)break;
+   if(st&&labels.size)break;
+   if(a){labels.add(a.label);if(a.tf)tf=true}
+   if(ans==='CERTO'||ans==='ERRADO')tf=true;
+   if(labels.size>=2||tf&&meta.type==='TF')return true;
+  }
+  return labels.size>=2||tf;
+ }
+ function start(st,l){
+  finish();const info={...preamble,...st?.info,...meta};
+  current=qBase({...info,sourceRef:st?.sourceRef||info.sourceRef||'',number:st?.n||questions.length+1,statement:st?.rest||'',type:meta.type==='TF'?'TF':'MC',page:l?.page||1,endPage:l?.page||1,confidence:'low',sourceSection:section});
+  active=null;comment=false;raw=[];preamble={};
+ }
+ function finish(){
+  if(!current)return;
+  current.statement=current.statement.trim();
+  current.alternatives=current.alternatives.map(a=>({...a,content:a.content.trim()}));
+  let present=current.alternatives.filter(a=>a.content);
+  if(current._answer==='CERTO'||current._answer==='ERRADO'||present.length===2&&present.every(a=>/^(certo|errado)$/i.test(a.content)))current.type='TF';
+  if(current.type==='TF'&&!present.length)current.alternatives=[{label:'A',content:'Certo'},{label:'B',content:'Errado'}];
+  if(current.type==='TF'&&present.length>2)current.type='MC';
+  current.answer=useKey(current,current._answer);
+  delete current._answer;
+  const n=current.alternatives.filter(a=>a.content).length;
+  current.confidence=smartAssessment(current)&&(n>=4||current.type==='TF')?'high':'low';
+  current._sourceText=raw.join('\n');
+  if(current.statement||n||current.sourceRef)questions.push(current);
+  current=null;active=null;comment=false;raw=[];
+ }
+ for(let i=0;i<lines.length;i++){
+  const l=lines[i],s=l.text,st=starts[i];
+  if(!s||smartNavigation.test(s))continue;
+  if(inTable){globalKeyLines.push(s);continue}
+  const header=keyHeader.test(s);
+  if(header){
+   const next=lines[i+1]?.text||'',ans=smartAnswer('Gabarito: '+next);
+   if(current&&ans&&/^(?:[ABCDEX]|CERTO|ERRADO|ANULAD[AO]|NUL[AO])$/i.test(next)){current._answer=ans;raw.push(s,next);i++;continue}
+   const look=lines.slice(i+1,i+18).map(x=>x.text);
+   if(Object.keys(keyFromText(look.join('\n'))).length>=1&&look.some(x=>/^\s*\d{1,5}\s*(?:[.\-–:=)]\s*)?(?:[ABCDEX]|CERTO|ERRADO)\s*(?:$|\d|[.;,|])/i.test(x))){
+    finish();inTable=true;continue;
+   }
+  }
+  // Global key can also be printed in the same line as the heading.
+  if(/^gabarito\s*[:\-–]/i.test(s)&&Object.keys(keyFromText(s)).length>=1){finish();globalKeyLines.push(s);inTable=true;continue}
+  let ans=smartAnswer(s);
+  if(ans&&current){current._answer=ans;active=null;comment=false;raw.push(s);continue}
+  const sec=detectSection(s);
+  if(sec&&s.length<=85&&!st){
+   if(current&&!current.statement.trim()&&!current.alternatives.some(a=>a.content)){section=sec;current.sourceSection=sec;if(!meta.subject&&sec.subject)current.subject=sec.subject;raw.push(s);continue}
+   if(!current||current.alternatives.filter(a=>a.content).length>=2||s===s.toUpperCase()&&!current){finish();section=sec;continue}
+  }
+  let mi=smartMetaLine(s);
+  if(mi){if(current&&!active&&!comment&&!current._answer){for(const [k,v] of Object.entries(mi))if(!meta[k]&&v)current[k]=v;raw.push(s)}else Object.assign(preamble,mi);continue}
+  if(st&&(st.explicit||evidence(i)||meta.type==='TF'&&!current)){
+   hadHeader=true;start(st,l);raw.push(s);continue;
+  }
+  if(!current){if(smartAlt(s)||!s)continue;start({rest:s},l);raw.push(s);continue}
+  raw.push(s);current.endPage=l.page||current.page;
+  const comm=s.match(/^(?:coment[áa]rio(?:s)?|explica[çc][ãa]o|justificativa|resolu[çc][ãa]o)\s*[:\-–]\s*(.*)$/i);
+  if(comm){comment=true;active=null;current.explanation+=(current.explanation?'\n':'')+comm[1];continue}
+  if(comment){current.explanation+=(current.explanation?'\n':'')+s;continue}
+  const a=smartAlt(s);
+  if(a){active=a.label;if(a.tf)current.type='TF';const target=current.alternatives.find(x=>x.label===active);if(target)target.content+=(target.content?'\n':'')+a.content;continue}
+  if(active){const target=current.alternatives.find(x=>x.label===active);if(target)target.content+=(target.content?'\n':'')+s}
+  else if(current._answer){current.explanation+=(current.explanation?'\n':'')+s}
+  else current.statement+=(current.statement?'\n':'')+s;
+ }
+ finish();Object.assign(key,keyFromText(globalKeyLines.join('\n')));
+ for(const q of questions){
+  q.answer=useKey(q,key[q.number])||q.answer;
+  if(q.confidence==='high'&&!q.answer)q.confidence='low';
+  assignClassification(q,q.sourceSection,docInfo,fileHint);
+ }
+ // In pasted excerpts, avoid a false "question" consisting exclusively of a
+ // preamble before the first numbered item. Keep explicit incomplete items.
+ const filtered=hadHeader?questions.filter((q,i)=>i!==0||q.alternatives.some(a=>a.content)||q.sourceRef||/^\s*(?:quest[ãa]o|item|\d+\s*[.)])/i.test(q._sourceText)):questions;
+ return {questions:filtered,key,bodyLines:lines,docInfo,fileHint,adaptive:true};
+}
+function smartPreferAdaptive(lines,legacy,meta,filename){
+ // Only run the alternative parser when there is positive evidence of a format
+ // the old parser misses; never sacrifice an already well-formed large import.
+ const count=legacy.questions.length;
+ if(count>=130&&legacy.questions.filter(smartAssessment).length/count>.96)return legacy;
+ const signals=lines.reduce((a,l)=>{const s=l.text.trim();if(/^Q\s*\d{5,12}\b/i.test(s))a.site++;if(/^[A-E]$/i.test(s))a.bare++;if(smartAnswer(s))a.answer++;if(/\([A-E]\)|[a-e]\)/.test(s)&&smartSplitLine(l).length>=3)a.inline++;return a},{site:0,bare:0,answer:0,inline:0});
+ if(!count||signals.site||signals.bare>=2||signals.answer||signals.inline>=1){
+  const candidate=parseAdaptiveQuestions(lines,meta,filename),a=smartQuality(candidate),b=smartQuality(legacy);
+  if(a.complete>b.complete&&a.complete>=b.complete&&a.keys>=Math.min(b.keys,a.complete)||a.complete===b.complete&&a.keys>=b.keys&&(a.keys>b.keys||a.options>b.options)&&a.low<=b.low+2)return candidate;
+ }
+ return legacy;
+}
+function smartTextLines(text){return smartText(text).split('\n').map(text=>({text:text.trim(),page:1})).filter(x=>x.text)}
+function smartParseText(text,meta={},filename='Texto colado'){
+ const lines=smartTextLines(text);
+ if(!lines.length)throw Error('Cole o texto de uma questão ou envie um arquivo.');
+ const adaptive=parseAdaptiveQuestions(lines,meta,filename),legacy=parseQuestions(lines,smartMetadata(meta),filename);
+ const a=smartQuality(adaptive),b=smartQuality(legacy);
+ // Prefer the adaptive parser when it detects the same number of complete
+ // questions and at least as many keys; its source references are richer.
+ return a.complete>b.complete||a.complete===b.complete&&a.keys>=b.keys?adaptive:legacy;
+}
+const smartColKey=k=>normalize(k).replace(/[^a-z0-9]/g,'');
+function smartColumns(o){return Object.fromEntries(Object.entries(o).map(([k,v])=>[smartColKey(k),v]))}
+function smartGet(o,...names){for(const name of names){const k=smartColKey(name);if(Object.hasOwn(o,k)&&o[k]!==undefined&&o[k]!==null&&String(o[k]).trim()!=='')return o[k]}return ''}
+function parseQuestionCsv(text){
+ text=smartText(text);
+ if(!text)return [];
+ let header='',quoted=false;
+ for(let c of text){if(c==='"')quoted=!quoted;if(c==='\n'&&!quoted)break;header+=c}
+ const counts={';':0,',':0,'\t':0};quoted=false;
+ for(const c of header){if(c==='"')quoted=!quoted;if(!quoted&&Object.hasOwn(counts,c))counts[c]++}
+ const delimiter=Object.keys(counts).sort((a,b)=>counts[b]-counts[a])[0];if(!counts[delimiter])throw Error('CSV precisa de cabeçalho e separador (vírgula, ponto e vírgula ou tabulação).');
+ let rows=[],row=[],cell='',inQuotes=false;
+ for(let i=0;i<text.length;i++){
+  const c=text[i];if(c==='"'){if(inQuotes&&text[i+1]==='"'){cell+='"';i++}else if(inQuotes||cell==='')inQuotes=!inQuotes;else cell+=c}
+  else if(c===delimiter&&!inQuotes){row.push(cell);cell=''}
+  else if(c==='\n'&&!inQuotes){row.push(cell);if(row.some(x=>x.trim()))rows.push(row);row=[];cell=''}
+  else cell+=c;
+ }
+ if(inQuotes)throw Error('CSV com aspas não fechadas.');
+ row.push(cell);if(row.some(x=>x.trim()))rows.push(row);
+ const names=rows.shift();if(!names?.length)throw Error('CSV vazio.');
+ if(new Set(names.map(smartColKey)).size!==names.length)throw Error('O CSV contém colunas duplicadas.');
+ if(!names.some(n=>['enunciado','statement','questao','pergunta','question','texto'].includes(smartColKey(n))))throw Error('Cabeçalho CSV não possui coluna enunciado (ou statement).');
+ return rows.map((values,i)=>{if(values.length!==names.length)throw Error('Linha '+(i+2)+' do CSV tem '+values.length+' colunas; esperadas '+names.length+'.');return Object.fromEntries(names.map((n,j)=>[n,values[j]]))});
+}
+function parseQuestionRecords(records,meta={},filename='Arquivo de questões'){
+ const common=smartMetadata(meta);
+ if(!Array.isArray(records)||!records.length||records.length>10000)throw Error('O arquivo precisa conter entre 1 e 10.000 questões.');
+ const questions=records.map((raw,i)=>{
+  if(!raw||typeof raw!=='object'||Array.isArray(raw))throw Error('Questão '+(i+1)+': registro deve ser um objeto.');
+  const o=smartColumns(raw),g=(...keys)=>smartGet(o,...keys);
+  let options=g('alternativas','alternatives','options','opcoes'),alt={};
+  if(Array.isArray(options))options.slice(0,5).forEach((v,j)=>{if(v&&typeof v==='object'){const x=smartColumns(v),label=String(smartGet(x,'label','letra')||keys[j]).toUpperCase();if(keys.includes(label))alt[label]=smartText(smartGet(x,'content','texto','text','valor'))}else alt[keys[j]]=smartText(v)});
+  else if(options&&typeof options==='object')for(const [k,v] of Object.entries(options)){const label=k.toUpperCase();if(keys.includes(label))alt[label]=smartText(v)}
+  for(const k of keys){const v=g(k,'alternativa'+k,'opcao'+k);if(v!=='')alt[k]=smartText(v)}
+  let rawAnswer=smartText(g('gabarito','answer','resposta','respostacorreta','correctanswer'));
+  let type=/^(?:TF|CE|Certo\s*\/\s*Errado|verdadeiro\s*\/\s*falso)$/i.test(String(g('tipo','type')))||/^(?:CERTO|ERRADO|VERDADEIRO|FALSO)$/i.test(rawAnswer)||common.type==='TF'&&Object.keys(alt).length<=2?'TF':'MC';
+  if(type==='TF'&&!Object.keys(alt).length)alt={A:'Certo',B:'Errado'};
+  let info={subject:g('disciplina','materia','subject'),topic:g('assunto','topic'),subtopic:g('subassunto','subtopic'),board:g('banca','board'),year:g('ano','year'),institution:g('orgao','institution'),position:g('cargo','position'),difficulty:g('dificuldade','difficulty')};
+  info=Object.fromEntries(Object.entries(info).filter(([,v])=>v!=='').map(([k,v])=>[k,smartText(v)]));
+  const q=qBase({...info,...common,type,number:Number(g('numero','number'))||i+1,statement:smartText(g('enunciado','statement','questao','pergunta','question','texto')),alternatives:keys.map(label=>({label,content:alt[label]||''})),explanation:smartText(g('comentario','explicacao','justificativa','explanation')),sourceRef:smartText(g('sourceRef','referencia','idexterno','id')||common.sourceRef),sourceUrl:safeSourceUrl(g('sourceUrl','url','link','fonte')||common.sourceUrl),image:safeImg(g('image','imagem'))||null,page:1,endPage:1});
+  if(type==='TF'&&q.alternatives.filter(x=>x.content).length>2)q.type='MC';
+  const normalized=rawAnswer.replace(/^letra\s+/i,'').replace(/^\(([A-E])\)$/i,'$1');q.answer=useKey(q,/^VERDADEIRO$/i.test(normalized)?'CERTO':/^FALSO$/i.test(normalized)?'ERRADO':normalized);
+  if(!q.answer&&rawAnswer){const matches=q.alternatives.filter(a=>a.content&&smartText(a.content)===rawAnswer);if(matches.length===1)q.answer=matches[0].label}
+  q.confidence=smartAssessment(q)&&q.answer?'high':'low';q._sourceText=JSON.stringify(raw,null,2);
+  assignClassification(q,null,{},fileSection(filename));return q;
+ });
+ return {questions,key:{},docInfo:{},fileHint:fileSection(filename)};
+}
+function smartParseFile(text,filename,meta={}){
+ if(/\.json$/i.test(filename)||/^\s*[\[{]/.test(text)){
+  let data;try{data=JSON.parse(text)}catch(e){if(/\.json$/i.test(filename))throw Error('JSON inválido: '+e.message)}
+  if(data!==undefined){const records=Array.isArray(data)?data:data?.questions||data?.questoes||data?.['questões'];if(!Array.isArray(records))throw Error('JSON deve ser uma lista de questões ou um objeto com questions/questoes. Use o modelo do StudyQuest.');return parseQuestionRecords(records,meta,filename)}
+ }
+ if(/\.(?:csv|tsv)$/i.test(filename)||/^\s*(?:enunciado|statement|pergunta|numero|number)\s*[,;\t]/i.test(text))return parseQuestionRecords(parseQuestionCsv(text),meta,filename);
+ return smartParseText(text,meta,filename);
+}
+// Deduplication deliberately preserves accents, punctuation, case and math;
+// option order alone does not make an exact duplicate a new question.
+const sqNormalizeExact=s=>smartText(s).replace(/\s+/g,' ');
+function questionFingerprint(q){
+ if(!q?.statement||!Array.isArray(q.alternatives))return '';
+ const stem=sqNormalizeExact(q.statement),options=q.alternatives.map(a=>sqNormalizeExact(a.content)).filter(Boolean).sort();
+ if(!stem||options.length<2)return '';
+ // If the PDF might contain an unseen illustration, avoid automatic reuse.
+ if(!q.image&&/\b(?:figura|imagem|gr[áa]fico|diagrama|mapa|tirinha|ilustra[çc][ãa]o|tabela|charge)\b/i.test(stem))return '';
+ return JSON.stringify([q.type||'MC',stem,options,q.image||'']);
+}
+function questionAnswerIdentity(q){
+ if(!q.answer)return '';
+ if(q.answer==='X')return 'ANULADA';
+ const contents=q.alternatives.filter(a=>a.label===q.answer);
+ if(contents.length!==1)return '?'+q.answer;
+ const value=sqNormalizeExact(contents[0].content);
+ if(q.alternatives.filter(a=>sqNormalizeExact(a.content)===value).length!==1)return '?'+q.answer;
+ return 'TEXT:'+value;
+}
+function planQuestionDuplicates(incoming,existing){
+ let index=new Map(),items=[];
+ const register=(q,where)=>{const f=questionFingerprint(q);if(f){if(!index.has(f))index.set(f,[]);index.get(f).push({q,...where})}};
+ existing.forEach(q=>register(q,{existingId:q.id}));
+ let exact=0,conflict=0;
+ incoming.forEach((q,i)=>{
+  let f=questionFingerprint(q),candidates=f?index.get(f)||[]:[],answer=questionAnswerIdentity(q);
+  // Reuse only a question with an identical answer (mapping by option text).
+  // An unanswered incoming question may reuse an already corrected version,
+  // but a known incoming answer never replaces an unanswered existing item.
+  let same=candidates.find(c=>questionAnswerIdentity(c.q)===answer||(!answer&&!!questionAnswerIdentity(c.q)));
+  if(same){items.push({kind:same.existingId?'existing':'draft',id:same.existingId,index:same.draftIndex});exact++}
+  else {items.push({kind:candidates.length?'conflict':'new'});if(candidates.length)conflict++;register(q,{draftIndex:i})}
+ });
+ return {items,exact,conflict};
+}
+function updateDraftDiagnostics(){
+ if(!draft||draft.busy)return;
+ draft.duplicates=planQuestionDuplicates(draft.questions,S.questions);
+ if(draft.reuseDuplicates===undefined)draft.reuseDuplicates=true;
+}
+function draftReviewReasons(q,d=draft,i=d?.questions.indexOf(q),numbers=null){
+ const reasons=[];
+ if(!smartAssessment(q))reasons.push('Enunciado, alternativas ou gabarito inválido');
+ if(!q.answer)reasons.push('Sem gabarito');
+ if(!q.subject||!q.topic)reasons.push('Classificação incompleta');
+ if(q.confidence==='low'&&!q.reviewed)reasons.push('Baixa confiança na extração');
+ if(!q.reviewed&&(d?.duplicates?.items[i]?.kind==='conflict'||d?.batchConflicts?.[i]))reasons.push('Gabarito divergente ou questão repetida');
+ if((numbers?numbers.get(q.number):d?.questions.filter(x=>x.number===q.number).length)>1)reasons.push('Numeração repetida');
+ return reasons;
+}
+function draftNeedsReview(q){return draftReviewReasons(q).length>0}
+function draftPendingIndices(d=draft){
+ // Precompute repeated numbers once for large workbooks.
+ if(!d?.questions)return [];
+ const numbers=new Map();for(const q of d.questions)numbers.set(q.number,(numbers.get(q.number)||0)+1);
+ return d.questions.flatMap((q,i)=>draftReviewReasons(q,d,i,numbers).length?[i]:[]);
+}
+function draftVisibleIndices(d=draft){return d.pendingOnly?draftPendingIndices(d):d.questions.map((_,i)=>i)}
+function setDraftFilter(pending){applyDraftFields();draft.pendingOnly=pending;render()}
+function nextDraftPending(){applyDraftFields();if(!draft)return;draft.pendingOnly=true;let indices=draftPendingIndices();if(!indices.length){render();return toast('Nenhuma questão pendente.')}jumpDraft(indices.find(i=>i>draft.idx)??indices[0])}
+function moveDraft(step,review=false){
+ applyDraftFields();if(!draft)return;const old=draft.idx;
+ if(review){draft.questions[old].reviewed=true;updateDraftDiagnostics()}
+ const indices=draftVisibleIndices();
+ const next=step>0?indices.find(i=>i>old):indices.slice().reverse().find(i=>i<old);
+ if(next!==undefined){draft.idx=next;draft.originalPage=draft.questions[next].page;render()}
+ else render();
+}
+function dropIncompleteDraft(){
+ applyDraftFields();if(!draft)return;let valid=draft.questions.filter(smartAssessment),count=draft.questions.length-valid.length;
+ if(!count)return toast('Nenhuma questão estruturalmente incompleta.');
+ if(!valid.length)return toast('Todas estão incompletas. Corrija pelo menos uma antes de remover.');
+ if(!confirm('Excluir da importação '+count+' questão(ões) sem enunciado, alternativas ou gabarito válido? Elas não entrarão no caderno.'))return;
+ draft.questions=valid;draft.idx=Math.min(draft.idx,valid.length-1);draft.originalPage=valid[draft.idx].page;updateDraftDiagnostics();render();
+}
+const IMPORT_TEXT_MAX=12*1024*1024, IMPORT_PDF_MAX=50*1024*1024;
+function beginTextDraft(raw,name,meta={}){
+ let result=smartParseFile(raw,name,meta);
+ if(!result.questions.length)throw Error('Nenhuma questão detectada. Numere as questões e use A), B), C) … ou importe o modelo JSON/CSV.');
+ if(result.questions.length>10000)throw Error('Divida em lotes de até 10.000 questões.');
+ let key={...result.key,...keyFromText(meta.manualKey||'')};
+ const ref=safeSourceUrl(meta.sourceUrl);
+ for(let q of result.questions){q.answer=useKey(q,key[q.number])||q.answer;if(ref&&!q.sourceUrl)q.sourceUrl=ref}
+ draft={busy:false,questions:result.questions,key,idx:0,originalPage:1,pageCount:1,metadata:smartMetadata(meta),autoDocInfo:result.docInfo||{},fileHint:result.fileHint||null,name:meta.name||name.replace(/\.(?:txt|json|csv|tsv)$/i,''),file:{name,size:0},sourceKind:'text',sourceText:raw.slice(0,60000),sourceUrl:ref,warning:'Confira a origem, a classificação e o gabarito. O StudyQuest não inventa respostas.'};
+ updateDraftDiagnostics();render();toast(result.questions.length+' questões encontradas. Revise antes de publicar.');
+}
+async function importTextOrFile(meta){
+ if(draft?.busy||!dbOK)return toast('Aguarde ou verifique o armazenamento local.');
+ const f=selectedQuestionFile;
+ try{
+  if(f&&f.size>IMPORT_TEXT_MAX)throw Error('Arquivo de texto acima de 12 MiB. Divida o material em lotes menores.');
+  const raw=f?await f.text():String(meta.importText||'');
+  if(new Blob([raw]).size>IMPORT_TEXT_MAX)throw Error('Texto acima de 12 MiB.');
+  if(!raw.trim())throw Error('Cole questões ou escolha um arquivo TXT, JSON ou CSV.');
+  beginTextDraft(raw,f?.name||'Questões importadas',meta);
+ }catch(e){toast('Não foi possível importar: '+e.message)}
+}
+async function importDirectUrl(meta){
+ if(draft?.busy||!dbOK)return toast('Aguarde ou verifique o armazenamento local.');
+ const url=safeSourceUrl(meta.directUrl,true);
+ if(!url)return toast('Informe um link direto HTTPS de um PDF, TXT, JSON ou CSV acessível.');
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),90000);
+ draft={busy:true,progress:0,status:'Baixando arquivo público…',questions:[],file:{name:url},name:meta.name||'Importação por link'};render();
+ try{
+  const response=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',signal:controller.signal,cache:'no-store'});
+  if(!response.ok)throw Error('O servidor retornou HTTP '+response.status+'.');
+  if(response.url&&!safeSourceUrl(response.url,true))throw Error('Redirecionamento inseguro.');
+  const contentType=(response.headers.get('content-type')||'').toLowerCase();
+  const pathname=new URL(response.url||url).pathname;let name=decodeURIComponent(pathname.split('/').at(-1)||'questoes');
+  if(contentType.includes('text/html')||/\.html?$/i.test(name))throw Error('Este link abre uma página web, não um arquivo direto. Copie as questões para Texto e arquivos, ou baixe o PDF e envie como arquivo.');
+  const length=Number(response.headers.get('content-length'))||0;
+  if(length>IMPORT_PDF_MAX)throw Error('Arquivo acima do limite de 50 MiB.');
+  let chunks=[],received=0;
+  if(response.body?.getReader){const reader=response.body.getReader();try{for(;;){const x=await reader.read();if(x.done)break;received+=x.value.byteLength;if(received>IMPORT_PDF_MAX){await reader.cancel();throw Error('Arquivo acima de 50 MiB.')}chunks.push(x.value);const bar=$('#import-progress');if(bar&&length)bar.style.width=pct(received,length)+'%';const p=$('#import-progress-text');if(p)p.textContent=(received/1048576).toFixed(1)+' MiB recebidos';}}finally{reader.releaseLock()}}
+  else{const b=await response.arrayBuffer();received=b.byteLength;if(received>IMPORT_PDF_MAX)throw Error('Arquivo acima de 50 MiB.');chunks=[b]}
+  const blob=new Blob(chunks,{type:contentType||'application/octet-stream'}),head=await blob.slice(0,1024).text();
+  if(head.includes('%PDF-')){
+   if(!/\.pdf$/i.test(name))name+='.pdf';
+   selectedPdfFile=new File([blob],name,{type:'application/pdf'});selectedKeyFile=null;draft=null;
+   await parseImport({...meta,sourceUrl:url});return;
+  }
+  if(blob.size>IMPORT_TEXT_MAX)throw Error('Arquivo de texto acima de 12 MiB.');
+  if(/^\s*<(?:!doctype|html|head|body)/i.test(head))throw Error('O link abre uma página HTML. Copie as questões manualmente.');
+  if(!/\.(?:json|csv|tsv|txt)$/i.test(name)){if(contentType.includes('json'))name+='.json';else if(contentType.includes('csv'))name+='.csv';else if(contentType.includes('text/plain'))name+='.txt';else throw Error('Formato não reconhecido. Utilize um link direto PDF, TXT, JSON ou CSV.')}
+  draft=null;beginTextDraft(await blob.text(),name,{...meta,sourceUrl:url});
+ }catch(e){draft=null;render();toast(e instanceof TypeError?'O site bloqueou o acesso direto (CORS) ou está sem conexão. Baixe o arquivo e importe localmente.':e.name==='AbortError'?'O download demorou demais. Tente baixar o arquivo manualmente.':e.message)}
+ finally{clearTimeout(timer)}
+}
+function searchOnlineQuestions(){
+ const query=String($('#internet-query')?.value||'').trim();if(!query)return toast('Digite o concurso, banca ou assunto que quer pesquisar.');
+ window.open('https://www.google.com/search?q='+encodeURIComponent(query+' questões prova concurso filetype:pdf'),'_blank','noopener,noreferrer');
+}
+function exportQuestionPack(){
+ const list=filterQuestions(filters);if(!list.length)return toast('Nenhuma questão nos filtros atuais.');
+ if(!confirm('Exportar '+list.length+' questão(ões) filtradas com gabaritos e comentários, sem seu histórico e anotações? Respeite os direitos de uso do conteúdo.'))return;
+ const fields=['number','statement','alternatives','answer','type','subject','topic','subtopic','board','year','institution','position','difficulty','explanation','sourceRef','sourceUrl','image'];
+ const questions=list.map(q=>Object.fromEntries(fields.filter(k=>q[k]!==undefined&&q[k]!==null).map(k=>[k,q[k]])));
+ fileDownload(new Blob([JSON.stringify({format:'studyquest-questions',version:1,questions},null,2)],{type:'application/json'}),'StudyQuest-questoes-'+day()+'.json');toast('Pacote de questões exportado.');
+}
+function downloadQuestionTemplate(format){
+ const sample={number:1,statement:'Qual é o resultado de 2 + 2?',alternatives:[{label:'A',content:'3'},{label:'B',content:'4'},{label:'C',content:'5'},{label:'D',content:'6'},{label:'E',content:'7'}],answer:'B',subject:'Matemática',topic:'Operações básicas',board:'Autoral',explanation:'2 + 2 = 4.'};
+ if(format==='json')fileDownload(new Blob([JSON.stringify({format:'studyquest-questions',version:1,questions:[sample]},null,2)],{type:'application/json'}),'StudyQuest-modelo.json');
+ else fileDownload(new Blob(['\ufeffnumero;enunciado;A;B;C;D;E;gabarito;disciplina;assunto;banca;ano;orgao;cargo;comentario;fonte\n1;"Qual é o resultado de 2 + 2?";3;4;5;6;7;B;Matemática;Operações básicas;Autoral;;;;"2 + 2 = 4.";\n'],{type:'text/csv;charset=utf-8'}),'StudyQuest-modelo.csv');
+}
+
+// Local multi-PDF queue. PDF workers are released after extraction; only the active
+// document is reopened for preview. File contents never leave the import pipeline.
+let selectedPdfFiles=[], batchImport=null;
+const MAX_BATCH_PDFS=40;
+function pdfFileIdentity(f){return [f.name,f.size,f.lastModified].join('\u0000')}
+function choosePdfFiles(files){
+ const next=Array.from(files||[]).filter(f=>/\.pdf$/i.test(f.name)||f.type==='application/pdf');
+ if(!next.length)return toast('Selecione arquivos PDF.');
+ const unique=new Map([...selectedPdfFiles,...next].map(f=>[pdfFileIdentity(f),f]));
+ if(unique.size>MAX_BATCH_PDFS)return toast('Selecione até '+MAX_BATCH_PDFS+' PDFs por lote.');
+ selectedPdfFiles=[...unique.values()];selectedPdfFile=selectedPdfFiles[0]||null;
+ refreshPdfSelection();
+}
+function removeSelectedPdf(index){selectedPdfFiles.splice(index,1);selectedPdfFile=selectedPdfFiles[0]||null;refreshPdfSelection()}
+function refreshPdfSelection(){
+ const el=$('#pdf-selection');if(el)el.innerHTML=pdfSelectionMarkup();
+ const label=$('#pdf-file-label');if(label)label.textContent=selectedPdfFiles.length>1?selectedPdfFiles.length+' PDFs selecionados':selectedPdfFile?.name||'Clique ou arraste os PDFs aqui';
+}
+function pdfSelectionMarkup(){
+ return selectedPdfFiles.length?'<div class="stack batch-files">'+selectedPdfFiles.map((f,i)=>'<div class="row between"><small class="wrap">'+esc(f.name)+'</small>'+btn('Remover','pdf-selection-remove','close','ghost sm','type="button" data-index="'+i+'"')+'</div>').join('')+'</div>':'';
+}
+function setBatchProgress(status,progress){
+ if(!batchImport)return;batchImport.status=status;batchImport.progress=progress;
+ const label=$('#import-progress-text'),bar=$('#import-progress');if(label)label.textContent=status;if(bar)bar.style.width=progress+'%';
+}
+function batchFileMeta(meta,file){return {...meta,name:(meta.name?meta.name+' — ':'')+file.name.replace(/\.pdf$/i,''),manualKey:''}}
+async function parseSelectedPdfs(meta){
+ if(selectedPdfFiles.length<=1)return parseImport(meta);
+ if(draft?.busy||!dbOK)return toast('Aguarde ou verifique o armazenamento local.');
+ if(selectedKeyFile||String(meta.manualKey||'').trim())return toast('Cada PDF precisa do próprio gabarito. Remova o gabarito separado/digitado e associe-o ao arquivo durante a revisão.');
+ const files=selectedPdfFiles.slice();
+ batchImport={entries:files.map(file=>({file,status:'waiting',draft:null,error:''})),active:-1,busy:true,status:'Preparando PDFs…',progress:0};
+ const batch=batchImport;draft={busy:true,questions:[],status:batch.status};render();
+ for(let i=0;i<batch.entries.length;i++){
+  const e=batch.entries[i];e.status='reading';render();
+  try{
+   if(e.file.size>IMPORT_PDF_MAX)throw Error('PDF acima de 50 MiB. Divida o arquivo em partes menores.');
+   e.draft=await parsePdfDraft(e.file,null,batchFileMeta(meta,e.file),(status,p)=>setBatchProgress('PDF '+(i+1)+' de '+files.length+' · '+status,(i+p/100)/files.length*100),false);
+   e.status='ready';
+  }catch(error){e.status='error';e.error=String(error.message||error)}
+ }
+ batch.busy=false;batch.active=batch.entries.findIndex(e=>e.status==='ready');
+ draft=batch.active>=0?batch.entries[batch.active].draft:{busy:false,questions:[]};
+ if(batch.active>=0)updateDraftDiagnostics();
+ render();toast(batch.entries.filter(e=>e.status==='ready').length+' de '+files.length+' PDFs lidos. Confira as pendências antes de publicar.');
+}
+function releaseDraftPreview(d){if(d?.pdf){const pdf=d.pdf;d.pdf=null;pdf.destroy().catch(()=>{})}}
+function openDraftPreview(){
+ const d=draft;if(!d||d.busy||d.sourceKind!=='pdf'||!$('#pdf-preview'))return;
+ if(d.pdf){showPdfPage(d.pdf,d.originalPage,$('#pdf-preview'));return}
+ if(!d.previewPromise){
+  d.previewPromise=loadPDF(d.file).then(pdf=>{
+   if(draft!==d||d.busy||route!=='import'){pdf.destroy().catch(()=>{});return}
+   d.pdf=pdf;const holder=$('#pdf-preview');if(holder)showPdfPage(pdf,d.originalPage,holder);
+  }).catch(e=>{const h=$('#pdf-preview');if(draft===d&&h)h.textContent='Não foi possível abrir a prévia: '+e.message}).finally(()=>{d.previewPromise=null});
+ }
+}
+function chooseBatchEntry(i){
+ if(!batchImport||batchImport.busy||batchImport.entries[i]?.status!=='ready')return;
+ applyDraftFields();releaseDraftPreview(draft);batchImport.active=i;draft=batchImport.entries[i].draft;updateDraftDiagnostics();render();
+}
+function removeFailedBatchEntry(i){
+ const e=batchImport?.entries[i];if(!e||e.status!=='error'||batchImport.busy)return;
+ if(!confirm('Retirar este PDF que não pôde ser lido? As outras importações serão mantidas.'))return;
+ e.status='excluded';render();
+}
+function cancelImport(){
+ if(!confirm('Cancelar a importação? Apenas alterações ainda não publicadas serão descartadas.'))return;
+ releaseDraftPreview(draft);draft=null;batchImport=null;selectedPdfFiles=[];selectedPdfFile=selectedKeyFile=selectedQuestionFile=null;render();
+}
+function batchReviewPlan(){
+ const entries=batchImport?.entries.filter(e=>e.status==='ready')||[];
+ const all=entries.flatMap(e=>e.draft.questions);
+ // Compute across the whole queue, not only the currently visible file.
+ const combined=planQuestionDuplicates(all,S.questions);
+ let offset=0;
+ for(const e of entries){
+  const d=e.draft,count=d.questions.length;
+  d.batchConflicts=combined.items.slice(offset,offset+count).map(x=>x.kind==='conflict');
+  offset+=count;
+ }
+ return {entries,all,combined};
+}
+function batchSummaryMarkup(){
+ const b=batchImport;if(!b)return '';
+ if(!b.busy)batchReviewPlan();
+ const rows=b.entries.map((e,i)=>{
+  const q=e.draft?.questions||[],pending=e.status==='ready'?draftPendingIndices(e.draft).length:0;
+  const label=e.status==='ready'?q.length+' questões · '+pending+' pendentes'+(e.draft.warning?' · confira avisos do PDF':''):e.status==='published'?'Publicado':e.status==='error'?'Falha na leitura: '+e.error:e.status==='excluded'?'Retirado':e.status==='reading'?'Lendo…':'Na fila';
+  return '<div class="batch-row '+(i===b.active?'active':'')+'"><div class="stack" style="gap:4px"><strong class="wrap">'+esc(e.file.name)+'</strong><small class="wrap">'+esc(label)+'</small></div>'+(e.status==='ready'&&!b.busy?btn(i===b.active?'Selecionado':'Revisar','batch-select','book',i===b.active?'primary sm':'sm','data-index="'+i+'" '+(i===b.active?'disabled':'')):e.status==='error'&&!b.busy?btn('Retirar','batch-exclude','close','ghost sm','data-index="'+i+'"'):'')+'</div>';
+ }).join('');
+ const ready=b.entries.filter(e=>e.status==='ready'),failed=b.entries.filter(e=>e.status==='error').length,total=ready.reduce((n,e)=>n+e.draft.questions.length,0),pending=ready.reduce((n,e)=>n+draftPendingIndices(e.draft).length,0);
+ return '<section class="panel stack batch-panel"><div class="row between wrap-row"><div><h2>Importação múltipla</h2><small>'+b.entries.length+' PDFs · '+total+' questões prontas para revisão · '+pending+' pendências</small></div>'+(!b.busy?btn('Cancelar lote','cancel-draft','close','ghost sm')+btn('Publicar todos os cadernos','batch-publish','check','primary',ready.length&&!failed?'':'disabled'):'')+'</div>'+(failed&&!b.busy?'<div class="callout">Retire explicitamente os PDFs com falha antes de publicar os demais. Nenhum arquivo com falha é publicado.</div>':'')+'<div class="batch-files">'+rows+'</div>'+(b.busy?'<div class="progress"><span id="import-progress" style="width:'+b.progress+'%"></span></div><small id="import-progress-text">'+esc(b.status)+'</small>':'')+'</section>';
+}
+async function publishBatch(){
+ const b=batchImport;if(!b||b.busy||b.entries.some(e=>e.status==='error'))return;
+ applyDraftFields();const {entries,all,combined}=batchReviewPlan();if(!entries.length)return;
+ const bad=entries.find(e=>e.draft.questions.some(q=>!smartAssessment(q)));
+ if(bad){chooseBatchEntry(b.entries.indexOf(bad));draft.pendingOnly=true;draft.idx=draft.questions.findIndex(q=>!smartAssessment(q));draft.originalPage=draft.questions[draft.idx].page;render();return toast('Corrija as questões estruturalmente incompletas antes de publicar todos.')}
+ const missing=all.filter(q=>!q.answer).length,pending=entries.reduce((n,e)=>n+draftPendingIndices(e.draft).length,0);
+ const warnings=entries.filter(e=>e.draft.warning).length;
+ if(!confirm('Publicar '+entries.length+' cadernos com '+all.length+' questões?'+(pending?' Há '+pending+' pendências de revisão.':'')+(warnings?' '+warnings+' PDFs têm avisos de extração.':'')+(missing?' '+missing+' sem gabarito.':'')+(combined.conflict?' '+combined.conflict+' possíveis conflitos de gabarito serão mantidos separados.':'')))return;
+ releaseDraftPreview(draft);b.busy=true;let added=0,reused=0,done=0;
+ for(const e of entries){
+  b.active=b.entries.indexOf(e);draft=e.draft;setBatchProgress('Publicando '+(done+1)+' de '+entries.length+' · '+e.file.name,done/entries.length*100);render();
+  const result=await publishDraft({batch:true});
+  if(!result)break;
+  e.status='published';e.draft=null;done++;added+=result.newCount;reused+=result.reused;
+ }
+ b.busy=false;
+ if(done===entries.length){batchImport=null;draft=null;selectedPdfFiles=[];selectedPdfFile=selectedKeyFile=selectedQuestionFile=null;go('notebooks');toast(done+' cadernos publicados · '+added+' novas · '+reused+' reutilizadas.');return}
+ b.active=b.entries.findIndex(e=>e.status==='ready');draft=b.entries[b.active].draft;updateDraftDiagnostics();render();toast(done+' cadernos publicados. Os restantes continuam no lote para tentar novamente.');
+}
+async function attachDraftKey(file){
+ if(!draft||draft.busy||!file)return;
+ applyDraftFields();const d=draft;d.busy=true;d.status='Lendo gabarito do PDF selecionado…';d.progress=0;render();let pdf;
+ try{
+  if(file.size>IMPORT_PDF_MAX)throw Error('Gabarito acima de 50 MiB.');
+  pdf=await loadPDF(file);const text=(await extractPDF(pdf)).lines.map(l=>l.text).join('\n'),key=keyFromText(text);
+  if(!Object.keys(key).length)throw Error('Nenhum par de número e resposta reconhecido.');
+  let applied=0;for(const q of d.questions){const answer=useKey(q,key[q.number]);if(answer){q.answer=answer;applied++}}
+  d.key={...d.key,...key};toast(applied+' gabaritos associados ao PDF selecionado.');
+ }catch(e){toast('Não foi possível vincular o gabarito: '+e.message)}
+ finally{if(pdf)await pdf.destroy().catch(()=>{});d.busy=false;updateDraftDiagnostics();render()}
+}
+
+/* Pure model: independently sync each question, attempt, notebook, document,
+   note, review, flag, result, profile and active session. */
+const SQ_ARRAYS=['questions','notebooks','documents','attempts','results'];
+const SQ_MAPS=['notes','flags','reviews'];
+const SQ_KIND=new Set([...SQ_ARRAYS,...SQ_MAPS,'profile','session']);
+const SQ_VALID_ID=/^[a-zA-Z0-9_-]{1,200}$/;
+const sqKey=(kind,id)=>kind+'|'+id;
+const sqCanonical=x=>JSON.stringify(x,(_k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
+const sqSame=(a,b)=>a===b||(a!==undefined&&b!==undefined&&sqCanonical(a)===sqCanonical(b));
+function sqEncode(state,positionBase=null){
+ const out=new Map();
+ const add=(kind,id,value,position=0)=>{
+  if(typeof id!=='string'||!SQ_VALID_ID.test(id)||id==='__proto__'||id==='constructor'||id==='prototype')throw Error('Identificador de registro incompatível. Exporte um backup.');
+  out.set(sqKey(kind,id),{kind,id,record:{position,value:structuredClone(value)}});
+ };
+ for(const kind of SQ_ARRAYS){
+  let max=-1;
+  if(positionBase)for(const r of positionBase.values())if(r.kind===kind)max=Math.max(max,Number(r.record.position)||0);
+  for(const [position,v] of (state[kind]||[]).entries()){
+   const prior=positionBase?.get(sqKey(kind,v.id));
+   add(kind,v.id,v,positionBase?(prior?Number(prior.record.position)||0:++max):position);
+  }
+ }
+ for(const kind of SQ_MAPS)for(const [id,v] of Object.entries(state[kind]||{}))add(kind,id,v);
+ if(!sqSame(state.profile,initState().profile))add('profile','one',state.profile);
+ if(state.session){const session={...state.session};delete session.lastTick;add('session','one',session)}
+ return out;
+}
+function sqValidRecord(row){
+ return !!row&&SQ_KIND.has(row.kind)&&typeof row.id==='string'&&SQ_VALID_ID.test(row.id)&&!['__proto__','constructor','prototype'].includes(row.id)&&
+ (row.deleted===true||row.record&&typeof row.record==='object'&&Object.hasOwn(row.record,'value')&&
+ (!SQ_ARRAYS.includes(row.kind)||row.record.value?.id===row.id));
+}
+function sqApplyDelta(map,changes){
+ const out=new Map(map);
+ for(const row of changes){if(!sqValidRecord(row))throw Error('Registro inválido recebido da nuvem.');
+  const key=sqKey(row.kind,row.id);
+  if(row.deleted===true)out.delete(key);
+  else out.set(key,{kind:row.kind,id:row.id,record:row.record});
+ }
+ return out;
+}
+function sqDecode(map){
+ const s=initState(),arrays=Object.fromEntries(SQ_ARRAYS.map(k=>[k,[]]));
+ for(const row of map.values()){
+  if(!sqValidRecord(row))throw Error('Estado inválido recebido da nuvem.');
+  const v=structuredClone(row.record.value);
+  if(SQ_ARRAYS.includes(row.kind))arrays[row.kind].push({v,p:Number(row.record.position)||0,id:row.id});
+  else if(SQ_MAPS.includes(row.kind))s[row.kind][row.id]=v;
+  else if(row.kind==='profile'&&row.id==='one')s.profile=v;
+  else if(row.kind==='session'&&row.id==='one')s.session={...v,lastTick:Date.now()};
+ }
+ for(const k of SQ_ARRAYS)s[k]=arrays[k].sort((a,b)=>a.p-b.p||String(a.v.at||a.v.createdAt||'').localeCompare(String(b.v.at||b.v.createdAt||''))||a.id.localeCompare(b.id)).map(x=>x.v);
+ // An attempt's order must follow chronology, even when two devices create
+ // attempts at the same original array position.
+ s.attempts.sort((a,b)=>String(a.at||'').localeCompare(String(b.at||''))||a.id.localeCompare(b.id));
+ s.results.sort((a,b)=>String(a.at||'').localeCompare(String(b.at||''))||a.id.localeCompare(b.id));
+ if(!validBackup({format:'studyquest-backup',version:1,state:s}))throw Error('Os dados recebidos são incompatíveis. Seus dados locais foram preservados.');
+ // Deleted question IDs may appear in a session/notebook on another device;
+ // the existing app ignores missing IDs. Do not remove histories implicitly.
+ return s;
+}
+function sqDiff(base,next){
+ const changes=[];
+ for(const [k,v] of next)if(!sqSame(base.get(k),v))changes.push({...v,deleted:false});
+ for(const [k,v] of base)if(!next.has(k))changes.push({kind:v.kind,id:v.id,deleted:true,record:null});
+ return changes;
+}
+function sqMerge(base,local,remote,choice=null){
+ const all=new Set([...base.keys(),...local.keys(),...remote.keys()]),merged=new Map(),conflicts=[];
+ for(const key of all){
+  const b=base.get(key),l=local.get(key),r=remote.get(key);
+  const lc=!sqSame(b,l),rc=!sqSame(b,r);
+  let value;
+  if(lc&&rc&&!sqSame(l,r)){
+   conflicts.push({key,kind:(l||r||b).kind,id:(l||r||b).id});
+   value=choice==='cloud'?r:l;
+  }else value=lc?l:r;
+  if(value!==undefined)merged.set(key,value);
+ }
+ return {merged,conflicts};
+}
+function sqBatches(changes,max=200,bytes=1500000){
+ const result=[];let part=[],size=2;
+ for(const change of changes){const n=new TextEncoder().encode(JSON.stringify(change)).length+1;
+  if(part.length&&(part.length>=max||size+n>bytes)){result.push(part);part=[];size=2}
+  part.push(change);size+=n;
+ }
+ if(part.length)result.push(part);
+ return result;
+}
+
+/* Cloud adapter for StudyQuest. No external scripts, passwords, service keys
+   or database credentials are persisted. Auth is through the Supabase REST API. */
+const SQ_SESSION_STORAGE='studyquest.cloud.session.v1';
+const SQ_WEB=typeof location!=='undefined'&&/^https?:$/.test(location.protocol);
+let cloudSession=null, cloudMeta={revision:0,records:new Map()}, cloudBusy=false,
+ cloudSwitching=false, cloudTimer=null, cloudRefreshPromise=null, cloudExpired=false,
+ cloudStatus='Modo local', cloudDetail='Dados neste dispositivo', cloudConflict=[], cloudAuthMode='login',
+ cloudRecovery=false, cloudLastSync=0, cloudPending=false, cloudEpoch=0;
+
+function sqSessionValid(s){return !!(s&&typeof s.access_token==='string'&&typeof s.refresh_token==='string'&&s.user&&/^[a-f0-9-]{36}$/i.test(s.user.id)&&Number.isFinite(s.expires_at))}
+function sqReadSession(){try{const s=JSON.parse(localStorage.getItem(SQ_SESSION_STORAGE)||'null');return sqSessionValid(s)?s:null}catch{return null}}
+function sqPersistSession(s){try{if(s)localStorage.setItem(SQ_SESSION_STORAGE,JSON.stringify(s));else localStorage.removeItem(SQ_SESSION_STORAGE)}catch{}}
+function sqSessionFrom(data,user=data?.user){
+ const s={access_token:data?.access_token,refresh_token:data?.refresh_token,expires_at:Number(data?.expires_at)||Math.floor(Date.now()/1000)+(Number(data?.expires_in)||3600),user:{id:user?.id,email:user?.email||''}};
+ if(!sqSessionValid(s))throw Error('Sessão inválida recebida do serviço de autenticação.');
+ return s;
+}
+function sqAccountId(){return cloudSession?.user?.id||null}
+function sqAccountDbName(uid){return uid?'studyquest-portable-v1-user-'+uid:'studyquest-portable-v1'}
+function sqOnline(){return SQ_WEB&&(typeof navigator==='undefined'||navigator.onLine!==false)}
+function sqSetStatus(title,detail=''){
+ cloudStatus=title;cloudDetail=detail;
+ if(typeof document!=='undefined')for(const node of document.querySelectorAll('[data-cloud-status]'))node.textContent=title;
+ if(typeof document!=='undefined')for(const node of document.querySelectorAll('[data-cloud-detail]'))node.textContent=detail;
+ if(typeof document!=='undefined')for(const node of document.querySelectorAll('[data-cloud-conflicts]'))node.hidden=!cloudConflict.length;
+ if(typeof document!=='undefined')for(const node of document.querySelectorAll('[data-cloud-expired]'))node.hidden=!cloudExpired;
+}
+function sqErrorText(e){
+ if(e?.name==='AbortError')return 'A conexão demorou demais. Tente novamente.';
+ if(e?.status===404||e?.code==='PGRST202'||e?.code==='42P01')return 'Banco ainda não configurado. Execute o SQL enviado no painel do Supabase.';
+ if(e?.status===401||e?.code==='refresh_token_not_found')return 'Sessão expirada. Entre novamente.';
+ if(e instanceof TypeError)return 'Sem conexão com o Supabase. As mudanças continuam no dispositivo.';
+ return String(e?.message||'Não foi possível sincronizar.').slice(0,220);
+}
+async function sqFetch(path,{method='GET',body,token=null,timeout=20000,raw=false,headers={}}={}){
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeout);
+ const opts={method,headers:{apikey:SQ_CLOUD_CONFIG.publicKey,...(token?{Authorization:'Bearer '+token}:{}),...headers},signal:controller.signal,cache:'no-store'};
+ if(body!==undefined){if(body instanceof Blob||body instanceof ArrayBuffer)opts.body=body;else{opts.headers['Content-Type']='application/json';opts.body=JSON.stringify(body)}}
+ try{
+  const r=await fetch(SQ_CLOUD_CONFIG.url.replace(/\/$/,'')+path,opts);
+  if(raw&&r.ok)return await r.blob();
+  const text=await r.text();let data;try{data=text?JSON.parse(text):null}catch{data=null}
+  if(!r.ok){let e=Error(data?.msg||data?.message||data?.error_description||data?.error||'HTTP '+r.status);e.status=r.status;e.code=data?.code||data?.error_code;throw e}
+  return data;
+ }finally{clearTimeout(timer)}
+}
+async function sqRefresh(force=false){
+ if(!cloudSession)throw Error('Entre na sua conta.');
+ if(!force&&cloudSession.expires_at>Date.now()/1000+75&&!cloudExpired)return cloudSession.access_token;
+ if(cloudExpired&&!force)throw Error('Sessão expirada. Entre novamente.');
+ if(cloudRefreshPromise)return cloudRefreshPromise;
+ const uid=cloudSession.user.id,refresh=cloudSession.refresh_token;
+ cloudRefreshPromise=(async()=>{
+  try{
+   let result=await sqFetch('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:{refresh_token:refresh}});
+   const next=sqSessionFrom(result,result.user||cloudSession.user);
+   if(next.user.id!==uid||sqAccountId()!==uid)throw Error('Conta alterada durante a atualização da sessão.');
+   cloudSession=next;cloudExpired=false;sqPersistSession(next);return next.access_token;
+  }catch(e){if(e.status===400||e.status===401||e.status===403){cloudExpired=true;sqSetStatus('Sessão expirada','Entre novamente. Seus dados locais estão preservados.')}throw e}
+ })().finally(()=>{cloudRefreshPromise=null});
+ return cloudRefreshPromise;
+}
+async function sqAuthed(path,opts={}){
+ const uid=sqAccountId();if(!uid)throw Error('Entre na sua conta.');
+ let token=await sqRefresh();
+ try{return await sqFetch(path,{...opts,token})}
+ catch(e){
+  if(e.status!==401||sqAccountId()!==uid)throw e;
+  token=await sqRefresh(true);return sqFetch(path,{...opts,token});
+ }
+}
+const sqRpc=(name,body)=>sqAuthed('/rest/v1/rpc/'+name,{method:'POST',body,timeout:60000});
+function sqStoredMeta(value){
+ let revision=Number(value?.revision);
+ if(!Number.isSafeInteger(revision)||revision<0||!Array.isArray(value.records))return {revision:0,records:new Map()};
+ try{return {revision,records:sqApplyDelta(new Map(),value.records)}}catch{return {revision:0,records:new Map()}}
+}
+function sqMetaPayload(){return {revision:cloudMeta.revision,records:[...cloudMeta.records.values()]}}
+async function sqStoreBoth(){
+ const snapshot=structuredClone(S),meta=sqMetaPayload();
+ persist=persist.catch(()=>{}).then(()=>new Promise((resolve,reject)=>{
+  const tx=db.transaction('app','readwrite'),os=tx.objectStore('app');os.put(snapshot,'state');os.put(meta,'cloud-meta');
+  tx.oncomplete=()=>resolve(true);tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||Error('Banco cancelado'));
+ }));
+ return persist;
+}
+function sqLoadState(stored){
+ S=stored?.version===1?stored:initState();
+ if(S.session){
+  S.session.qids=S.session.qids.filter(qid=>qBy(qid));
+  S.session.index=Math.max(0,Math.min(S.session.index,S.session.qids.length-1));
+  S.session.lastTick=Date.now();if(!S.session.qids.length)S.session=null;
+ }
+}
+function sqHasStudyData(s){return !!(s?.questions?.length||s?.documents?.length||s?.notebooks?.length||s?.attempts?.length||s?.results?.length||Object.keys(s?.notes||{}).length||Object.keys(s?.flags||{}).length||Object.keys(s?.reviews||{}).length||s?.session)}
+function sqSafeToApply(){
+ // Never replace a draft, open edit form, or active study session underneath
+ // the user. On those screens, uploads can still proceed when remote is unchanged.
+ if(draft||route==='study'||$('#modal-root')?.childElementCount)return false;
+ const active=document.activeElement;
+ return !active||!['INPUT','TEXTAREA','SELECT'].includes(active.tagName);
+}
+function sqQueue(delay=2800){
+ if(!cloudSession||cloudSwitching)return;
+ cloudPending=true;
+ if(!cloudBusy&&!cloudConflict.length)sqSetStatus(sqOnline()?'Alterações pendentes':'Offline — salvo localmente','Sincronização automática quando houver conexão.');
+ clearTimeout(cloudTimer);cloudTimer=setTimeout(()=>sqSync(),delay);
+}
+async function sqPull(){
+ for(let attempt=0;attempt<4;attempt++){
+  const since=cloudMeta.revision,remote=new Map(cloudMeta.records);let until=null,k='',i='',restart=false;
+  for(let page=0;page<10000;page++){
+   const result=await sqRpc('studyquest_v1_pull',{p_since:since,p_until:until,p_after_kind:k,p_after_id:i,p_limit:200});
+   if(result?.retry){restart=true;break}
+   if(!result||!Number.isSafeInteger(result.revision)||result.revision<since||!Array.isArray(result.items))throw Error('Resposta de sincronização inválida.');
+   until=result.revision;
+   for(const row of result.items){
+    if(!sqValidRecord(row))throw Error('Registro inválido recebido. Nenhum dado local foi apagado.');
+    const key=sqKey(row.kind,row.id);
+    if(row.deleted)remote.delete(key);else remote.set(key,{kind:row.kind,id:row.id,record:row.record});
+   }
+   if(!result.more)return {revision:until,records:remote};
+   const last=result.items.at(-1);if(!last||last.kind===k&&last.id===i)throw Error('Paginação da nuvem inválida.');
+   k=last.kind;i=last.id;
+  }
+  if(!restart)throw Error('Número de páginas de sincronização excessivo.');
+  await new Promise(r=>setTimeout(r,300*(attempt+1)));
+ }
+ throw Error('Outro dispositivo está atualizando muitos dados. Tente novamente em instantes.');
+}
+function sqPathForUser(path,uid=sqAccountId()){
+ return typeof path==='string'&&uid&&path.startsWith(uid+'/')&&/^[a-f0-9-]{36}\/[a-zA-Z0-9_-]{1,200}\/[a-f0-9]{64}\.pdf$/i.test(path);
+}
+function sqStoragePath(path){return '/storage/v1/object/'+encodeURIComponent(SQ_CLOUD_CONFIG.bucket)+'/'+path.split('/').map(encodeURIComponent).join('/')}
+async function sqCloudReadPdf(docId){
+ if(!sqOnline()||!cloudSession||cloudExpired)return null;
+ const d=docBy(docId),path=d?.cloudPdf;
+ if(!sqPathForUser(path))return null;
+ const uid=sqAccountId();
+ const blob=await sqAuthed(sqStoragePath(path).replace('/object/','/object/authenticated/'),{raw:true,timeout:120000});
+ if(uid!==sqAccountId())throw Error('Conta alterada.');
+ await dbOp('pdfs','readwrite',os=>os.put(blob,docId));
+ return blob;
+}
+async function sqUploadPdfs(){
+ const uid=sqAccountId();let pending=0,updated=0,error='';
+ // Originals are immutable. A hash-specific path prevents stale content from
+ // overwriting a PDF with the same document ID restored on another device.
+ for(const doc of [...S.documents]){
+  if(uid!==sqAccountId())break;
+  if(sqPathForUser(doc.cloudPdf,uid))continue;
+  try{
+   const blob=await dbOp('pdfs','readonly',os=>os.get(doc.id));
+   if(!blob)continue; // imported on another device; metadata may arrive first
+   if(!SQ_VALID_ID.test(doc.id)||blob.size>52428800)throw Error('PDF acima do limite de 50 MiB ou identificador incompatível.');
+   const hash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',await blob.arrayBuffer()))].map(x=>x.toString(16).padStart(2,'0')).join('');
+   const path=uid+'/'+doc.id+'/'+hash+'.pdf';
+   sqSetStatus('Enviando PDFs','Os estudos continuam salvos localmente.');
+   await sqAuthed(sqStoragePath(path),{method:'POST',body:blob,headers:{'Content-Type':'application/pdf','x-upsert':'true'},timeout:120000});
+   if(uid!==sqAccountId())break;
+   const actual=docBy(doc.id);if(actual){actual.cloudPdf=path;updated++}
+  }catch(e){pending++;error=sqErrorText(e)}
+ }
+ if(updated){await save();cloudPending=true}
+ return {pending,updated,error};
+}
+async function sqSync({manual=false,choice=null}={}){
+ if(!cloudSession||cloudSwitching||!dbOK)return false;
+ if(cloudBusy){if(manual)toast('A sincronização já está em andamento.');return false}
+ if(!sqOnline()){sqSetStatus('Offline — salvo localmente','Sincronização automática ao voltar a ter internet.');return false}
+ if(cloudExpired){sqSetStatus('Sessão expirada','Entre novamente. Seus dados permanecem neste aparelho.');return false}
+ if(cloudConflict.length&&!choice){sqSetStatus('Conflito de sincronização','Abra Conta para resolver sem perder alterações.');return false}
+ cloudBusy=true;cloudPending=false;clearTimeout(cloudTimer);cloudConflict=[];
+ const uid=sqAccountId(),epoch=cloudEpoch;
+ try{
+  sqSetStatus('Sincronizando…','Verificando alterações da conta.');
+  // Ensure the last local save really reached disk before using it.
+  await persist;
+  const incoming=await sqPull();
+  if(uid!==sqAccountId()||epoch!==cloudEpoch)throw Error('Conta alterada.');
+  const local=sqEncode(S,cloudMeta.records), remoteChanged=sqDiff(cloudMeta.records,incoming.records).length>0;
+  if(remoteChanged&&!sqSafeToApply()){
+   sqSetStatus('Atualização disponível','Feche a edição ou saia da sessão para receber as alterações.');
+   return false;
+  }
+  const outcome=sqMerge(cloudMeta.records,local,incoming.records,choice);
+  if(outcome.conflicts.length&&!choice){
+   cloudConflict=outcome.conflicts;sqSetStatus('Conflito de sincronização',outcome.conflicts.length+' registro(s) editados em mais de um dispositivo.');return false;
+  }
+  const stateChanged=sqDiff(local,outcome.merged).length>0;
+  // Compute/decode before changing the local base. Persist state + revision in
+  // one transaction, then send only local changes. New edits during requests
+  // are retained in S and picked up by the next pass.
+  const nextState=stateChanged?sqDecode(outcome.merged):S;
+  const prevMeta=cloudMeta,prevState=S;
+  cloudMeta=incoming;S=nextState;
+  try{if(stateChanged||incoming.revision!==prevMeta.revision)await sqStoreBoth()}catch(e){cloudMeta=prevMeta;S=prevState;throw e}
+  if(stateChanged&&sqSafeToApply())render();
+  const changes=sqDiff(cloudMeta.records,outcome.merged);
+  const batches=sqBatches(changes);
+  for(let n=0;n<batches.length;n++){
+   sqSetStatus('Sincronizando…','Enviando lote '+(n+1)+' de '+batches.length+'.');
+   const result=await sqRpc('studyquest_v1_push',{p_expected:cloudMeta.revision,p_changes:batches[n]});
+   if(!result?.ok){const e=Error('Outro dispositivo salvou antes deste. Atualizando a revisão…');e.retry=true;throw e}
+   if(!Number.isSafeInteger(result.revision)||result.revision!==cloudMeta.revision+1)throw Error('Revisão da nuvem inválida.');
+   cloudMeta={revision:result.revision,records:sqApplyDelta(cloudMeta.records,batches[n])};
+   await sqStoreBoth();
+  }
+  const uploads=await sqUploadPdfs();
+  cloudLastSync=Date.now();
+  // Enqueue PDF metadata for the next push; no false claim of full sync.
+  const dirty=sqDiff(cloudMeta.records,sqEncode(S,cloudMeta.records)).length>0;
+  if(uploads.pending)sqSetStatus('Questões sincronizadas · PDFs pendentes',uploads.error);
+  else if(dirty||cloudPending)sqSetStatus('Alterações pendentes','Os dados restantes serão enviados automaticamente.');
+  else sqSetStatus('Sincronizado','Última atualização às '+new Date(cloudLastSync).toLocaleTimeString('pt-BR')+'.');
+  if(dirty||cloudPending||uploads.updated){cloudPending=true;clearTimeout(cloudTimer);cloudTimer=setTimeout(()=>sqSync(),1200)}
+  if(manual&&!uploads.pending&&!dirty)toast('Conta sincronizada.');
+  return !uploads.pending&&!dirty;
+ }catch(e){
+  cloudPending=true;
+  if(e.retry){sqSetStatus('Atualizando revisão','Outro dispositivo salvou alterações.');clearTimeout(cloudTimer);cloudTimer=setTimeout(()=>sqSync(),1200)}
+  else {sqSetStatus(cloudExpired?'Sessão expirada':'Sincronização pendente',sqErrorText(e));if(manual)toast(sqErrorText(e))}
+  return false;
+ }finally{cloudBusy=false}
+}
+function sqCloudIndicator(){
+ return '<div class="local-status"><div class="dot"></div><div><strong data-cloud-status style="font-size:12px">'+esc(dbOK?cloudStatus:'Armazenamento indisponível')+'</strong><small data-cloud-detail style="display:block">'+esc(dbOK?cloudDetail:'O navegador bloqueou a persistência.')+'</small></div></div>';
+}
+function sqAccountButton(){return btn(cloudSession?'Conta':'Entrar','cloud-account','wifi','sm cloud-account-button','title="Conta e sincronização"')}
+function sqAccountPanel(){
+ if(!cloudSession)return '<section class="panel stack" style="margin:0 0 16px"><h2>Conta e nuvem</h2><p class="muted">Use o modo local sem conta ou entre para manter questões, cadernos, histórico e PDFs sincronizados neste e em outros dispositivos.</p><div class="row wrap-row">'+btn('Entrar / criar conta','cloud-account','wifi','primary')+'</div></section>';
+ return '<section class="panel stack" style="margin:0 0 16px"><div class="row between wrap-row"><div><h2>Conta e nuvem</h2><p class="muted wrap">'+esc(cloudSession.user.email||'Conta conectada')+'</p></div>'+tag('Banco privado','good')+'</div>'+sqCloudIndicator()+'<div class="row wrap-row">'+btn('Sincronizar agora','cloud-sync','wifi','primary')+btn('Copiar dados do modo local','cloud-migrate','download')+btn('Sair da conta','cloud-signout','close')+'</div><div data-cloud-conflicts '+(!cloudConflict.length?'hidden':'')+' class="callout">'+ico('info')+'<span>Houve mudanças simultâneas. '+btn('Resolver conflito','cloud-resolve','','sm')+'</span></div><div data-cloud-expired '+(!cloudExpired?'hidden':'')+'>'+btn('Entrar novamente','cloud-reauth','wifi','primary')+'</div><small>A conta salva uma cópia privada na nuvem; dados offline deste perfil ficam neste navegador. Antes de sair, confira a sincronização.</small></section>';
+}
+function sqAuthModal(mode='login'){
+ cloudAuthMode=mode;
+ if(!SQ_WEB)return modal('Conta na nuvem','<p class="muted">Abra o StudyQuest hospedado no GitHub Pages (HTTPS) para entrar ou criar uma conta. O arquivo local continua funcionando offline.</p>');
+ if(cloudSession&&!cloudExpired&&mode==='login'){closeModal();go('settings');return}
+ let title=mode==='signup'?'Criar conta':mode==='recover'?'Recuperar senha':mode==='password'?'Definir nova senha':'Entrar no StudyQuest';
+ const email=mode==='password'?'':input('E-mail','email',cloudSession?.user.email||'','voce@exemplo.com','email','required autocomplete="email"');
+ let password=mode==='recover'?'':input(mode==='password'?'Nova senha':'Senha','password','','Mínimo de 8 caracteres','password','required minlength="'+(mode==='login'?1:8)+'" autocomplete="'+(mode==='login'?'current-password':'new-password')+'"');
+ modal(title,'<form id="sq-auth-form" class="stack">'+email+password+
+ '<p class="muted">'+esc(mode==='signup'?'Crie sua conta. Talvez seja necessário confirmar seu e-mail antes de entrar.':mode==='recover'?'Enviaremos um link para redefinir a senha, se a conta existir.':mode==='password'?'Escolha uma senha forte e exclusiva.':'Seus dados são separados dos de outras contas.')+'</p><button class="btn primary" type="submit">'+esc(mode==='login'?'Entrar':mode==='signup'?'Criar conta':mode==='recover'?'Enviar link':'Salvar senha')+'</button><p id="sq-auth-feedback" role="status" class="muted wrap"></p></form>'+(mode==='password'?'':'<div class="row wrap-row" style="margin-top:12px">'+btn('Já tenho conta','cloud-login','','ghost sm')+btn('Criar conta','cloud-signup','','ghost sm')+btn('Esqueci a senha','cloud-recover','','ghost sm')+'</div>'));
+}
+function sqRedirectUrl(){return location.origin+location.pathname}
+async function sqHandleAuth(data,form){
+ if(!sqOnline()){toast('Conecte-se à internet para entrar.');return}
+ if(cloudSwitching||cloudBusy){toast('Aguarde concluir a sincronização.');return}
+ const button=form.querySelector('button[type=submit]'),feedback=$('#sq-auth-feedback');
+ button.disabled=true;feedback.textContent='Aguarde…';
+ try{
+  const email=String(data.email||'').trim(),password=String(data.password||'');
+  let result;
+  if(cloudAuthMode==='recover'){
+   await sqFetch('/auth/v1/recover?redirect_to='+encodeURIComponent(sqRedirectUrl()),{method:'POST',body:{email}});
+   feedback.textContent='Se a conta existir, um link será enviado para seu e-mail. Confira também o spam.';return;
+  }
+  if(cloudAuthMode==='password'){
+   await sqAuthed('/auth/v1/user',{method:'PUT',body:{password}});cloudRecovery=false;closeModal();toast('Senha atualizada.');sqQueue(0);return;
+  }
+  if(draft)throw Error('Conclua ou cancele a importação antes de trocar de conta.');
+  if(cloudAuthMode==='signup'){
+   result=await sqFetch('/auth/v1/signup?redirect_to='+encodeURIComponent(sqRedirectUrl()),{method:'POST',body:{email,password}});
+   if(!result?.access_token){feedback.textContent='Confira seu e-mail e confirme o cadastro. Depois, volte aqui para entrar.';return}
+  }else result=await sqFetch('/auth/v1/token?grant_type=password',{method:'POST',body:{email,password}});
+  const session=sqSessionFrom(result,result.user);
+  await sqSwitchAccount(session);
+  closeModal();toast('Conta conectada.');await sqSync();
+  if(!cloudConflict.length&&!sqHasStudyData(S))toast('Para trazer suas questões antigas, abra Conta e selecione “Copiar dados do modo local”.');
+ }catch(e){if(feedback.isConnected)feedback.textContent=sqErrorText(e);else toast(sqErrorText(e))}
+ finally{button.disabled=false}
+}
+async function sqSwitchAccount(session){
+ if(cloudBusy||cloudSwitching)throw Error('Aguarde a sincronização terminar.');
+ if(draft)throw Error('Conclua ou cancele a importação antes de trocar de conta.');
+ cloudSwitching=true;clearTimeout(cloudTimer);
+ try{
+  await persist;closeModal();db?.close();db=null;dbOK=false;
+  cloudEpoch++;cloudSession=session;cloudExpired=false;cloudConflict=[];cloudPending=false;sqPersistSession(session);
+  S=initState();route='dashboard';filters={};bankPage=0;lastResults=null;mobileOpen=false;selectedPdfFile=selectedKeyFile=null;selectedPdfFiles=[];batchImport=null;if(typeof selectedQuestionFile!=='undefined')selectedQuestionFile=null;if(typeof importMode!=='undefined')importMode='pdf';
+  db=await openDb(sqAccountDbName(sqAccountId()));dbOK=true;
+  sqLoadState(await getState());
+  cloudMeta=session?sqStoredMeta(await dbOp('app','readonly',os=>os.get('cloud-meta'))):{revision:0,records:new Map()};
+  if(session)sqSetStatus('Conta conectada','Preparando sincronização…');else sqSetStatus('Modo local','Dados neste dispositivo.');
+  render();
+ }catch(e){dbOK=false;S=initState();render();throw e}
+ finally{cloudSwitching=false}
+}
+async function sqSignOut(){
+ if(cloudBusy||cloudSwitching){toast('Aguarde concluir a sincronização.');return}
+ if(draft){toast('Conclua ou cancele a importação primeiro.');return}
+ try{
+  if(sqDiff(cloudMeta.records,sqEncode(S,cloudMeta.records)).length||cloudConflict.length||cloudPending||S.documents.some(d=>!sqPathForUser(d.cloudPdf))){
+   if(!confirm('Há alterações que podem não ter sido enviadas. Elas ficarão salvas no cache desta conta neste navegador. Sair mesmo assim?'))return;
+  }
+  const old=cloudSession;cloudSwitching=true;clearTimeout(cloudTimer);try{if(old&&sqOnline())await sqFetch('/auth/v1/logout?scope=local',{method:'POST',token:old.access_token,timeout:5000})}catch{}finally{cloudSwitching=false}
+  await sqSwitchAccount(null);toast('Conta desconectada. Você está no modo local.');
+ }catch(e){toast(sqErrorText(e))}
+}
+async function sqMigrateGuest(){
+ if(!cloudSession||cloudBusy||cloudSwitching||draft){toast('Aguarde ou conclua a importação primeiro.');return}
+ if(!sqOnline()){toast('Conecte à internet para verificar se a conta está vazia.');return}
+ await sqSync();
+ if(cloudBusy||sqHasStudyData(S)||cloudConflict.length||cloudExpired||!['Sincronizado','Alterações pendentes'].includes(cloudStatus)){toast('A cópia automática só é permitida para uma conta vazia e sincronizável. Seus dados permanecem no modo local.');return}
+ let guest;cloudSwitching=true;
+ try{
+  guest=await openDb(sqAccountDbName(null));
+  const read=(store,key)=>new Promise((resolve,reject)=>{const tx=guest.transaction(store,'readonly'),req=tx.objectStore(store).get(key);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});
+  const old=await read('app','state');
+  if(!sqHasStudyData(old)){toast('Não encontrei questões no modo local deste navegador. Exporte um backup no dispositivo original.');return}
+  if(!confirm('Copiar '+old.questions.length+' questões e '+old.documents.length+' PDF(s) do modo local para '+(cloudSession.user.email||'esta conta')+'? A cópia local original será preservada.'))return;
+  cloudSwitching=true;
+  const copied=structuredClone(old);for(const d of copied.documents)delete d.cloudPdf;
+  const blobs=[];for(const d of copied.documents){const b=await read('pdfs',d.id);if(b)blobs.push([d.id,b])}
+  await persist;await new Promise((resolve,reject)=>{const tx=db.transaction(['app','pdfs'],'readwrite'),pdfs=tx.objectStore('pdfs');for(const [key,b] of blobs)pdfs.put(b,key);tx.objectStore('app').put(copied,'state');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error)});
+  S=copied;go('dashboard');toast('Dados locais copiados. O envio à nuvem começará agora.');
+ }catch(e){toast('Não foi possível copiar: '+sqErrorText(e))}
+ finally{guest?.close();cloudSwitching=false;if(cloudSession)sqQueue(0)}
+}
+function sqResolve(){
+ if(!cloudConflict.length){toast('Não há conflitos pendentes.');return}
+ modal('Resolver alterações simultâneas','<div class="stack"><p>Foram encontrados <strong>'+cloudConflict.length+'</strong> registro(s) alterado(s) em mais de um dispositivo. As mudanças sem conflito serão combinadas. Escolha qual versão preservar somente nos registros em conflito.</p><p class="muted">Recomendação: exporte um backup antes de resolver, para manter a versão local.</p><div class="row wrap-row">'+btn('Exportar backup','export','download')+btn('Manter meus dados locais','cloud-keep-local','','primary')+btn('Manter versão da nuvem','cloud-keep-remote')+'</div></div>');
+}
+async function sqHandleAction(action){
+ switch(action){
+ case'cloud-account':sqAuthModal('login');break;
+ case'cloud-login':case'cloud-reauth':sqAuthModal('login');break;
+ case'cloud-signup':sqAuthModal('signup');break;
+ case'cloud-recover':sqAuthModal('recover');break;
+ case'cloud-sync':await sqSync({manual:true});break;
+ case'cloud-signout':await sqSignOut();break;
+ case'cloud-migrate':await sqMigrateGuest();break;
+ case'cloud-resolve':sqResolve();break;
+ case'cloud-keep-local':case'cloud-keep-remote':
+  if(confirm('Aplicar esta escolha aos registros em conflito? As demais alterações serão preservadas.')){closeModal();await sqSync({manual:true,choice:action==='cloud-keep-local'?'local':'cloud'})}break;
+ }
+}
+async function sqBoot(){
+ // A single tab per browser profile prevents simultaneous local writes to a
+ // shared IndexedDB cache when Web Locks is supported. Other devices are
+ // independently protected by server revisions.
+ if(SQ_WEB&&navigator.locks?.request){
+  const acquired=await new Promise(resolve=>{
+   navigator.locks.request('studyquest-v05-app',{ifAvailable:true},lock=>{
+    resolve(!!lock);return lock?new Promise(()=>{}):undefined;
+   }).catch(()=>resolve(true))
+  });
+  if(!acquired){$('#app').innerHTML='<div class="loading"><div><div class="brand-mark">SQ</div><h2>StudyQuest já está aberto</h2><p>Use a outra aba deste navegador ou feche-a e recarregue esta página.</p></div></div>';return}
+ }
+ cloudSession=SQ_WEB?sqReadSession():null;
+ const fragment=new URLSearchParams(location.hash.slice(1));
+ if(SQ_WEB&&(fragment.has('access_token')||fragment.has('error'))){
+  history.replaceState(null,'',location.pathname+location.search);
+  if(fragment.has('access_token')){
+   try{
+    const user=await sqFetch('/auth/v1/user',{token:fragment.get('access_token')});
+    cloudSession=sqSessionFrom({access_token:fragment.get('access_token'),refresh_token:fragment.get('refresh_token'),expires_in:fragment.get('expires_in')},user);
+    sqPersistSession(cloudSession);cloudRecovery=fragment.get('type')==='recovery';
+   }catch(e){toast('Não foi possível validar o link: '+sqErrorText(e))}
+  }else toast('O link de autenticação expirou ou não é válido. Solicite outro.');
+ }
+ db=await openDb(sqAccountDbName(sqAccountId()));dbOK=true;sqLoadState(await getState());
+ cloudMeta=cloudSession?sqStoredMeta(await dbOp('app','readonly',os=>os.get('cloud-meta'))):{revision:0,records:new Map()};
+ if(cloudSession)sqSetStatus(sqOnline()?'Conta conectada':'Offline — salvo localmente',sqOnline()?'Verificando dados na nuvem.':'Cópia deste dispositivo.');
+ else sqSetStatus('Modo local','Dados neste dispositivo.');
+ render();if(cloudRecovery)sqAuthModal('password');else if(cloudSession)sqQueue(0);
+ if(SQ_WEB&&'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+ window.addEventListener('online',()=>{if(cloudSession)sqQueue(0)});
+ window.addEventListener('offline',()=>{if(cloudSession)sqSetStatus('Offline — salvo localmente','Sincroniza quando houver conexão.')});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cloudSession)sqQueue(1000)});
+ setInterval(()=>{if(cloudSession&&!document.hidden&&!cloudBusy&&!cloudSwitching)sqSync()},30000);
+}
+
+// Pure selection and report helpers. Do not alter the bank, history or question IDs.
+function studySubject(q){return String(q?.subject||'').trim()||'Sem disciplina'}
+function planStudyIds(ids,questions,opts={}){
+ const byId=new Map(questions.map(q=>[q.id,q]));
+ const candidates=[...new Set(ids)].filter(qid=>byId.has(qid));
+ const count=Math.min(candidates.length,Math.max(1,Math.floor(Number(opts.count)||candidates.length)));
+ const latest=new Map();
+ for(const a of opts.attempts||[])latest.set(a.qid,a);
+ const rank=qid=>{
+  const attempt=latest.get(qid);
+  if(opts.priority==='new')return attempt?1:0;
+  if(opts.priority==='reinforce'){
+   const due=opts.reviews?.[qid]?.due;
+   if(due&&opts.today&&due<=opts.today)return 0;
+   if(opts.flags?.[qid]?.doubt||attempt?.correct===false)return 1;
+   if(byId.get(qid).difficulty==='Difícil')return 2;
+   if(!attempt)return 3;
+   return 4;
+  }
+  return 0;
+ };
+ const rng=opts.rng||Math.random;
+ function shuffled(items){
+  const result=items.slice();
+  if(opts.shuffle)for(let i=result.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[result[i],result[j]]=[result[j],result[i]]}
+  return result;
+ }
+ const ordered=items=>shuffled(items).sort((a,b)=>rank(a)-rank(b));
+ if(opts.distribution!=='balanced')return ordered(candidates).slice(0,count);
+ const groups=new Map();
+ for(const qid of candidates){const key=studySubject(byId.get(qid));if(!groups.has(key))groups.set(key,[]);groups.get(key).push(qid)}
+ // One per available subject per round; subjects with few items simply exhaust.
+ // Priority is applied WITHIN each subject, so balancing is never silently lost.
+ let queues=shuffled([...groups.values()]).map(ids=>({items:ordered(ids),index:0}));
+ const result=[];
+ while(queues.length&&result.length<count){
+  for(const queue of queues){if(result.length===count)break;result.push(queue.items[queue.index++])}
+  queues=queues.filter(q=>q.index<q.items.length);
+ }
+ return result;
+}
+function sessionSubjectResults(answers,questions=[]){
+ const byId=new Map(questions.map(q=>[q.id,q]));
+ const groups=new Map();
+ for(const a of answers||[]){
+  // Older results do not contain a subject snapshot; use the current tag when available.
+  const name=typeof a.subject==='string'?studySubject(a):studySubject(byId.get(a.qid));
+  if(!groups.has(name))groups.set(name,{name,total:0,c:0,w:0,u:0,skipped:0});
+  const g=groups.get(name);g.total++;
+  if(!a.selected)g.skipped++;
+  else if(a.correct===true)g.c++;
+  else if(a.correct===false)g.w++;
+  else g.u++;
+ }
+ return [...groups.values()].map(g=>({...g,rate:g.c+g.w?Math.round(g.c/(g.c+g.w)*100):null})).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
+}
+function sessionWrongIds(result,questions){
+ const available=new Set(questions.map(q=>q.id));
+ return [...new Set((result?.answers||[]).filter(a=>a.selected&&a.correct===false&&available.has(a.qid)).map(a=>a.qid))];
+}
+
+/* Questões autorais, sem reprodução de provas comerciais. Formato:
+   tópico | enunciado | correta | quatro distratores | comentário | fonte opcional.
+   Identificadores de cada bloco são estáveis; acrescente novos itens ao final. */
+const CATALOG_PT=`
+pt01|Uma biblioteca passou a abrir também aos domingos. No primeiro mês, aumentou o número de empréstimos. Qual conclusão é sustentada pelo texto?|Houve aumento de empréstimos após a mudança.|Os livros ficaram mais baratos.|Todos os leitores passaram a frequentá-la no domingo.|A mudança foi a única causa possível do aumento.|A biblioteca deixou de abrir nos demais dias.|O texto estabelece sequência temporal, não prova causalidade exclusiva.
+pt01|Leia: "A praça foi reformada, mas poucos moradores a frequentaram durante a semana." O contraste indica que:|a reforma não garantiu grande frequência.|a praça permaneceu fechada.|a semana foi chuvosa.|nenhum morador aprovou a obra.|a reforma foi cancelada.|O conectivo mas opõe a expectativa de maior uso ao resultado.
+pt01|Em "O ônibus atrasou; por isso, Ana chegou depois do início da aula", qual informação é explícita?|Ana perdeu o início da aula.|Ana desistiu de estudar.|O motorista errou o trajeto.|A aula foi cancelada.|Ana saiu de casa tarde.|Chegar depois do início implica não estar presente quando ela começou.
+pt02|Um texto apresenta ingredientes e etapas para preparar uma sopa. Qual gênero predomina?|Receita culinária.|Notícia.|Crônica narrativa.|Artigo de opinião.|Poema lírico.|Uma receita orienta a execução de um procedimento.
+pt02|Um relatório afirma que as bibliotecas devem receber investimentos e apresenta dados para defender essa tese. Qual tipo textual predomina?|Argumentativo.|Descritivo espacial.|Narrativo ficcional.|Injuntivo.|Dialogal.|A defesa de um ponto de vista por razões caracteriza argumentação.
+pt02|Em "A parede era azul, o teto baixo e as janelas amplas", predomina a tipologia:|descritiva.|argumentativa.|injuntiva.|narrativa.|expositiva causal.|Há caracterização de propriedades simultâneas, não uma sequência de ações.
+pt03|Em "A notícia caiu como uma pedra sobre a família", identifica-se:|comparação.|metonímia.|eufemismo.|pleonasmo.|aliteração.|A aproximação explícita usa o conectivo como.
+pt03|Em "A cidade acordou assustada", a atribuição de ação humana à cidade exemplifica:|personificação.|ironia.|hipérbole.|sinestesia.|anáfora.|A cidade é figuradamente tratada como ser capaz de acordar.
+pt03|Em "Já lhe pedi isso mil vezes!", o exagero expressa:|hipérbole.|metonímia.|antítese.|eufemismo.|paradoxo.|O número é exagerado para intensificar a insistência.
+pt04|Em "Embora estivesse cansada, terminou a leitura", embora introduz:|concessão.|causa.|finalidade.|adição.|proporção.|O cansaço é um obstáculo que não impede a ação.
+pt04|Em "Estude agora, para que possa descansar depois", a oração iniciada por para que expressa:|finalidade.|comparação.|oposição.|consequência necessária.|alternância.|O descanso posterior é apresentado como objetivo.
+pt04|Em "Como faltou energia, a reunião foi adiada", a oração inicial indica:|causa.|concessão.|condição.|conformidade.|tempo.|A falta de energia explica o adiamento.
+pt05|Assinale a grafia correta.|exceção|excessão|eseção|ecessão|exceçção|A forma normativa é exceção, com xc e ç.
+pt05|Qual palavra está grafada corretamente?|privilégio|previlégio|privelégio|priviléjio|prevelégio|Privilégio tem i na primeira e na segunda sílabas.
+pt05|Assinale a expressão conforme a ortografia vigente.|anti-inflamatório|antiinflamatório|anti inflamatório|antinflamatório|anti-inflamatorio|Prefixo terminado em i seguido de i recebe hífen; inflamatório é acentuado.
+pt06|Qual palavra é proparoxítona?|lâmpada|café|papel|janela|caderno|A sílaba tônica de lâmpada é a antepenúltima.
+pt06|Qual par segue a regra de acentuação das oxítonas terminadas em e ou o?|café e avô|médico e lâmpada|fácil e útil|saída e país|órgão e sótão|Café e avô têm tonicidade na última sílaba e terminação prevista.
+pt06|Por que "saída" recebe acento?|O i tônico forma hiato em sílaba separada.|É proparoxítona.|Termina em s.|É oxítona terminada em a.|O ditongo é aberto.|Em sa-í-da, o i tônico constitui sílaba própria após vogal.
+pt07|Na frase "Os alunos chegaram cedo", cedo é:|advérbio de tempo.|adjetivo.|substantivo.|pronome.|preposição.|Modifica chegaram, situando temporalmente a ação.
+pt07|Em "Aqueles livros pertencem à escola", aqueles é:|pronome demonstrativo.|artigo indefinido.|numeral ordinal.|advérbio.|conjunção.|O demonstrativo situa os referentes em relação aos interlocutores.
+pt07|Em "Ela comprou dois cadernos", dois é:|numeral cardinal.|artigo definido.|pronome relativo.|advérbio de intensidade.|substantivo abstrato.|Dois indica quantidade exata.
+pt08|Assinale a frase em que o acento grave é obrigatório.|Entregou o relatório à diretora.|Começou à estudar cedo.|Chegou à pé.|Falou à Pedro.|Visitou à uma escola.|Entregar algo a alguém exige preposição a; diretora admite artigo a.
+pt08|Em qual expressão NÃO se emprega crase?|a prazo|à noite|às vezes|à direita|à medida que|Prazo é substantivo masculino nessa locução.
+pt08|Complete: "A reunião começará ___ oito horas."|às|as|há|aos|à|A indicação de hora determinada emprega preposição a mais artigo as.
+pt09|Em "Os jovens organizaram a feira", qual é o objeto direto?|a feira|Os jovens|organizaram|jovens|a|O termo completa diretamente o verbo organizar.
+pt09|Em "Faltaram três alunos à aula", o sujeito é:|três alunos.|à aula.|indeterminado.|Faltaram.|aula.|O verbo concorda no plural com três alunos, sujeito posposto.
+pt09|Em "Espero que você volte", a oração subordinada exerce a função de:|objeto direto.|sujeito.|adjunto adnominal.|vocativo.|aposto.|A oração completa o sentido de espero sem preposição.
+pt10|Em "O livro que li era extenso", que funciona como:|pronome relativo.|interjeição.|preposição.|artigo.|conjunção integrante.|Retoma livro e exerce função na oração que introduz.
+pt10|Em "Vendem-se bicicletas", o se é:|partícula apassivadora.|pronome reflexivo recíproco.|conjunção condicional.|índice de indeterminação do sujeito.|partícula expletiva.|Equivale a bicicletas são vendidas; há sujeito paciente plural.
+pt11|Em "Marina chegou. Ela trouxe livros", o pronome ela estabelece:|retomada anafórica de Marina.|contradição do primeiro período.|mudança de referente obrigatória.|causa explícita.|tempo futuro.|Ela recupera a pessoa mencionada antes, criando coesão.
+pt11|Em "Rafael comprou uma caneta. O objeto era azul", a expressão o objeto:|retoma caneta por termo mais geral.|antecipa um personagem não apresentado.|introduz conclusão matemática.|marca uma oposição.|elimina o referente anterior.|A substituição lexical pelo hiperônimo objeto conecta as frases.
+pt12|Qual frase emprega corretamente a vírgula para isolar vocativo?|Colegas, prestem atenção.|Os colegas, chegaram cedo.|A professora corrigiu, as provas.|A reunião, acabou.|O livro de, Ana sumiu.|Colegas é chamamento; separa-se por vírgula.
+pt12|Em "João, meu vizinho, viajou", as vírgulas isolam:|aposto explicativo.|objeto direto.|sujeito simples.|predicativo do objeto.|adjunto adverbial de lugar.|Meu vizinho explica quem é João.
+pt12|Em "Trouxe lápis, borracha e régua", a primeira vírgula:|separa elementos de uma enumeração.|separa sujeito de verbo.|introduz vocativo.|indica pergunta.|isola uma oração causal.|Lápis e borracha são termos coordenados da lista.
+pt13|Qual frase respeita a concordância verbal padrão?|Existem várias soluções.|Existe várias soluções.|Houveram muitas dúvidas.|Fazem dois anos que estudo.|Os livros chegou.|Existir tem sujeito plural; haver existencial e fazer temporal são impessoais.
+pt13|Complete: "Seguem ___ as cópias dos documentos."|anexas|anexa|anexo|anexos|anexado|Anexas concorda com cópias, feminino plural.
+pt13|Qual alternativa está correta quanto ao verbo haver com sentido de existir?|Havia muitos candidatos.|Haviam muitos candidatos.|Houveram muitos candidatos.|Haverão muitos candidatos.|Haviam candidatos suficientes ontem.|Haver existencial permanece na terceira pessoa do singular.
+pt14|Na acepção de ver, a regência formal de assistir está correta em:|Assistimos ao filme.|Assistimos o filme, sem preposição.|Assistimos do filme.|Assistimos pelo filme.|Assistimos com o filme.|Na tradição normativa cobrada em concursos, assistir a algo exige a.
+pt14|Complete conforme a norma-padrão: "Prefiro estudar ___ improvisar."|a|do que|mais que|de|com|A construção normativa é preferir uma coisa a outra.
+pt14|Qual construção emprega corretamente a regência de obedecer?|Obedeceu às instruções.|Obedeceu as instruções.|Obedeceu pelas instruções.|Obedeceu nas instruções.|Obedeceu com as instruções.|O verbo exige a, que se funde com o artigo as.
+pt15|Qual frase exemplifica próclise motivada por palavra negativa?|Não me contaram a verdade.|Contaram-me a verdade.|Dar-lhe-ei notícias.|Diga-me seu nome.|Entregou-se o documento.|Não atrai o pronome para antes do verbo.
+pt15|Qual alternativa apresenta ênclise?|Informe-me o horário.|Não me informe o horário.|Quem me informou?|Eu lhe informarei depois.|Talvez me informem.|Na ênclise, o pronome vem após o verbo com hífen.
+pt16|A palavra "infeliz" foi formada por:|derivação prefixal.|derivação sufixal.|composição por justaposição.|composição por aglutinação.|abreviação.|O prefixo in- modifica feliz.
+pt16|A palavra "passatempo" resulta de:|composição por justaposição.|sufixação.|prefixação.|derivação regressiva.|flexão nominal.|Combina passa e tempo sem perda fonética relevante.
+pt17|No contexto "Ele é uma fera em matemática", fera significa:|pessoa muito habilidosa.|animal selvagem literalmente.|pessoa sempre agressiva.|objeto frágil.|disciplina escolar.|O sentido figurado atribui grande competência.
+pt17|Qual é um antônimo de ampliar?|reduzir|alargar|expandir|estender|aumentar|Reduzir exprime diminuição, o oposto de ampliar.
+pt18|Num diálogo informal, alguém diz "Tô chegando". Essa forma ilustra principalmente:|variação de registro conforme a situação.|ausência de gramática na fala.|erro que impede toda comunicação.|linguagem exclusiva de textos legais.|inexistência de variação linguística.|A fala informal pode reduzir estou; registros variam com contexto.
+pt18|Em regiões diferentes, mandioca, macaxeira e aipim podem nomear o mesmo alimento. Isso exemplifica:|variação regional do vocabulário.|mudança da classe gramatical.|concordância nominal.|homonímia obrigatória.|colocação pronominal.|As escolhas lexicais variam geograficamente.
+pt10|Em "Se chover, ficaremos em casa", se introduz uma oração de:|condição.|causa.|concessão.|comparação.|finalidade.|A chuva é a condição hipotética para permanecer em casa.
+pt16|A palavra "bondade", formada a partir de bom, ilustra:|derivação sufixal.|composição por justaposição.|prefixação.|sigla.|onomatopeia.|O sufixo -dade forma substantivo abstrato.
+`;
+const CATALOG_HI=`
+hi01|Qual donatário se destacou na implantação da capitania de Pernambuco no século XVI?|Duarte Coelho.|Maurício de Nassau.|Tomé de Sousa.|Mem de Sá.|Martim Afonso de Sousa.|Duarte Coelho foi o primeiro donatário pernambucano.|duarte
+hi01|O sistema de capitanias hereditárias buscava principalmente:|transferir a particulares encargos da colonização.|instituir repúblicas municipais independentes.|abolir a produção agrícola.|impedir toda ocupação do litoral.|separar Portugal do Atlântico.|A Coroa delegava povoamento e exploração a donatários.|duarte
+hi01|O encontro entre colonizadores e povos indígenas deve ser compreendido como:|processo de alianças, conflitos e imposições.|ocupação de território sem habitantes.|convivência sempre igualitária.|migração exclusivamente africana.|processo sem resistência.|Os povos originários possuíam sociedades próprias e reagiram de modos diversos.
+hi01|As capitanias eram concedidas por qual autoridade?|Coroa portuguesa.|Assembleia republicana brasileira.|Companhia das Índias Ocidentais.|Câmara de Recife.|Império francês.|O sistema integrava a política colonial portuguesa.
+hi01|Por que não é correto tratar Duarte Coelho como governador holandês?|Sua atuação pertence à implantação portuguesa do século XVI.|Ele governou Recife em 1848.|Era dirigente republicano em 1817.|Era líder dos mascates.|Atuou no Estado Novo.|O donatário antecedeu em quase um século a ocupação neerlandesa.|duarte
+hi02|Qual produto sustentou grande parte da economia colonial da Zona da Mata pernambucana?|Açúcar de cana.|Borracha amazônica.|Café paulista.|Ouro de Minas Gerais.|Erva-mate paranaense.|Os engenhos açucareiros estruturaram produção e exportação.
+hi02|A grande propriedade açucareira colonial era marcada predominantemente por:|produção exportadora e trabalho escravizado.|minifúndios industriais assalariados.|produção exclusiva para autoconsumo.|cooperativismo sem hierarquias.|ausência de comércio marítimo.|O complexo da cana articulava latifúndio, escravização e exportação.
+hi02|Qual elemento favoreceu a inserção do açúcar pernambucano no comércio atlântico?|Proximidade de portos e demanda externa.|Isolamento completo da Europa.|Proibição de exportações.|Ausência de lavouras litorâneas.|Economia exclusivamente mineral.|A navegação conectava os engenhos aos mercados externos.
+hi02|Nos engenhos, a casa-grande e a senzala exprimiam sobretudo:|hierarquias de poder e escravização.|igualdade de propriedade.|separação entre países soberanos.|divisão partidária republicana.|urbanização industrial do século XX.|A organização espacial materializava relações sociais desiguais.
+hi02|A economia do açúcar ajudou a formar qual elite colonial?|Senhores de engenho.|Operários ferroviários.|Burgueses industriais automobilísticos.|Garimpeiros de diamantes de Goiás.|Funcionários de Brasília.|Terra, engenhos e trabalho escravizado concentravam riqueza.
+hi03|Na formação colonial, Recife se destacou especialmente por:|atividades portuárias e mercantis.|extração de ouro no sertão.|produção de borracha amazônica.|isolamento da navegação.|capital federal republicana.|O porto impulsionou o comércio.
+hi03|A antiga Olinda estava associada especialmente a:|centralidade administrativa e elite senhorial.|mineração subterrânea.|colonização exclusivamente holandesa.|indústria automobilística colonial.|fundação de Brasília.|Olinda foi centro político de Pernambuco português.|olinda
+hi03|O sítio histórico de Olinda conserva principalmente:|traços da urbanização colonial portuguesa.|arquitetura exclusiva do século XXI.|cidades subterrâneas indígenas.|arranha-céus do Estado Novo.|estrutura de capital planejada no cerrado.|Igrejas, sobrados e disposição urbana preservam a formação colonial.|olinda
+hi03|Que relação econômica unia os espaços coloniais de Olinda e Recife?|Produção senhorial e escoamento mercantil pelo porto.|Comércio de petróleo no pré-sal.|Exportação de café de São Paulo exclusivamente.|Mineração de carvão no Sul.|Ausência de contatos comerciais.|Engenhos e circulação portuária eram atividades interdependentes.
+hi04|Em qual século ocorreu a ocupação neerlandesa de Pernambuco?|XVII.|XV.|XVI.|XVIII.|XIX.|A conquista de 1630 e a restauração de 1654 situam-se no século XVII.|ponte
+hi04|Qual instituição se associou à expansão neerlandesa no Nordeste?|Companhia das Índias Ocidentais.|Casa de Bragança exclusivamente.|Companhia de Jesus como empresa mercantil holandesa.|Banco do Brasil.|Organização das Nações Unidas.|A companhia atuou na conquista e na exploração comercial.
+hi04|O governo de Nassau no Recife foi associado a:|reformas urbanas e obras como pontes.|fundação de Brasília.|implantação do Estado Novo brasileiro.|Guerra de Canudos.|abolição nacional da escravidão.|Nassau promoveu intervenções urbanas no Recife neerlandês.|nassau
+hi04|Qual personagem governou o Brasil neerlandês entre 1637 e 1644?|Maurício de Nassau.|Duarte Coelho.|Frei Caneca.|Dom Pedro II.|Joaquim Nabuco.|Nassau administrou a colônia da companhia nesse período.|nassau
+hi04|A presença de artistas e naturalistas no governo nassoviano contribuiu para:|registros visuais e científicos do território.|fim imediato do comércio açucareiro.|formação de partido republicano.|criação do voto feminino.|industrialização automobilística.|A comitiva documentou paisagens, fauna, flora e habitantes.|nassau
+hi04|A restauração de Pernambuco em 1654 significou:|fim do domínio neerlandês na região.|independência do Brasil.|início da ocupação de 1630.|coroação de Pedro I.|proclamação da República.|A restauração reintegrou a região à administração portuguesa.|ponte
+hi05|Os quilombos coloniais constituíram sobretudo:|formas de resistência à escravização.|engenhos administrados pela Coroa.|postos fiscais neerlandeses.|quartéis do Império.|companhias de navegação europeias.|Comunidades quilombolas buscaram autonomia e liberdade.|palmares
+hi05|Qual figura é historicamente ligada à resistência de Palmares?|Zumbi.|Nassau.|Dom João VI.|Duarte Coelho.|Agamenon Magalhães.|Zumbi é uma das lideranças de Palmares.|palmares
+hi05|A Serra da Barriga, associada a Palmares, fica hoje em qual estado?|Alagoas.|Pernambuco.|Bahia.|Piauí.|Ceará.|O território pertencia à antiga capitania pernambucana, mas hoje integra Alagoas.|palmares
+hi05|A Guerra dos Mascates opôs sobretudo:|senhores de engenho de Olinda e comerciantes do Recife.|mineiros e cafeicultores paulistas.|operários e industriais automobilísticos.|republicanos de 1930 e militares do Estado Novo.|colonos do Pará e espanhóis.|O conflito expressou rivalidades políticas e econômicas locais.|mascates
+hi05|O fortalecimento político do Recife na Guerra dos Mascates relacionou-se a:|reivindicação de autonomia municipal frente a Olinda.|transferência da capital federal para o Recife.|abolição da monarquia brasileira.|independência de Portugal.|criação do estado de Alagoas republicano.|A condição municipal do Recife ameaçava a primazia olindense.|mascates
+hi05|A Revolução Pernambucana de 1817 estabeleceu temporariamente:|um governo republicano.|um governo neerlandês.|o Estado Novo.|uma ditadura militar nacional.|a República da Espada.|O movimento rompeu temporariamente com a autoridade monárquica.|revolucao
+hi05|Qual fator alimentou o descontentamento de 1817?|Tributação e insatisfação com a administração da Coroa.|Crise do petróleo de 1973.|Fim do Estado Novo.|Guerra do Paraguai.|Criação de Brasília.|Os custos da Coroa e tensões econômicas favoreceram a mobilização.|revolucao
+hi05|As ideias republicanas de 1817 foram influenciadas por:|correntes liberais e experiências revolucionárias atlânticas.|fascismo italiano do século XX.|regime do Estado Novo.|política do café com leite.|absolutismo como único projeto.|A circulação de ideias liberais inspirava os revolucionários.|revolucao
+hi05|Em que ano ocorreu a Confederação do Equador?|1824.|1654.|1710.|1817.|1889.|O movimento ocorreu no Primeiro Reinado.|bn
+hi05|A Confederação do Equador reagiu especialmente a:|centralização imperial de Pedro I.|ocupação neerlandesa de 1630.|proclamação de 1889.|governo de Getúlio Vargas.|início da colonização de Duarte Coelho.|O movimento defendeu autonomia e contestou a orientação centralizadora do Império.|bn
+hi05|A Confederação do Equador se diferencia da Revolução de 1817 por ocorrer:|após a independência de 1822.|antes da ocupação holandesa.|durante a Primeira República.|no período regencial após 1831.|no Estado Novo.|1817 antecede a independência; 1824 ocorre no Primeiro Reinado.|bn
+hi05|A Revolução Praieira pertence a qual período?|Segundo Reinado.|Primeiro Reinado.|União Ibérica.|República Velha.|Estado Novo.|A Praieira ocorreu em 1848, no reinado de Pedro II.|bn
+hi05|A Praieira esteve ligada a tensões em torno de:|controle político provincial e concentração do poder.|reinstalação do domínio neerlandês.|fim da União Ibérica.|fundação da capitania.|crise da República de 1930.|O movimento contestava estruturas políticas e sociais do período imperial.|bn
+hi05|Qual movimento ocorreu no período regencial?|Guerra dos Cabanos.|Guerra dos Mascates.|Revolução de 1817.|Confederação do Equador.|Insurreição Pernambucana.|A Cabanada estendeu-se na década de 1830, após a abdicação de Pedro I.
+hi05|Qual sequência ordena os movimentos do mais antigo ao mais recente?|Mascates, 1817, Confederação do Equador, Praieira.|Praieira, Mascates, 1817, Confederação.|1817, Praieira, Mascates, Confederação.|Confederação, Mascates, Praieira, 1817.|Mascates, Praieira, Confederação, 1817.|As datas são 1710, 1817, 1824 e 1848.|bn
+hi06|A mudança de regime de 1889 inaugurou em Pernambuco o período:|republicano.|regencial.|colonial neerlandês.|do Primeiro Reinado.|da União Ibérica.|A proclamação da República alterou a organização nacional.
+hi06|Em que contexto se situa a interventoria de Agamenon Magalhães iniciada em 1937?|Estado Novo.|Segunda ocupação holandesa.|Primeiro Reinado.|Regência Trina.|República da Espada.|A intervenção liga-se ao regime autoritário varguista de 1937 a 1945.|governadores
+hi06|As Ligas Camponesas em Pernambuco, especialmente nos anos 1950 e 1960, relacionavam-se a:|mobilizações por direitos e acesso à terra.|expansão colonial neerlandesa.|restauração da monarquia.|formação de capitanias hereditárias.|comércio da Companhia das Índias.|As ligas representavam organização política de trabalhadores rurais.|ligas
+hi06|O avanço urbano-industrial pernambucano no século XX foi acompanhado por:|migração do campo para cidades.|desaparecimento imediato da desigualdade.|reinstalação das capitanias.|fim total da cultura rural.|retorno à economia feudal europeia.|A transformação econômica deslocou populações e tradições culturais.|caboclo
+hi07|O frevo tem ligação histórica especialmente com:|carnavais de Recife e Olinda.|festa do boi de Parintins.|fandango do Sul.|samba-enredo carioca exclusivamente.|congada mineira exclusivamente.|A música e a dança se enraizaram nos carnavais pernambucanos.|iphan
+hi07|O frevo foi reconhecido pela UNESCO como patrimônio cultural imaterial em:|2012.|1500.|1654.|1824.|1889.|O reconhecimento internacional ocorreu em 2012.|iphan
+hi07|O personagem do caboclo de lança é associado especialmente a:|maracatu rural.|frevo de bloco exclusivamente.|quadrilha junina.|pastoril natalino.|samba-enredo.|O personagem marca o maracatu de baque solto.|caboclo
+hi07|Outra denominação do maracatu rural é:|maracatu de baque solto.|maracatu de baque virado.|frevo-canção.|ciranda urbana.|coco de roda.|Baque solto é a designação da manifestação ligada à zona canavieira.|baquesolto
+hi07|Qual alimento é especialmente associado a festas juninas pernambucanas?|Milho e suas preparações.|Caviar importado.|Bacalhau como único prato.|Sushi.|Fondue.|As comidas de milho integram as tradições de São João.|iphan
+hi07|A salvaguarda do patrimônio imaterial envolve:|valorização de saberes e práticas transmitidos entre gerações.|preservação apenas de edifícios.|padronização obrigatória das festas.|proibição de manifestações populares.|substituição de culturas locais por importadas.|Patrimônio imaterial compreende práticas, conhecimentos e expressões.|iphan
+hi08|O maracatu-nação é também conhecido como:|maracatu de baque virado.|maracatu de baque solto.|frevo de rua.|pastoril.|quadrilha.|Baque virado combina percussão e cortejo de caráter real.|baquevirado
+hi08|Qual dimensão é importante na compreensão do maracatu-nação?|Identidade afro-brasileira e vínculos comunitários.|Exclusividade cultural europeia.|Ausência de música.|Origem em Brasília no século XXI.|Separação absoluta de práticas religiosas.|A expressão articula musicalidade, memória comunitária e espiritualidade.|baquevirado
+hi08|Estudar as comunidades quilombolas na história pernambucana permite compreender:|protagonismo negro e resistência à escravidão.|somente decisões da Coroa.|inexistência de resistência.|exclusivamente a imigração portuguesa.|ausência de cultura africana.|Os quilombos evidenciam ação coletiva e busca por autonomia.|palmares
+hi08|No patrimônio cultural pernambucano, religiões de matriz africana devem ser compreendidas como:|expressões de história, identidade e diversidade cultural.|práticas sem relação com a história local.|tradições exclusivamente europeias.|elementos sem valor cultural.|manifestação exclusiva da era digital.|O patrimônio imaterial inclui práticas religiosas e memórias afro-brasileiras.|iphan
+hi07|A dança do frevo é tradicionalmente associada a qual expressão?|Passo.|Ballet clássico exclusivamente.|Marcha militar.|Valsa vienense exclusivamente.|Sapateado irlandês.|O passo designa a dança característica do frevo.|iphan
+`;
+const CATALOG_IN=`
+in01|Uma empresa mantém uma rede interna acessível apenas aos funcionários autorizados. Ela caracteriza uma:|intranet.|internet pública.|rede social pública.|página sem rede.|memória RAM.|A intranet utiliza tecnologias de rede para comunicação restrita.
+in01|A internet é melhor caracterizada como:|uma interconexão mundial de redes.|um único computador central.|um aplicativo de planilhas.|uma rede exclusiva de uma empresa.|um disco externo.|A internet conecta redes por protocolos comuns.
+in01|Uma intranet precisa necessariamente estar aberta a todos na internet?|Não, pode restringir o acesso.|Sim, sem autenticação.|Sim, porque não admite controle.|Sim, por definição usa páginas públicas.|Não, porque jamais usa protocolos de rede.|Rede interna pode usar protocolos da internet sem acesso público.
+in01|O endereço IP tem a função principal de:|identificar uma interface na rede para comunicação.|armazenar documentos.|criptografar todo o tráfego automaticamente.|criar gráficos.|substituir senhas.|O endereçamento permite encaminhamento de dados.
+in01|O DNS é utilizado principalmente para:|resolver nomes de domínio em endereços de rede.|formatar discos.|editar apresentações.|compactar fotos.|trocar a senha do usuário.|A resolução de nomes permite localizar serviços.
+in02|Qual aplicativo é um navegador de internet?|Firefox.|Excel.|Writer.|Impress.|Bloco de Notas.|Firefox interpreta e exibe páginas web.
+in02|O protocolo HTTPS acrescenta ao HTTP:|proteção criptográfica da conexão por TLS.|garantia de que toda página é honesta.|eliminação de todo malware.|acesso sem internet.|compactação obrigatória de documentos.|TLS protege a comunicação, mas não prova que o conteúdo é confiável.
+in02|Ao adicionar uma página aos favoritos, o navegador normalmente guarda:|um atalho para o endereço.|uma cópia integral obrigatória de todo o site.|a senha de todos os usuários.|um backup do sistema.|um arquivo executável.|Favoritos facilitam retornar à URL.
+in02|Qual atividade exemplifica computação em nuvem?|Editar um documento em serviço remoto sincronizado.|Digitar texto sem qualquer serviço remoto.|Usar calculadora desligada da rede.|Desfragmentar exclusivamente disco local.|Alterar brilho do monitor.|Serviços de nuvem fornecem recursos acessados pela rede.
+in02|Em um e-mail, o campo Cco permite:|enviar cópia sem mostrar esses destinatários aos demais.|criptografar o anexo necessariamente.|impedir encaminhamento.|apagar a mensagem após leitura.|converter automaticamente em PDF.|Cco oculta os destinatários dessa lista aos outros recipientes.
+in02|Limpar o cache do navegador tende a:|remover cópias locais de recursos web.|apagar permanentemente o servidor remoto.|desinstalar o sistema operacional.|alterar a placa de rede.|excluir a conta de e-mail.|Cache guarda recursos temporários para acelerar carregamentos.
+in03|Uma mensagem falsa solicita senha usando página parecida com a do banco. Trata-se de:|phishing.|backup incremental.|formatação.|compactação.|desfragmentação.|Phishing explora a engenharia social para induzir a entrega de dados.
+in03|Qual medida reduz o risco de invasão por senha vazada?|Ativar autenticação em dois fatores.|Usar a mesma senha em todos os sites.|Enviar a senha por mensagem pública.|Desativar atualizações.|Compartilhar código temporário.|Uma segunda etapa dificulta acesso usando somente a senha.
+in03|Um ransomware é conhecido por:|bloquear acesso ou criptografar dados e exigir resgate.|limpar arquivos temporários de forma legítima.|melhorar gráficos de planilhas.|fazer backup automático confiável.|trocar favoritos do navegador necessariamente.|É malware de extorsão; backups e prevenção reduzem impacto.
+in03|A função básica de um firewall é:|controlar tráfego de rede segundo regras.|corrigir gramática.|criar senhas para todos os sites.|aumentar RAM fisicamente.|produzir cópias em papel.|Filtros de tráfego permitem ou bloqueiam comunicações.
+in03|Qual prática é mais segura ao receber anexo inesperado?|Confirmar a origem por canal confiável antes de abrir.|Abrir imediatamente.|Desabilitar o antivírus.|Habilitar macros sem verificar.|Enviar o anexo a todos.|Verificar o remetente reduz riscos de engenharia social.
+in03|A criptografia busca principalmente:|tornar dados ininteligíveis a quem não possui a chave adequada.|aumentar sempre o tamanho da RAM.|eliminar a necessidade de backup.|garantir conteúdo verdadeiro.|compactar qualquer foto sem perdas.|Cifrar transforma informações para proteger sua confidencialidade.
+in03|Uma senha forte deve preferencialmente ser:|longa e única para cada serviço.|a data de nascimento pública.|a mesma em todos os serviços.|apenas o nome próprio.|enviada a colegas.|Senhas únicas reduzem impacto de reutilização após vazamentos.
+in03|Atualizações de segurança ajudam a:|corrigir vulnerabilidades conhecidas.|garantir proteção absoluta.|apagar todo ataque anterior.|substituir autenticação.|eliminar necessidade de hábitos seguros.|Correções reduzem exposição, mas não dispensam outras medidas.
+in04|Um backup completo contém:|todos os dados selecionados para a cópia.|somente alterações desde o último backup.|somente nomes de arquivos.|apenas arquivos excluídos.|apenas atalhos.|A cópia completa inclui o conjunto selecionado.
+in04|Um backup incremental tradicional guarda:|mudanças desde o backup mais recente.|sempre todos os dados.|somente configurações de rede.|apenas arquivos impressos.|somente arquivos nunca alterados.|Incrementais reduzem o volume copiando mudanças desde a última cópia.
+in04|A finalidade do backup é:|permitir recuperar dados após perdas.|evitar qualquer vírus automaticamente.|impedir todo erro humano.|substituir criptografia.|aumentar a frequência da CPU.|Cópias independentes possibilitam restauração.
+in04|Qual é uma boa prática para validar cópias de segurança?|Testar periodicamente a restauração.|Guardar somente a cópia no mesmo arquivo.|Excluir a cópia original antes de testar.|Desativar a verificação.|Manter todas as cópias no volume sujeito à mesma falha.|Testes verificam se os dados realmente podem ser recuperados.
+in04|Um SSD diferencia-se usualmente de um HD mecânico por:|não possuir partes móveis para gravação.|usar obrigatoriamente discos ópticos.|ser memória volátil como RAM.|não persistir dados desligado.|ser apenas unidade de rede.|SSD usa memória de estado sólido, sem mecanismo de pratos.
+in05|O processador é responsável principalmente por:|executar instruções e operações.|imprimir imagens.|armazenar permanentemente todos os arquivos.|transmitir som por alto-falantes.|capturar imagens por câmera.|A CPU executa o processamento lógico e aritmético.
+in05|A RAM é normalmente:|volátil, mantendo dados enquanto energizada.|um meio de impressão.|sempre permanente sem energia.|uma unidade óptica.|um protocolo de rede.|RAM principal perde conteúdo sem energia.
+in05|Qual dispositivo é principalmente de entrada?|Teclado.|Monitor comum.|Impressora.|Alto-falante.|Projetor.|O teclado fornece dados ao computador.
+in05|Qual dispositivo é principalmente de saída?|Impressora.|Mouse.|Microfone.|Scanner.|Teclado.|A impressora apresenta informações em papel.
+in05|Qual ação cria outra instância de um arquivo preservando o original?|Copiar.|Mover.|Renomear.|Excluir.|Esvaziar lixeira.|Copiar mantém a origem e cria destino independente.
+in05|A extensão .pdf normalmente indica:|documento no formato PDF.|arquivo executável Windows.|planilha Excel nativa.|imagem BMP obrigatória.|arquivo de áudio MP3.|A extensão informa o formato esperado, não garante conteúdo seguro.
+in05|Renomear somente a extensão .jpg para .pdf:|não converte o formato dos dados.|converte integralmente em PDF.|criptografa a imagem.|cria uma cópia automaticamente.|garante que o arquivo seja válido.|Conversão exige transformação do conteúdo.
+in06|No Windows 11, qual ferramenta permite navegar por pastas e arquivos?|Explorador de Arquivos.|Calculadora.|Paint.|Relógio.|Gravador de Som.|O Explorador oferece gerenciamento de arquivos.
+in06|Qual atalho usual copia a seleção no Windows?|Ctrl+C.|Ctrl+X.|Ctrl+V.|Ctrl+Z.|Alt+F4.|Ctrl+C copia para a área de transferência.
+in06|Qual atalho usual recorta a seleção?|Ctrl+X.|Ctrl+C.|Ctrl+P.|Ctrl+A.|Ctrl+S.|Recortar prepara o conteúdo para movimentação ou colagem.
+in06|Qual atalho bloqueia a sessão do Windows sem desligar o computador?|Windows+L.|Alt+F4.|Ctrl+P.|Windows+E.|Ctrl+V.|Windows+L bloqueia a sessão.
+in06|No Prompt de Comando do Windows, DIR normalmente:|lista arquivos e subpastas.|apaga todo o disco.|abre planilha.|desliga a conexão.|formata a unidade.|DIR lista conteúdo do diretório.
+in06|No Prompt de Comando, CD é usado para:|alterar o diretório atual.|criar um usuário remoto.|escanear malware automaticamente.|criar gráficos.|imprimir.|CD significa change directory.
+in06|Qual ação permite observar processos e consumo de memória no Windows?|Abrir o Gerenciador de Tarefas.|Abrir a Lixeira.|Abrir o teclado virtual.|Alterar o papel de parede.|Abrir o Paint.|O Gerenciador exibe processos e estatísticas de recursos.
+in07|No Word 2019, qual recurso aplica aparência consistente a títulos?|Estilos.|Mala direta como único recurso.|Lixeira.|Gerenciador de tarefas.|Prompt de comando.|Estilos centralizam formatação reutilizável.
+in07|Qual aplicativo da suíte LibreOffice é voltado à edição de texto?|Writer.|Calc.|Impress.|Draw exclusivamente.|Base.|Writer é o processador de texto.
+in07|No Excel, se A1 contém 8 e A2 contém 5, qual o resultado de =SOMA(A1:A2)?|13.|40.|3.|85.|5.|SOMA agrega os dois valores: 8 + 5.
+in07|Em uma planilha, o endereço B3 identifica:|coluna B e linha 3.|linha B e coluna 3.|terceira planilha inteira.|intervalo A1:B3.|nome obrigatório do arquivo.|Referências A1 usam letra de coluna e número de linha.
+in07|O símbolo $ em $A$1 numa fórmula de planilha indica:|referência absoluta de coluna e linha.|multiplicação automática.|comentário de texto.|valor inválido.|divisão.|Os cifrões fixam linha e coluna ao copiar.
+in07|No Excel em português, =MÉDIA(4;8;12) retorna:|8.|12.|24.|4.|6.|A soma 24 dividida por 3 resulta 8.
+in07|Qual gráfico costuma representar a evolução de uma grandeza ao longo do tempo?|Linhas.|Pizza para cada instante necessariamente.|Organograma.|Mapa de texto.|Tabela sem dados.|O gráfico de linhas destaca tendências temporais.
+in07|O LibreOffice Impress é voltado principalmente a:|apresentações de slides.|planilhas eletrônicas.|servidor web.|backup de discos.|banco de dados exclusivamente.|Impress cria e exibe apresentações.
+in07|No PowerPoint, o modo apresentação serve para:|exibir os slides ao público.|compactar todo o disco.|formatar a memória RAM.|gerenciar usuários do Windows.|criar diretórios via terminal.|O modo apresenta os slides em sequência.
+in07|Qual aplicativo é a alternativa do LibreOffice para planilhas?|Calc.|Writer.|Impress.|Base.|Draw.|Calc trabalha com células, fórmulas e gráficos.
+in07|Ao exportar um documento para PDF, pretende-se normalmente:|preservar a apresentação para leitura e distribuição.|transformá-lo obrigatoriamente em planilha.|apagar o original.|instalar um programa.|ligar a impressora automaticamente.|Exportação gera um arquivo de distribuição sem exigir exclusão da fonte.
+in04|O que caracteriza uma cópia diferencial tradicional?|Alterações desde a última cópia completa.|Somente mudanças desde o último incremental.|Todos os dados sempre.|Somente os nomes dos arquivos.|Exclusão de toda cópia antiga.|A base do diferencial é a última cópia completa.
+`;
+const CATALOG_RL=`
+rl01|Qual sentença é uma proposição lógica?|Recife é capital de Pernambuco.|Feche a porta!|Qual é seu nome?|Que dia bonito!|Estude mais.|A primeira é declarativa e tem valor de verdade.
+rl01|Se P é verdadeira e Q falsa, qual expressão é verdadeira?|P ou Q (ou inclusivo).|P e Q.|Não P.|P implica Q.|P se e somente se Q.|A disjunção inclusiva é verdadeira quando pelo menos uma parcela é verdadeira.
+rl01|Para proposições P e Q, P e Q será verdadeira quando:|ambas forem verdadeiras.|somente P for verdadeira.|somente Q for verdadeira.|ambas forem falsas.|pelo menos uma for falsa.|A conjunção exige verdade simultânea.
+rl01|A condicional P → Q é falsa em qual situação?|P verdadeira e Q falsa.|P falsa e Q verdadeira.|P falsa e Q falsa.|P verdadeira e Q verdadeira.|Em todas as situações.|Somente antecedente verdadeiro e consequente falso tornam a implicação falsa.
+rl01|A negação de "Todos os livros são novos" é:|Existe pelo menos um livro que não é novo.|Nenhum livro é novo.|Todos os livros são antigos.|Algum livro é novo.|Todos os livros são novos e usados.|A negação do quantificador universal exige um contraexemplo.
+rl01|A negação de "Existe uma pessoa que chegou cedo" é:|Nenhuma pessoa chegou cedo.|Todas chegaram cedo.|Uma pessoa chegou tarde.|Exatamente duas chegaram cedo.|Algumas não chegaram cedo.|Negar existência equivale à inexistência de casos.
+rl01|Qual expressão é uma tautologia?|P ou não P.|P e não P.|P e Q.|P.|Não P.|A lei do terceiro excluído é verdadeira para ambos os valores de P.
+rl01|Qual expressão é sempre falsa?|P e não P.|P ou não P.|P implica P.|P se e somente se P.|Não (P e não P).|É impossível uma proposição e sua negação serem verdadeiras simultaneamente.
+rl02|De "Se estudo, aprendo" e "Estudo", qual conclusão decorre por modus ponens?|Aprendo.|Não aprendo.|Não estudo.|Aprendo somente se não estudo.|Nada pode ser concluído.|Afirma-se o antecedente e deriva-se o consequente.
+rl02|De P → Q e não Q, o modus tollens permite concluir:|não P.|P.|Q.|P e Q.|P ou Q necessariamente.|Se Q seria consequência necessária de P, sua falsidade exclui P.
+rl02|Se todos os A são B e todos os B são C, então:|todos os A são C.|todos os C são A.|nenhum A é C.|todos os B são A.|todos os C são B.|A inclusão é transitiva.
+rl02|De "Se chove, a rua molha" e "A rua molhou", concluir que choveu é:|falácia de afirmação do consequente.|modus ponens válido.|modus tollens válido.|contraposição válida.|tautologia.|A rua pode molhar por outra razão.
+rl02|Qual expressão equivale a P → Q?|não P ou Q.|P e não Q.|P ou não Q.|não P e Q.|P e Q.|A condicional é falsa somente quando P é verdadeira e Q falsa.
+rl02|A contrapositiva de P → Q é:|não Q → não P.|Q → P.|não P → não Q.|P → não Q.|Q → não P.|A contraposição preserva equivalência lógica.
+rl02|Qual negação equivale a não (P e Q)?|não P ou não Q.|não P e não Q.|P ou Q.|P e Q.|não P ou Q.|Pela lei de De Morgan, nega-se cada termo e troca-se a conjunção por disjunção.
+`;
+function logicGenerated(){
+ const rows=[];
+ function numeric(id,stem,value,explain,others=[]){
+  let options=[...new Set([value,...others,value+1,Math.max(0,value-1),value+2,value+3])].slice(0,5);
+  rows.push([id,stem,...options.map(String),explain]);
+ }
+ for(let i=0;i<5;i++){
+  const groups=['turno de estudos','clube de leitura','curso de informática','turma de revisão','grupo de exercícios'];
+  let n=30+i*7,a=16+i*3,b=13+i*2,both=5+i;
+  numeric('rl03','Em um '+groups[i]+', '+n+' pessoas foram consultadas. '+a+' usam o material A, '+b+' usam B e '+both+' usam ambos. Quantas usam pelo menos um dos materiais?',a+b-both,'União = '+a+' + '+b+' − '+both+' = '+(a+b-both)+'.',[a+b,both,n-(a+b-both)]);
+  numeric('rl03','Em '+groups[i]+', '+a+' participantes usam A e '+both+' deles também usam B. Quantos usam A, mas não B?',a-both,'Somente A = '+a+' − '+both+' = '+(a-both)+'.',[a,both,b]);
+  numeric('rl03','Uma pesquisa de '+n+' pessoas em '+groups[i]+' encontrou '+a+' usuários de A, '+b+' de B e '+both+' de ambos. Quantas não usam nenhum?',n-a-b+both,'Nenhum = total − união = '+n+' − ('+a+' + '+b+' − '+both+') = '+(n-a-b+both)+'.',[n-a,n-b,a+b-both]);
+  let x=3+i,y=4+i;
+  numeric('rl04','Uma lanchonete oferece '+x+' tipos de sanduíche e '+y+' bebidas. De quantas formas escolher um de cada?',x*y,'Princípio multiplicativo: '+x+' × '+y+' = '+(x*y)+'.',[x+y,x*y-2,x+y+1]);
+  let p=5+i;
+  numeric('rl04','Entre '+p+' candidatos distintos, quantas duplas sem ordem podem ser formadas?',p*(p-1)/2,'Combinação C('+p+',2) = '+p+' × '+(p-1)+' ÷ 2 = '+(p*(p-1)/2)+'.',[p*(p-1),p,p+1]);
+  numeric('rl04','Há '+p+' participantes. Quantas escolhas distintas de presidente e vice são possíveis, sem acumular cargos?',p*(p-1),'Os cargos são diferentes: '+p+' × '+(p-1)+' = '+(p*(p-1))+'.',[p*(p-1)/2,p,p*p]);
+  let red=3+i,blue=5+i*2,total=red+blue;
+  const correct=red+'/'+total;
+  rows.push(['rl04','Uma urna tem '+red+' bolas vermelhas e '+blue+' azuis. Uma bola é retirada ao acaso. Qual fração representa a probabilidade de ser vermelha?',correct,blue+'/'+total,red+'/'+blue,blue+'/'+red,'1/'+total,'Há '+red+' casos favoráveis entre '+total+' resultados equiprováveis.']);
+ }
+ return rows;
+}
+const CATALOG_DC=`
+dc01|Qual elemento consta entre os fundamentos da República no art. 1º?|Cidadania.|Erradicação da pobreza.|Defesa da paz.|Solução pacífica de conflitos.|Cooperação internacional.|Cidadania é fundamento do art. 1º; o art. 3º trata de objetivos e o 4º de relações internacionais.
+dc01|A dignidade humana é classificada no art. 1º como:|fundamento da República.|objetivo exclusivamente econômico.|competência dos municípios.|órgão do Judiciário.|princípio tributário específico.|A dignidade da pessoa humana é fundamento constitucional.
+dc01|Segundo o art. 1º, a fonte do poder político é:|o povo.|somente o Presidente.|exclusivamente o Congresso.|os tribunais.|a administração direta.|O poder popular é exercido diretamente ou por representantes eleitos, na forma constitucional.
+dc01|Qual constitui objetivo fundamental do art. 3º?|Reduzir desigualdades sociais e regionais.|Separar os Estados da União.|Criar censura prévia.|Extinguir o pluralismo.|Concentrar todos os poderes.|A redução de desigualdades integra os objetivos fundamentais.
+dc01|Qual está entre os princípios das relações internacionais do art. 4º?|Prevalência dos direitos humanos.|vitaliciedade de magistrados.|Concurso público.|Eficiência administrativa.|Anterioridade tributária.|A prevalência dos direitos humanos orienta a atuação internacional.
+dc01|O pluralismo político é incompatível com:|imposição constitucional de partido político único.|diversidade de opiniões.|competição eleitoral lícita.|liberdade de associação partidária.|debate público democrático.|O pluralismo admite diversidade de correntes e representação.
+dc01|Qual é a forma de Estado brasileira?|Federação.|Confederação revogável unilateralmente.|Estado unitário centralizado.|Monarquia absoluta.|Protetorado colonial.|O art. 1º define república federativa, com união indissolúvel.
+dc02|O art. 5º adota, como regra geral de legalidade individual, a ideia de que:|obrigações de fazer ou deixar de fazer dependem de lei.|todo ato privado exige autorização estatal específica.|o costume sempre supera a Constituição.|somente decretos secretos obrigam pessoas.|apenas brasileiros são sujeitos de deveres.|O inciso II limita a imposição de obrigações sem lei.
+dc02|A Constituição protege a manifestação do pensamento e veda:|anonimato.|opiniões políticas.|liberdade artística.|divergências religiosas.|crítica pública lícita.|O art. 5º, IV, veda o anonimato.
+dc02|O direito de resposta previsto no art. 5º deve ser:|proporcional à ofensa.|sempre negado quando há indenização.|reservado a autoridades.|limitado à imprensa escrita.|independente de qualquer agravo.|O inciso V garante resposta proporcional e possibilidade de indenização.
+dc02|Para reunião pacífica, sem armas, em lugar aberto ao público, exige-se constitucionalmente:|aviso prévio à autoridade competente, sem necessidade de autorização.|licença judicial em todos os casos.|autorização do Congresso.|filiação partidária.|pagamento prévio de imposto.|Art. 5º, XVI: há aviso prévio e respeito a reunião anteriormente convocada.
+dc02|Em relação a associações de fins lícitos, a Constituição:|dispensa autorização para sua criação, vedadas as de caráter paramilitar.|exige autorização judicial prévia sempre.|determina filiação compulsória.|permite existência apenas estatal.|proíbe a criação de cooperativas.|Art. 5º, XVII e XVIII, assegura liberdade associativa nesses termos.
+dc02|A dissolução compulsória de associação depende de:|decisão judicial transitada em julgado.|ordem verbal administrativa.|aviso de particular.|voto de qualquer vereador.|manifestação policial isolada.|Art. 5º, XIX, distingue dissolução compulsória de suspensão de atividades.
+dc02|Qual remédio protege liberdade de locomoção ameaçada por ilegalidade ou abuso?|Habeas corpus.|Habeas data.|Mandado de injunção.|Ação popular.|Mandado de segurança coletivo necessariamente.|Art. 5º, LXVIII: o habeas corpus protege o direito de ir e vir.
+dc02|Qual remédio permite conhecer dados pessoais em registros públicos ou de caráter público?|Habeas data.|Habeas corpus.|Ação civil pública exclusivamente.|Ação popular.|Mandado de injunção exclusivamente.|Art. 5º, LXXII, disciplina acesso e retificação de dados pessoais.
+dc02|A falta de norma regulamentadora que inviabiliza exercício de direito constitucional pode fundamentar:|mandado de injunção.|habeas data.|pedido de extradição.|ação de despejo.|ação popular eleitoral.|Art. 5º, LXXI, prevê o mandado de injunção para essa omissão.
+dc02|O mandado de segurança protege:|direito líquido e certo não amparado por habeas corpus ou habeas data.|qualquer interesse econômico sem direito demonstrável.|exclusivamente liberdade de locomoção.|somente dados pessoais de banco público.|exclusivamente direitos futuros indefinidos.|Art. 5º, LXIX, estabelece a proteção contra ilegalidade ou abuso de poder.
+dc02|Quem possui legitimidade constitucional para propor ação popular?|Cidadão.|Somente juiz federal.|Somente Presidente.|Exclusivamente empresa privada.|Apenas Ministério Público.|Art. 5º, LXXIII, reconhece a legitimidade do cidadão.
+dc02|A assistência jurídica integral e gratuita destina-se a quem:|comprovar insuficiência de recursos.|tiver exclusivamente diploma universitário.|ocupar cargo vitalício.|morar somente em capital.|pagar previamente honorários obrigatórios.|Art. 5º, LXXIV, estabelece assistência aos que comprovarem insuficiência.
+dc02|A Constituição veda como regra prova obtida:|por meio ilícito.|por documento público.|por testemunha regularmente ouvida.|por perícia regular.|com contraditório.|O inciso LVI estabelece inadmissibilidade de provas ilícitas.
+dc02|Qual direito é assegurado ao preso no art. 5º, LXIII?|Permanecer calado.|Ser condenado sem processo.|Ficar sem informação de direitos.|Ter defesa técnica proibida.|Ser obrigado a confessar.|O inciso LXIII protege o silêncio e prevê assistência.
+dc02|A presunção de não culpabilidade relaciona-se ao:|trânsito em julgado da sentença penal condenatória.|mero registro de boletim de ocorrência.|início automático de investigação.|depósito de fiança.|ajuizamento de ação civil.|O art. 5º, LVII, fixa a garantia constitucional.
+dc02|Qual é um direito social expressamente previsto no art. 6º?|Educação.|Censura.|Prisão arbitrária.|Tortura.|Exclusão política.|Educação integra os direitos sociais.
+dc02|O art. 6º também inclui qual direito?|Transporte.|Supressão de sindicatos.|Anonimato obrigatório.|Confisco sem fundamento.|Filiação partidária compulsória.|Transporte integra a relação de direitos sociais.
+dc02|A Constituição reserva qual cargo a brasileiro nato?|Presidente da República.|Prefeito.|Vereador.|Deputado estadual.|Governador de estado.|O art. 12, §3º, reserva a Presidência, entre outros cargos.
+dc02|Qual mecanismo do art. 14 permite consulta direta ao povo antes de decisão política?|Plebiscito.|Habeas data.|Concurso.|Ação popular exclusivamente.|Licitação.|Plebiscito é instrumento de consulta popular, ao lado de referendo e iniciativa popular.
+dc02|Para cidadão de 17 anos, o alistamento eleitoral e o voto são:|facultativos.|obrigatórios.|proibidos.|permitidos somente com diploma.|condicionados à aprovação judicial.|Art. 14, §1º: são facultativos entre 16 e 18 anos.
+dc02|Para os analfabetos, a Constituição prevê:|voto facultativo e inelegibilidade.|voto obrigatório e elegibilidade irrestrita.|voto proibido.|voto obrigatório e inelegibilidade.|voto condicionado a concurso.|O art. 14 prevê voto facultativo e os torna inelegíveis.
+dc03|Quais entes integram a organização político-administrativa da República?|União, Estados, Distrito Federal e Municípios.|União e Estados apenas.|União e regiões metropolitanas apenas.|Estados e territórios soberanos.|União e comarcas.|Art. 18: esses quatro entes são autônomos nos termos constitucionais.
+dc03|Qual ente não pode ser dividido em municípios?|Distrito Federal.|Estado de Pernambuco.|Estado da Bahia.|Estado de São Paulo.|Estado do Ceará.|O art. 32 veda divisão municipal do DF.
+dc03|Compete à União emitir moeda, conforme o art. 21. Trata-se de:|competência da União.|competência exclusiva dos municípios.|competência dos tribunais estaduais.|competência do DF apenas.|competência da polícia civil.|A emissão monetária está atribuída à União.
+dc03|Legislar sobre assunto de interesse local compete principalmente a:|Municípios.|Estados estrangeiros.|Corte Internacional.|Conselho de Defesa Nacional.|Tribunal de Contas da União.|Art. 30, I, estabelece competência legislativa municipal.
+dc03|No art. 37, caput, qual é princípio expresso da administração pública?|Impessoalidade.|Segredo administrativo absoluto.|Arbitrariedade.|Personalismo.|Supremacia automática da vontade do gestor.|A impessoalidade integra os cinco princípios expressos.
+dc03|Divulgar atos administrativos com finalidade de promover pessoalmente o administrador viola especialmente:|impessoalidade.|federalismo fiscal.|vitaliciedade.|soberania externa.|pluralismo partidário.|O art. 37, §1º, veda promoção pessoal na publicidade oficial.
+dc03|A validade inicial máxima de concurso público, nos termos do art. 37, III, é:|dois anos.|seis meses obrigatórios.|dez anos.|cinco anos.|prazo ilimitado.|A validade é de até dois anos, prorrogável uma vez por igual período.
+dc03|Como regra, a investidura em cargo efetivo depende de:|aprovação prévia em concurso público.|nomeação hereditária.|sorteio.|escolha pessoal sem critérios.|filiação ideológica.|Art. 37, II, ressalva cargos em comissão previstos em lei.
+dc03|Segundo o art. 42, policiais militares estaduais são organizados com base em:|hierarquia e disciplina.|autonomia individual irrestrita.|ausência de comando.|mandatos eletivos obrigatórios.|relações empresariais privadas.|A Constituição caracteriza os militares dos Estados por hierarquia e disciplina.
+dc04|Quais são os Poderes da União enumerados no art. 2º?|Legislativo, Executivo e Judiciário.|Militar, Legislativo e Eleitoral.|Executivo, Municipal e Estadual.|Judiciário, Polícia e Ministério Público.|Legislativo, Tributário e Monetário.|O art. 2º estabelece três Poderes independentes e harmônicos.
+dc04|O Congresso Nacional é formado por:|Câmara dos Deputados e Senado Federal.|STF e STJ.|Presidência e Vice-Presidência.|assembleias estaduais e câmaras municipais.|TCU e Ministério Público.|Art. 44: o Legislativo federal é bicameral.
+dc04|O Poder Executivo federal é exercido pelo:|Presidente da República, auxiliado pelos Ministros de Estado.|Presidente da Câmara sozinho.|Presidente do STF.|Procurador-Geral da República.|Presidente do TCU.|Art. 76 atribui o Executivo federal ao Presidente.
+dc04|Qual órgão integra o Poder Judiciário?|Supremo Tribunal Federal.|Senado Federal.|Ministério da Fazenda.|Câmara dos Deputados.|Polícia Militar.|O STF é órgão judicial, listado no art. 92.
+dc04|A guarda precípua da Constituição compete ao:|Supremo Tribunal Federal.|Conselho Nacional de Justiça exclusivamente.|Ministério da Defesa.|Tribunal de Contas da União.|Senado Federal sozinho.|O art. 102 atribui ao STF a guarda principal da Constituição.
+dc04|A instituição permanente incumbida de defender a ordem jurídica e interesses sociais indisponíveis é:|Ministério Público.|Polícia Militar.|Congresso Nacional.|Banco Central.|Receita Federal.|Art. 127 define o Ministério Público como função essencial à Justiça.
+dc04|Qual instituição presta orientação jurídica e defesa dos necessitados, nos termos constitucionais?|Defensoria Pública.|Banco Central.|Senado.|Conselho de Defesa Nacional.|Câmara dos Deputados.|Art. 134 atribui essa função à Defensoria.
+dc05|Qual autoridade decreta estado de defesa, após ouvir os conselhos previstos no art. 136?|Presidente da República.|Governador sozinho.|Presidente do STF.|Prefeito.|Procurador-Geral da República.|A competência é presidencial, com consulta aos conselhos constitucionais.
+dc05|O estado de defesa possui duração inicial máxima de:|30 dias.|90 dias.|um ano.|cinco dias.|prazo ilimitado.|Art. 136, §2º, admite uma prorrogação por igual período se persistirem as razões.
+dc05|Para decretar estado de sítio, o Presidente deve solicitar autorização de:|Congresso Nacional.|Câmara municipal.|Polícia Civil.|Banco Central.|Conselho Tutelar.|Art. 137 prevê autorização congressional.
+dc05|Segundo o art. 144, §5º, às polícias militares cabem:|policiamento ostensivo e preservação da ordem pública.|emissão de moeda.|julgamento em última instância.|legislação penal federal.|organização de eleições.|A função constitucional da PM é ostensiva e de preservação da ordem.
+dc05|A defesa da Pátria, nos termos do art. 142, integra a finalidade das:|Forças Armadas.|câmaras municipais.|universidades.|empresas públicas bancárias.|juntas comerciais.|Marinha, Exército e Aeronáutica integram as Forças Armadas.
+dc05|A segurança pública é definida pelo art. 144 como:|dever do Estado, direito e responsabilidade de todos.|atividade de empresas privadas exclusivamente.|atribuição exclusivamente municipal.|direito reservado ao servidor público.|função exclusiva dos tribunais.|A definição constitucional combina dever estatal e responsabilidade social.
+`;
+const CATALOG_DH=`
+dh01|A universalidade dos direitos humanos indica que:|pertencem a todas as pessoas pela condição humana.|dependem exclusivamente de cidadania.|são reservados a trabalhadores formais.|exigem filiação religiosa.|são privilégios revogáveis de elites.|A universalidade afasta exclusão por condição pessoal.
+dh01|O princípio da indivisibilidade dos direitos humanos significa que:|direitos civis, políticos, sociais e demais direitos devem ser considerados conjuntamente.|somente direitos políticos são relevantes.|direitos sociais jamais têm relevância.|cada Estado deve proteger apenas um direito.|todo direito pode ser vendido.|Os grupos de direitos não são hierarquizados como se um fosse dispensável.
+dh01|A interdependência dos direitos humanos é ilustrada por qual situação?|A educação favorece a participação informada na vida pública.|Direitos sociais sempre anulam liberdades.|A participação política torna saúde desnecessária.|Liberdade religiosa impede educação.|Direitos nunca se relacionam.|O acesso à educação pode ampliar o exercício de outros direitos.
+dh02|Na classificação didática das dimensões, os direitos de primeira dimensão associam-se sobretudo a:|liberdades civis e políticas.|somente direitos ambientais.|apenas educação pública.|apenas direitos trabalhistas.|exclusivamente direitos de consumidores.|A primeira dimensão relaciona-se à liberdade e limites ao poder.
+dh02|A segunda dimensão é tradicionalmente associada a:|direitos econômicos, sociais e culturais.|apenas sufrágio.|somente proteção diplomática.|exclusivamente propriedade individual.|direitos de guerra.|Relaciona-se à igualdade material e prestações sociais.
+dh02|O direito ao meio ambiente equilibrado é usualmente associado à:|terceira dimensão.|primeira dimensão exclusivamente.|segunda dimensão exclusivamente.|ausência de direitos humanos.|capacidade eleitoral individual.|Direitos difusos e de solidariedade integram a terceira dimensão.
+dh02|A expressão dimensões de direitos humanos é preferível a uma sucessão excludente porque:|novas dimensões não eliminam as anteriores.|a terceira revoga os direitos civis.|direitos sociais substituem toda liberdade.|a primeira elimina a segunda.|direitos surgem apenas em 1948.|A evolução é cumulativa e não suprime conquistas anteriores.
+dh03|Segundo o art. 5º, §3º, da Constituição, tratados de direitos humanos aprovados pelo rito especial equivalem a:|emendas constitucionais.|decretos municipais.|portarias ministeriais.|contratos privados.|leis estaduais.|O rito exige dois turnos em cada Casa e três quintos dos respectivos membros.
+dh03|Qual quórum exige o rito do art. 5º, §3º, em cada turno de cada Casa?|Três quintos dos membros.|Maioria simples dos presentes.|Unanimidade popular.|Um terço dos membros.|Metade dos presentes.|O dispositivo constitucional prevê três quintos em dois turnos por Casa.
+dh03|O art. 5º, §2º, indica que o rol constitucional de direitos:|não exclui outros decorrentes do regime, princípios e tratados de que o Brasil seja parte.|é obrigatoriamente fechado.|exclui tratados internacionais.|depende apenas de leis municipais.|se limita aos incisos do art. 5º.|O parágrafo admite abertura a outras fontes de direitos.
+dh04|Em qual ano a Assembleia Geral da ONU proclamou a DUDH?|1948.|1789.|1919.|1969.|1988.|A declaração foi proclamada após a Segunda Guerra Mundial, em dezembro de 1948.
+dh04|A DUDH, em seu art. 1, sustenta:|igualdade originária em dignidade e direitos.|hierarquia natural por riqueza.|inferioridade de estrangeiros.|liberdade somente para cidadãos eleitores.|superioridade de uma religião.|A igualdade e a liberdade fundamentam a declaração.
+dh04|O art. 3 da DUDH protege:|vida, liberdade e segurança pessoal.|somente participação sindical.|apenas propriedade de empresas.|exclusivamente lazer remunerado.|somente educação superior.|A tríade consta do art. 3.
+dh04|Nos termos da DUDH, qual prática é proibida de forma expressa no art. 4?|Escravidão e servidão.|Participação política.|Liberdade religiosa.|Educação elementar.|Associação pacífica.|A declaração repudia escravidão e tráfico de escravos.
+dh04|O art. 5 da DUDH rejeita:|tortura e tratamentos cruéis, desumanos ou degradantes.|defesa em juízo.|reunião pacífica.|liberdade de pensamento.|reconhecimento perante a lei.|A integridade da pessoa é protegida contra esses tratamentos.
+dh04|O art. 7 da DUDH prevê:|igualdade perante a lei e proteção contra discriminação.|foro privilegiado para toda pessoa rica.|impossibilidade de julgamento.|restrição de direitos por cor.|proteção só para nacionais.|A igualdade jurídica independe de condição pessoal.
+dh04|O art. 9 da DUDH condena:|prisão, detenção ou exílio arbitrários.|toda decisão judicial fundamentada.|direito de defesa.|registros públicos.|reuniões pacíficas.|A vedação refere-se à arbitrariedade na privação de liberdade.
+dh04|A presunção de inocência na DUDH protege a pessoa acusada até:|comprovação da culpa em processo com garantias de defesa.|o instante da denúncia.|a mera investigação.|o primeiro boato público.|a publicação do nome na imprensa.|Art. 11: a culpabilidade deve ser provada legalmente com garantias.
+dh04|O art. 12 protege a pessoa contra interferências arbitrárias em:|vida privada, família, domicílio e correspondência.|somente transações bancárias.|apenas locais comerciais.|somente votação.|exclusivamente viagens internacionais.|Privacidade e reputação recebem proteção nesse artigo.
+dh04|O art. 18 reconhece liberdade de:|pensamento, consciência e religião.|exclusivamente manifestação de governantes.|apenas atividade econômica.|somente trânsito internacional.|formar associação compulsória.|A liberdade de convicção e crença integra a DUDH.
+dh04|A DUDH trata a liberdade de reunião pacífica como:|direito de toda pessoa.|dever de participação obrigatória.|privilégio restrito a empresários.|crime em qualquer espaço.|atividade proibida a estrangeiros.|Art. 20 protege reunião e associação pacíficas e veda filiação compulsória.
+dh04|Na DUDH, a instrução elementar deve ser:|gratuita e obrigatória.|exclusiva de adultos.|gratuita apenas a funcionários.|proibida a estrangeiros.|sempre paga.|O art. 26 prevê gratuidade ao menos na instrução elementar e fundamental.
+dh05|A Convenção Americana sobre Direitos Humanos foi adotada em:|1969.|1948.|1789.|1889.|1988.|O Pacto de San José foi adotado em novembro de 1969.
+dh05|Qual norma promulgou a Convenção Americana no Brasil?|Decreto 678/1992.|Lei 8.069/1990.|Lei 9.455/1997.|Lei 11.340/2006.|Emenda Constitucional 1/1969.|O Decreto 678 promulgou o Pacto.
+dh05|Quais órgãos integram o sistema de proteção previsto na Convenção Americana?|Comissão e Corte Interamericanas de Direitos Humanos.|STF e STJ exclusivamente.|ONU e OMS exclusivamente.|Senado e Câmara brasileiros.|Unesco e Unicef exclusivamente.|Art. 33 indica Comissão e Corte como órgãos competentes.
+dh05|O art. 8 da Convenção Americana versa sobre:|garantias judiciais.|expedição de passaporte exclusivamente.|organização de eleições municipais.|tributação federal.|comércio internacional.|O dispositivo assegura garantias de julgamento justo.
+dh05|O art. 13 da Convenção Americana protege especialmente:|liberdade de pensamento e expressão.|direito de emitir moeda.|lotação de servidores.|imposição de censura generalizada.|patentes industriais exclusivamente.|O artigo garante buscar, receber e difundir informações, nos termos convencionais.
+dh06|Segundo o ECA, pessoa com 11 anos completos é considerada:|criança.|adolescente.|jovem adulta.|pessoa idosa.|maior de idade.|Art. 2º: criança tem menos de 12 anos completos.
+dh06|Em regra, o ECA considera adolescente a pessoa entre:|12 e 18 anos incompletos.|10 e 14 anos.|15 e 29 anos.|18 e 21 anos.|0 e 12 anos completos.|A faixa começa aos 12 anos e termina antes dos 18.
+dh06|O ECA adota como orientação central:|proteção integral de crianças e adolescentes.|tratamento exclusivo como objetos de tutela.|redução automática dos direitos de crianças.|responsabilização penal adulta de toda criança.|prioridade exclusivamente financeira.|O art. 1º estabelece a doutrina da proteção integral.
+dh06|O Conselho Tutelar é caracterizado pelo ECA como:|órgão permanente, autônomo e não jurisdicional.|tribunal criminal.|órgão temporário subordinado a juiz.|delegacia federal.|empresa privada de ensino.|Art. 131: zela pelo cumprimento de direitos sem exercer jurisdição.
+dh06|Para o ECA, ato infracional é conduta descrita como:|crime ou contravenção penal.|qualquer nota baixa na escola.|infração apenas civil.|qualquer desobediência familiar.|somente infração de trânsito administrativa.|Art. 103 define o ato pela descrição legal penal.
+dh07|A Lei de Abuso de Autoridade é a:|Lei 13.869/2019.|Lei 8.069/1990.|Lei 9.455/1997.|Lei 11.343/2006.|Lei 10.741/2003.|A Lei 13.869 define crimes de abuso praticados por agentes públicos.
+dh07|A Lei 13.869/2019 exige para seus crimes, além dos requisitos típicos, uma finalidade específica, como:|prejudicar outra pessoa ou beneficiar a si ou terceiro.|cumprir dever legal regularmente.|corrigir equívoco involuntário.|solicitar informação pública lícita.|agir sem qualquer finalidade específica.|Art. 1º, §1º, prevê essas finalidades ou mero capricho ou satisfação pessoal.
+dh07|A divergência na interpretação da lei, por si só, segundo a Lei 13.869/2019:|não configura abuso de autoridade.|é sempre crime de abuso.|gera automaticamente prisão.|é sempre tortura.|dispensa finalidade específica.|Art. 1º, §2º, afasta criminalização da mera divergência interpretativa ou avaliativa.
+dh08|Entre as finalidades que podem caracterizar tortura na Lei 9.455, quando presentes os demais elementos, está:|obter informação, declaração ou confissão mediante violência ou grave ameaça que cause sofrimento.|colher depoimento voluntário regularmente.|prestar assistência jurídica.|registrar ocorrência sem coação.|cumprir norma administrativa de rotina.|Art. 1º, I, a, descreve tortura para obtenção de informação, declaração ou confissão.
+dh09|Para a Lei Maria da Penha, relação íntima de afeto pode configurar âmbito de incidência da lei:|independentemente de coabitação, se presentes os demais requisitos.|somente com casamento civil.|somente se houver coabitação atual.|apenas em relações de trabalho.|apenas quando houver parentesco sanguíneo.|Art. 5º, III, não exige coabitação.
+dh09|Reter deliberadamente documentos pessoais da mulher em contexto abrangido pela Lei Maria da Penha exemplifica:|violência patrimonial.|somente violência verbal sem categoria.|participação eleitoral.|medida protetiva.|ato lícito por definição.|Art. 7º, IV, inclui retenção de documentos entre formas patrimoniais.
+dh09|Qual situação exemplifica violência moral na Lei Maria da Penha?|Calúnia, difamação ou injúria em contexto abrangido pela lei.|Entrega voluntária de documentos.|Acesso regular a serviços públicos.|Cumprimento de ordem judicial lícita.|Auxílio à vítima.|O art. 7º, V, prevê as três condutas como violência moral.
+dh10|A Lei 7.716/1989 abrange crimes decorrentes de preconceito de:|raça, cor, etnia, religião ou procedência nacional.|somente renda financeira.|apenas idade.|somente desempenho escolar.|exclusivamente profissão.|O art. 1º enumera essas bases de discriminação.
+dh10|A injúria racial fundada em raça, cor, etnia ou procedência nacional possui previsão no:|art. 2º-A da Lei 7.716/1989.|art. 1º da Lei 8.069/1990.|art. 1º da Lei 10.741/2003.|art. 1º da Lei 9.605/1998.|art. 1º do Decreto 678/1992.|A Lei 14.532/2023 inseriu o tipo na Lei 7.716.
+dh11|Segundo a Lei 9.605/1998, pessoas jurídicas podem ser responsabilizadas penalmente por crimes ambientais?|Sim, nas hipóteses do art. 3º.|Não, em nenhuma hipótese.|Somente quando forem pessoas naturais.|Apenas por trânsito.|Somente no exterior.|Art. 3º prevê responsabilização em condições ligadas à decisão e ao interesse da entidade.
+dh11|A responsabilização da pessoa jurídica por crime ambiental exclui automaticamente a das pessoas físicas envolvidas?|Não, o art. 3º admite ambas.|Sim, sempre.|Sim, apenas se houver empresa pública.|Sim, por falta de personalidade das pessoas físicas.|Sim, mesmo havendo participação comprovada.|O parágrafo único preserva responsabilidade de autores, coautores e partícipes.
+dh12|A Constituição e a Lei 8.072/1990 conferem aos crimes hediondos qual característica?|Inafiançabilidade.|Impunidade automática.|Fiança sempre obrigatória.|Anistia automática.|Inexistência de punição.|Art. 5º, XLIII, e Lei 8.072, art. 2º, estabelecem inafiançabilidade.
+dh13|A Lei 11.343/2006 institui qual sistema?|Sisnad.|SUS.|Sinesp.|Sisu.|SUSAF.|O Sisnad é o Sistema Nacional de Políticas Públicas sobre Drogas.
+dh13|A Lei de Drogas contempla, além da repressão ao tráfico, medidas de:|prevenção, atenção e reinserção social.|supressão de toda assistência.|censura de meios de comunicação.|repressão a qualquer tratamento médico.|eliminação de políticas sociais.|O art. 1º articula prevenção, atenção, reinserção e repressão ilícita.
+dh14|Qual é dever expressamente previsto no art. 30, IV, do Estatuto dos Policiais Militares de Pernambuco?|Disciplina e respeito à hierarquia.|Autonomia absoluta sem comando.|Recusa de toda obrigação legal.|Filiação partidária compulsória.|Promoção pessoal por publicidade oficial.|A lei inclui disciplina e respeito hierárquico entre os deveres dos militares.
+dh15|O Estatuto da Pessoa Idosa protege pessoas com idade:|igual ou superior a 60 anos.|igual ou superior a 50 anos.|superior a 75 anos apenas.|entre 15 e 29 anos.|inferior a 60 anos apenas.|Art. 1º fixa a idade mínima de 60 anos.
+dh15|Segundo o Estatuto da Pessoa Idosa, a garantia dos direitos dessa população é obrigação:|da família, comunidade, sociedade e poder público.|somente da pessoa idosa.|somente do município.|somente dos filhos homens.|apenas de clínicas particulares.|O art. 3º estabelece responsabilidade compartilhada e prioridade.
+dh16|O Estatuto da Juventude define jovens, para seus fins, como pessoas de:|15 a 29 anos.|0 a 11 anos.|12 a 17 anos apenas.|30 a 59 anos.|60 anos ou mais.|A Lei 12.852/2013, art. 1º, §1º, estabelece a faixa de 15 a 29.
+`;
+
+/* Banco complementar original de associações conceituais, exemplos e casos.
+   Cada bloco tem dez objetivos de aprendizagem e duas direções de prática.
+   Não são itens oficiais da AOCP. As referências legais ficam no catálogo. */
+const PMPE_PRACTICE = `
+[pt01]
+Informação explícita|A frase "A reunião começou às oito" informa diretamente o horário de início.
+Inferência temporal|Se a loja abriu mais cedo hoje do que ontem, conclui-se que ontem ela abriu mais tarde.
+Relação causal explícita|O aviso diz que a biblioteca fechou devido à falta de energia; a interrupção elétrica explica o fechamento.
+Pressuposto de continuidade|Em "Lia ainda trabalha no hospital", entende-se que ela já trabalhava ali anteriormente.
+Ideia central|Um parágrafo compara o desperdício de água em casas e empresas e defende ações de economia nos dois espaços.
+Opinião|Em "O novo parque é maravilhoso", o adjetivo expressa avaliação subjetiva.
+Fato verificável|Em "O parque possui três entradas", a informação pode ser conferida objetivamente.
+Restrição de alcance|O texto informa que alguns alunos participaram; não autoriza afirmar que todos participaram.
+Finalidade comunicativa|Um cartaz de vacinação informa locais e horários para incentivar a participação do público.
+Informação implícita de mudança|Em "Rui deixou de dirigir à noite", pressupõe-se que antes ele dirigia nesse período.
+[pt02]
+Notícia|Texto informa um acontecimento recente, situando pessoas, local e circunstâncias.
+Editorial|Texto institucional de um jornal defende uma posição do próprio veículo.
+Receita|Lista ingredientes e apresenta etapas ordenadas para preparar um alimento.
+Relato pessoal|Narrador em primeira pessoa conta uma experiência vivida em sequência temporal.
+Verbete|Texto de consulta explica o significado de um termo de maneira organizada.
+Manual de instruções|Apresenta comandos para instalar ou operar um aparelho.
+Resenha crítica|Resume características de uma obra e apresenta avaliação fundamentada.
+Texto descritivo|Retrata cores, formas e dimensões de um ambiente, sem privilegiar acontecimentos.
+Texto expositivo|Explica como ocorre um fenômeno com objetivo informativo.
+Carta de solicitação|Destinatário identificado recebe um pedido acompanhado de justificativa.
+[pt03]
+Metáfora|"A esperança era uma chama": comparação implícita sem conectivo.
+Metonímia|"Li Machado de Assis": o autor representa sua obra.
+Hipérbole|"Esperei uma eternidade": intensificação exagerada do tempo.
+Eufemismo|"Ele nos deixou": expressão suaviza a referência à morte.
+Antítese|"Entre risos e lágrimas": aproximação de ideias opostas.
+Paradoxo|"Era uma doce amargura": combinação aparentemente contraditória.
+Personificação|"O vento sussurrava segredos": atribuição de comportamento humano ao vento.
+Sinestesia|"Uma voz aveludada": mistura impressões auditiva e tátil.
+Anáfora|"Quero paz, quero justiça, quero respeito": repetição no início de segmentos.
+Aliteração|"Três tristes tigres": repetição expressiva de consoantes.
+[pt04]
+Causa|"O jogo foi adiado porque choveu": a segunda oração apresenta o motivo.
+Consequência|"Choveu tanto que a rua alagou": o alagamento resulta da intensidade da chuva.
+Concessão|"Embora estivesse frio, saímos": o obstáculo não impede a ação.
+Finalidade|"Estudou para que pudesse concorrer": mostra o objetivo do estudo.
+Condição|"Se houver vagas, faremos a matrícula": a matrícula depende da existência de vagas.
+Adição|"Leu o texto e fez anotações": soma duas ações.
+Oposição|"Tentou novamente, mas não conseguiu": contrapõe expectativa e resultado.
+Alternância|"Ou viajamos hoje, ou partimos amanhã": apresenta escolha entre possibilidades.
+Proporção|"À medida que treinava, melhorava": processos variam de modo associado.
+Comparação|"Ele fala como o professor fala": estabelece semelhança.
+[pt05]
+Exceção|Grafia correta do substantivo que designa o que foge à regra, com xc.
+Privilégio|Grafia correta do substantivo que expressa vantagem especial, com i na primeira sílaba.
+Beneficente|Grafia correta do adjetivo referente à prática de beneficência, sem i após o c.
+Hesitar|Grafia correta do verbo que significa ficar indeciso, iniciado por h.
+Enxergar|Grafia correta do verbo que significa ver, com x.
+Ascensão|Grafia correta do substantivo que significa subida, com sc e s.
+Pesquisador|Grafia correta de quem realiza pesquisa, mantendo s.
+Antissocial|Prefixo anti diante de s, sem hífen e com duplicação de s.
+Micro-ondas|Prefixo micro unido a ondas por hífen, pois as vogais coincidem.
+Autoescola|Prefixo auto diante de e, sem hífen, por serem vogais diferentes.
+[pt06]
+Café|Oxítona terminada em e, por isso recebe acento agudo.
+Lápis|Paroxítona terminada em is, por isso recebe acento.
+Médico|Proparoxítona: toda palavra dessa classe é acentuada.
+Saída|O i tônico forma hiato com a vogal anterior e fica sozinho na sílaba.
+Herói|Oxítona com ditongo aberto oi na sílaba tônica.
+Ideia|Paroxítona com ditongo aberto ei, sem acento pelas regras atuais.
+Pôr|Infinitivo que conserva acento diferencial para não se confundir com a preposição por.
+Pôde|Forma do pretérito perfeito que mantém acento diferencial em relação a pode.
+Pé|Monossílabo tônico terminado em e, com acento.
+Voo|O grupo oo perdeu o circunflexo na grafia vigente.
+[pt07]
+Substantivo|"A coragem impressiona": coragem nomeia uma qualidade.
+Adjetivo|"Casa silenciosa": silenciosa caracteriza o substantivo.
+Artigo definido|"Os alunos chegaram": os determina o substantivo.
+Pronome possessivo|"Minha mochila rasgou": minha indica relação de posse.
+Numeral ordinal|"O terceiro colocado recebeu prêmio": terceiro expressa ordem.
+Verbo|"As aves migraram": migraram expressa ação no tempo.
+Advérbio|"Ela chegou cedo": cedo modifica o verbo com circunstância temporal.
+Preposição|"Caderno de Ana": de liga os termos estabelecendo relação.
+Conjunção|"Saiu, mas voltou": mas conecta orações em oposição.
+Interjeição|"Ufa! Terminamos": ufa expressa alívio.
+[pt08]
+Crase obrigatória por regência|"Entreguei o relatório à diretora": verbo exige a e diretora admite artigo a.
+Sem crase antes de verbo|"Começou a estudar": infinitivo não admite artigo feminino.
+Sem crase antes de palavra masculina|"Foi a pé": pé é masculino e não há locução feminina subentendida.
+Crase em locução feminina|"Saiu às pressas": locução adverbial feminina consagrada.
+Crase antes de aquele|"Referiu-se àquele documento": preposição a se funde ao a inicial do demonstrativo.
+Crase em indicação de horário|"A aula começa às nove horas": a preposição se une ao artigo plural.
+Sem crase com artigo indefinido|"Entregou a carta a uma vizinha": não ocorre artigo definido a.
+Crase facultativa com possessivo singular|"Enviei a carta a minha irmã / à minha irmã": o artigo antes do possessivo feminino é opcional.
+Sem crase diante de pronome pessoal|"O funcionário dirigiu-se a ela": pronome pessoal não exige artigo.
+Teste do masculino|"Voltou à escola" pode corresponder a "voltou ao colégio", mostrando a fusão.
+[pt09]
+Sujeito simples|"Os atletas treinaram": há um único núcleo do sujeito, atletas.
+Sujeito composto|"Ana e Bruno chegaram": dois núcleos integram o sujeito.
+Oração sem sujeito|"Choveu ontem": verbo meteorológico empregado impessoalmente.
+Objeto direto|"Lia comprou um livro": um livro completa o verbo sem preposição exigida.
+Objeto indireto|"Confio em você": complemento verbal introduzido por preposição exigida.
+Predicativo do sujeito|"A rua ficou vazia": vazia atribui estado ao sujeito.
+Adjunto adverbial|"Chegamos cedo": cedo indica circunstância temporal.
+Aposto explicativo|"Recife, capital de Pernambuco, é litorâneo": segmento intercalado explica o nome.
+Vocativo|"João, venha aqui": João é chamamento, não sujeito da oração.
+Subordinação adjetiva|"O livro que comprei sumiu": a oração introduzida por que caracteriza livro.
+[pt10]
+Que — pronome relativo|"O filme que vimos terminou": que retoma filme e introduz oração adjetiva.
+Que — conjunção integrante|"Afirmo que chegarei": que introduz oração que completa afirmo.
+Que — pronome interrogativo|"Que livro você escolheu?": que determina o substantivo em uma pergunta.
+Que — conjunção consecutiva|"Estava tão cansado que dormiu": que introduz o resultado.
+Que — partícula de realce|"Desde ontem é que espero": construção enfática que pode ser simplificada.
+Se — conjunção condicional|"Se chover, ficarei em casa": estabelece condição.
+Se — conjunção integrante|"Não sei se ela virá": introduz complemento oracional.
+Se — partícula apassivadora|"Vendem-se livros": livros são vendidos e o verbo concorda com eles.
+Se — índice de indeterminação|"Precisa-se de atendentes": verbo transitivo indireto permanece no singular.
+Se — pronome reflexivo|"Ela se penteou": a ação retorna à própria pessoa que a pratica.
+[pt11]
+Anáfora textual|"Pedro chegou. Ele sorriu": pronome retoma referente mencionado antes.
+Catáfora|"Só digo isto: tenha calma": pronome antecipa conteúdo ainda não apresentado.
+Elipse|"Ana pediu café; Bruno, chá": omite-se pediu na segunda oração.
+Coesão por sinonímia|"O automóvel parou. O carro precisava de combustível": substituição lexical mantém a referência.
+Hiperônimo|"O sabiá cantou. A ave estava no galho": termo mais geral retoma o específico.
+Conector conclusivo|"Estudou bastante; portanto, estava preparado": explicita uma conclusão.
+Conector adversativo|"Saiu cedo, contudo chegou tarde": marca contraste.
+Repetição lexical|"A água é essencial. A água deve ser preservada": repetição reforça o tópico.
+Referência demonstrativa|"Comprei dois livros. Esse material será usado no curso": expressão retoma conteúdo anterior.
+Sequenciação temporal|"Primeiro lavou as frutas; depois as cortou": marcadores organizam etapas.
+[pt12]
+Isolamento de vocativo|"Maria, leia o aviso": vírgula separa o chamamento.
+Isolamento de aposto|"João, meu vizinho, viajou": duas vírgulas isolam explicação acessória.
+Separação de enumeração|"Comprei pão, leite, frutas e arroz": vírgulas separam itens coordenados.
+Adjunto antecipado extenso|"Depois de uma longa reunião no escritório, todos saíram": vírgula destaca circunstância deslocada.
+Oração adversativa|"Correu, mas perdeu o ônibus": vírgula antecede a conjunção adversativa.
+Dois-pontos para explicação|"Só havia uma saída: esperar": introduzem esclarecimento do trecho anterior.
+Ponto e vírgula|"Uns estudavam; outros descansavam": marca separação intermediária entre orações.
+Aspas para citação|"Ela disse: “Voltarei amanhã”": delimitam fala reproduzida.
+Reticências|"Talvez eu... não sei": indicam suspensão do pensamento.
+Proibição de separar sujeito e verbo|"A equipe treinou": não se coloca vírgula entre equipe e treinou.
+[pt13]
+Sujeito composto anteposto|"O pai e a filha viajaram": verbo no plural acompanha os dois núcleos.
+Verbo haver existencial|"Havia muitos candidatos": emprego impessoal mantém o singular.
+Verbo fazer temporal|"Faz cinco anos": indicação de tempo decorrido mantém o singular.
+Existir com sujeito plural|"Existem muitas vagas": verbo pessoal concorda com vagas.
+Passiva sintética|"Alugam-se salas": verbo concorda com o sujeito paciente.
+Indeterminação do sujeito|"Necessita-se de voluntários": transitivo indireto com se permanece singular.
+Adjetivo posposto|"Comprei camisas novas": adjetivo flexiona segundo o substantivo.
+A palavra meio como advérbio|"Ela estava meio cansada": modificador de intensidade é invariável.
+A palavra bastante como pronome indefinido|"Havia bastantes motivos": modificador de substantivo flexiona em número.
+Adjetivo anexo|"Seguem anexas as fotos": anexo concorda com fotos.
+[pt14]
+Assistir no sentido de ver|"Assisti ao filme": na norma-padrão tradicional, o verbo rege a.
+Aspirar no sentido de desejar|"Aspira ao cargo": sentido de almejar exige preposição a.
+Obedecer|"Obedeceu às regras": complemento introduzido por a.
+Preferir|"Prefiro chá a café": comparação regida por a sem reforço de mais.
+Chegar|"Chegamos à escola": na norma-padrão, destino introduzido por a.
+Precisar|"Preciso de ajuda": necessidade construída com de.
+Simpatizar|"Simpatizo com a proposta": relação regida por com.
+Agradecer à pessoa|"Agradeci ao colega": destinatário de agradecimento é objeto indireto.
+Apto|"Está apto para o trabalho": adjetivo admite complemento com para.
+Fiel|"Permaneceu fiel aos princípios": regência nominal com a.
+[pt15]
+Próclise por negação|"Não me avisaram": palavra negativa atrai o pronome.
+Próclise por relativo|"O livro que me emprestaram": pronome relativo atrai o clítico.
+Próclise por advérbio sem pausa|"Aqui se trabalha": advérbio sem pausa favorece anteposição.
+Próclise por conjunção subordinativa|"Quando me chamaram, entrei": conjunção atrai o pronome.
+Ênclise em início de oração|"Entregou-me o formulário": pronome átono não inicia a oração na norma-padrão formal.
+Ênclise em imperativo afirmativo|"Ajude-me agora": clítico colocado após o verbo.
+Próclise em imperativo negativo|"Não se atrase": a negação atrai o pronome.
+Mesóclise no futuro|"Dar-lhe-ei a resposta": pronome no interior do futuro do presente sem atrativo.
+Próclise no futuro com atrativo|"Jamais lhe direi isso": negação impede mesóclise.
+Ênclise no infinitivo impessoal|"É necessário organizar-se": clítico após infinitivo.
+[pt16]
+Derivação prefixal|Infeliz: acréscimo de in antes de feliz.
+Derivação sufixal|Felizmente: acréscimo de mente após feliz.
+Derivação prefixal e sufixal|Deslealdade: prefixo des e sufixo dade, sem depender da adição simultânea (desleal e lealdade existem).
+Derivação parassintética|Anoitecer: a- e -ecer agregados simultaneamente à base noite.
+Derivação regressiva|Pesca, de pescar: redução da forma verbal para formar substantivo.
+Derivação imprópria|O jantar, em "O jantar acabou": infinitivo passa a substantivo sem mudança formal.
+Composição por justaposição|Guarda-chuva: elementos mantêm a forma fonética.
+Composição por aglutinação|Planalto: plano e alto se unem com alteração formal.
+Abreviação vocabular|Foto, de fotografia: redução de um vocábulo.
+Sigla|ONU: representação criada pelas letras iniciais da denominação da organização.
+[pt17]
+Sinonímia contextual|Alegre e contente podem substituir-se em "A aluna estava alegre".
+Antonímia|Claro e escuro indicam sentidos opostos.
+Polissemia|Cabeça pode designar parte do corpo, liderança ou extremidade de um objeto.
+Homografia|Gosto (substantivo) e gosto (verbo) têm a mesma escrita.
+Homofonia|Sessão e seção podem soar igualmente, mas têm escritas e sentidos distintos.
+Paronímia|Descrição e discrição são parecidas na forma, mas têm significados diferentes.
+Denotação|"A porta é de madeira": uso literal da palavra porta.
+Conotação|"A leitura abriu portas": porta representa oportunidades.
+Hiponímia|Rosa é espécie dentro do conjunto mais amplo de flores.
+Ambiguidade|"Vi o homem com binóculos": não fica claro quem portava os binóculos.
+[pt18]
+Variação diatópica|Macaxeira, aipim e mandioca ilustram diferenças associadas à região.
+Variação diacrônica|Vossa mercê se transformou historicamente em você.
+Variação diastrática|Grupos profissionais empregam vocabulário próprio de sua área.
+Variação diafásica|A mesma pessoa muda o registro entre conversa com amigos e entrevista de emprego.
+Registro formal|Comunicado institucional com construções da norma-padrão.
+Registro informal|Mensagem a um amigo com expressões espontâneas do cotidiano.
+Preconceito linguístico|Desqualificar uma pessoa por sua variedade regional, confundindo diferença com inferioridade.
+Adequação linguística|Escolher o registro de acordo com interlocutor, gênero e situação.
+Oralidade|Uso de marcadores conversacionais e retomadas típicas da fala espontânea.
+Jargão|Termo técnico compartilhado por participantes de uma profissão, útil para precisão interna.
+[hi01]
+Capitanias hereditárias|Divisão territorial concedida pela Coroa portuguesa a donatários para promover ocupação e administração.
+Duarte Coelho|Primeiro donatário da capitania de Pernambuco, associado ao início da colonização efetiva.
+Foral|Documento que regulava direitos, deveres, tributos e prerrogativas na concessão colonial.
+Carta de doação|Instrumento que formalizava a entrega da capitania pela Coroa ao donatário.
+Sesmarias|Concessões de terras destinadas ao aproveitamento produtivo e à ocupação.
+Povos indígenas|Populações originárias cuja resistência, alianças e conhecimentos influenciaram o processo de colonização.
+Governo-geral|Estrutura criada pela Coroa em 1548 para coordenar a administração colonial.
+Vila de Olinda|Núcleo político e administrativo estabelecido na capitania de Pernambuco no século XVI.
+Catequese|Ação missionária voltada à conversão religiosa, articulada à colonização.
+Capitania de Itamaracá|Capitania vizinha ao norte da de Pernambuco na divisão colonial.
+[hi02]
+Engenho|Unidade produtiva que reunia lavoura, instalações de processamento e diferentes formas de trabalho.
+Zona da Mata|Faixa do litoral pernambucano cuja produção canavieira marcou a ocupação colonial.
+Casa-grande|Residência senhorial associada ao poder social dos proprietários de engenho.
+Senzala|Alojamento associado à coerção e ao trabalho das pessoas escravizadas nos engenhos.
+Moenda|Equipamento empregado na extração do caldo da cana.
+Latifúndio|Grande propriedade rural característica da concentração fundiária açucareira.
+Monocultura exportadora|Especialização produtiva voltada ao mercado externo, com predomínio de um cultivo.
+Tráfico atlântico de escravizados|Transporte coercitivo de africanos para exploração laboral nas Américas.
+Comércio atlântico|Circuito de circulação de mercadorias, créditos e produtos entre continentes.
+Senhores de engenho|Elite proprietária que exercia poder econômico e influência política local.
+[hi03]
+Olinda colonial|Núcleo administrativo situado em terreno elevado, com igrejas e casas senhoriais.
+Porto do Recife|Ponto de escoamento de produtos e entrada de bens que favoreceu crescimento mercantil.
+Arrecifes|Formações naturais costeiras associadas à proteção do ancoradouro e ao nome da cidade.
+Comerciantes do Recife|Grupo ligado à circulação de mercadorias e ao crédito, distinto da elite rural de Olinda.
+Ilha de Antônio Vaz|Área do Recife em que se desenvolveu parte importante da cidade planejada no período neerlandês.
+Rio Capibaribe|Curso d'água estruturante da paisagem e da ocupação urbana recifense.
+Centro histórico de Olinda|Conjunto urbano de igrejas, conventos, ruas e casario reconhecido pela UNESCO em 1982.
+Pontes recifenses|Infraestruturas que ligaram ilhas e margens em cidade marcada pelas águas.
+Elevação do Recife a vila|Mudança político-administrativa de 1709 que agravou tensões com Olinda.
+Forte das Cinco Pontas|Fortificação cuja origem remonta à ocupação neerlandesa e que testemunha a história urbana.
+[hi04]
+Companhia das Índias Ocidentais|Empresa neerlandesa responsável por conduzir a conquista e administrar interesses comerciais no Nordeste.
+1630|Ano da conquista neerlandesa de Olinda e Recife.
+Maurício de Nassau|Governador do Brasil neerlandês entre 1637 e 1644, ligado a obras urbanas e patrocínio científico.
+Cidade Maurícia|Projeto urbano na ilha de Antônio Vaz associado à administração nassoviana.
+Frans Post|Artista que produziu paisagens do Brasil neerlandês.
+Albert Eckhout|Artista conhecido por representações de habitantes e naturezas-mortas do período.
+Willem Piso|Médico ligado aos estudos de plantas e tratamentos no Brasil neerlandês.
+Sinagoga Kahal Zur Israel|Marco da presença judaica e da relativa tolerância religiosa na Recife neerlandesa.
+Crédito aos engenhos|Mecanismo pelo qual proprietários rurais se vinculavam economicamente à companhia.
+1654|Ano da capitulação neerlandesa que encerrou seu domínio territorial em Pernambuco.
+[hi05]
+Quilombo dos Palmares|Comunidade de resistência à escravização na região que pertenceu à capitania de Pernambuco.
+Zumbi|Liderança de Palmares associada à resistência em sua fase final.
+Insurreição Pernambucana|Movimento iniciado em 1645 contra o domínio neerlandês.
+Batalhas dos Guararapes|Confrontos de 1648 e 1649 associados à luta pela expulsão dos neerlandeses.
+Guerra dos Mascates|Disputa entre elites de Olinda e comerciantes do Recife no início do século XVIII.
+Revolução Pernambucana de 1817|Movimento republicano contrário ao poder monárquico português.
+Confederação do Equador|Movimento de 1824 que contestou a centralização política imperial.
+Frei Caneca|Religioso e intelectual ligado à crítica ao centralismo e à Confederação do Equador.
+Cabanada|Revolta regencial com participação de setores populares rurais em Pernambuco e Alagoas.
+Revolução Praieira|Movimento liberal pernambucano iniciado em 1848 no Segundo Reinado.
+[hi06]
+1889|Ano da proclamação da República brasileira, marco da transição do regime também em Pernambuco.
+Primeira República|Período nacional de 1889 a 1930 marcado por poder oligárquico e política estadual.
+Agamenon Magalhães|Político que governou Pernambuco como interventor durante o Estado Novo.
+Estado Novo|Regime autoritário nacional de 1937 a 1945, com interventorias estaduais.
+Ligas Camponesas|Organizações de trabalhadores rurais que reivindicaram direitos e reforma agrária.
+Francisco Julião|Advogado e político associado às Ligas Camponesas pernambucanas.
+Miguel Arraes|Governador de Pernambuco deposto após o golpe de 1964 e posteriormente eleito novamente.
+Movimento de Cultura Popular|Iniciativa criada no Recife em 1960 que aproximou educação popular e cultura.
+Paulo Freire|Educador pernambucano ligado à alfabetização crítica e à educação popular.
+Redemocratização|Retomada das instituições democráticas após o regime militar, com eleições e nova Constituição.
+[hi07]
+Frevo|Expressão musical e coreográfica carnavalesca desenvolvida no Recife e em Olinda.
+Maracatu de baque solto|Manifestação ligada à Zona da Mata, marcada pelo caboclo de lança.
+Caboclo de lança|Figura de indumentária ornamentada emblemática do maracatu rural.
+Ciranda|Dança coletiva em roda, com música e canto, associada à cultura litorânea.
+Cavalo-marinho|Brinquedo popular com música, personagens, dança e representação teatral.
+Bumba meu boi|Manifestação dramática popular centrada na figura do boi e em personagens tradicionais.
+Literatura de cordel|Poesia impressa em folhetos, frequentemente rimada e associada à oralidade.
+Xilogravura|Técnica de impressão a partir de matriz de madeira presente em capas de cordel.
+São João|Ciclo festivo junino com quadrilhas, música e comidas tradicionais.
+Bolo de rolo|Doce pernambucano formado por camadas finas enroladas, tradicionalmente com goiabada.
+[hi08]
+Maracatu-nação|Cortejo afro-brasileiro de baque virado que remete a coroações e tradições negras.
+Calunga|Boneca ritual que integra o cortejo de nações de maracatu.
+Candomblé|Religião afro-brasileira com tradições de culto a divindades e ancestralidade.
+Xangô pernambucano|Denominação regional de tradições religiosas afro-brasileiras presentes em Pernambuco.
+Afoxé|Cortejo musical ligado a tradições religiosas e culturais afro-brasileiras.
+Capoeira|Prática afro-brasileira que combina jogo corporal, música e história de resistência.
+Berimbau|Instrumento musical de corda que orienta o ritmo de rodas de capoeira.
+Comunidades quilombolas|Grupos com identidade coletiva e trajetória histórica ligada à resistência negra.
+Ancestralidade|Valorização de vínculos históricos, culturais e espirituais com gerações anteriores.
+Racismo estrutural|Desigualdades racializadas reproduzidas pelas instituições e práticas sociais ao longo do tempo.
+[rl01]
+Proposição|"Recife é uma cidade brasileira" pode receber valor verdadeiro ou falso.
+Não proposição|"Feche a porta!" é uma ordem, não uma sentença avaliável como verdadeira ou falsa.
+Conjunção|p ∧ q é verdadeira somente quando ambas as proposições são verdadeiras.
+Disjunção inclusiva|p ∨ q é falsa somente quando ambas as proposições são falsas.
+Disjunção exclusiva|É verdadeira quando exatamente uma das duas proposições é verdadeira.
+Condicional|p → q é falsa somente para antecedente verdadeiro e consequente falso.
+Bicondicional|p ↔ q é verdadeira quando p e q possuem o mesmo valor lógico.
+Tautologia|p ∨ ¬p é verdadeira para qualquer valor de p.
+Contradição|p ∧ ¬p é falsa para qualquer valor de p.
+Contingência|p ∧ q admite linhas verdadeiras e falsas na tabela-verdade.
+[rl02]
+Modus ponens|De p → q e p, deduz-se q.
+Modus tollens|De p → q e ¬q, deduz-se ¬p.
+Silogismo hipotético|De p → q e q → r, deduz-se p → r.
+Afirmação do consequente|De p → q e q, concluir p não é uma inferência necessariamente válida.
+Negação do antecedente|De p → q e ¬p, concluir ¬q não é necessariamente válido.
+Contraposição|p → q é logicamente equivalente a ¬q → ¬p.
+Lei de De Morgan para conjunção|¬(p ∧ q) equivale a ¬p ∨ ¬q.
+Lei de De Morgan para disjunção|¬(p ∨ q) equivale a ¬p ∧ ¬q.
+Negação do universal|A negação de "todos satisfazem P" é "existe pelo menos um que não satisfaz P".
+Silogismo disjuntivo|De p ∨ q e ¬p, pode-se concluir q.
+[rl03]
+União|A ∪ B reúne elementos pertencentes a pelo menos um dos conjuntos.
+Interseção|A ∩ B reúne elementos pertencentes simultaneamente aos dois conjuntos.
+Diferença|A − B contém os elementos de A que não pertencem a B.
+Complementar|Em relação a U, contém os elementos de U que não pertencem a A.
+Conjuntos disjuntos|Dois conjuntos sem elemento em comum.
+Subconjunto|Cada elemento de A também pertence a B, isto é, A ⊆ B.
+Conjunto vazio|Conjunto cuja cardinalidade é zero.
+Cardinalidade|Número de elementos de um conjunto finito.
+Inclusão-exclusão|Para conjuntos finitos, n(A ∪ B) = n(A) + n(B) − n(A ∩ B).
+Conjunto universo|Conjunto de referência que inclui todos os elementos considerados no problema.
+[rl04]
+Princípio multiplicativo|Com 4 camisas e 3 calças, há 4 × 3 = 12 escolhas de um conjunto.
+Princípio aditivo|Escolher um entre 6 livros ou 4 revistas distintos oferece 10 possibilidades.
+Permutação simples|Ordenar 5 pessoas distintas em fila dá 5! = 120 ordenações.
+Arranjo simples|Escolher presidente e vice entre 6 pessoas oferece 6 × 5 = 30 resultados.
+Combinação simples|Formar uma dupla sem ordem entre 6 pessoas oferece 6 × 5 ÷ 2 = 15 grupos.
+Probabilidade clássica|No dado justo, obter número par tem probabilidade 3/6 = 1/2.
+Evento complementar|Se chover com probabilidade 0,3, a chance de não chover é 0,7.
+Eventos mutuamente exclusivos|Em um único lançamento de moeda, cara e coroa não podem ocorrer juntos.
+Eventos independentes|Dois lançamentos independentes de moeda justa dão duas caras com probabilidade 1/4.
+Permutação com repetição|As letras A, A, B, B geram 4!/(2! × 2!) = 6 anagramas distintos.
+[in01]
+Internet|Rede mundial de redes que utiliza protocolos comuns para comunicação.
+Intranet|Rede de acesso restrito a participantes de uma organização.
+Extranet|Ampliação controlada da rede interna para parceiros externos autorizados.
+TCP|Protocolo de transporte orientado a conexão que oferece entrega ordenada e confiável de dados.
+UDP|Protocolo de transporte sem garantia própria de entrega ou ordenação.
+IPv4|Endereçamento de rede com 32 bits, geralmente expresso em quatro octetos decimais.
+IPv6|Endereçamento com 128 bits, ampliando o espaço de endereços.
+Roteador|Equipamento que encaminha pacotes entre redes distintas.
+LAN|Rede local que interliga dispositivos em uma área limitada.
+WAN|Rede de longa distância que conecta redes ou localidades geograficamente separadas.
+[in02]
+DNS|Sistema que resolve nomes de domínio para registros, como endereços IP.
+URL|Identificador que indica localização de um recurso e o esquema para acessá-lo.
+HTTPS|Protocolo HTTP protegido por TLS durante o transporte.
+Cache do navegador|Armazenamento local de recursos para reduzir carregamentos repetidos.
+Cookie|Pequeno dado associado ao site, usado por exemplo para manter preferências ou sessão.
+Navegação privada|Sessão que limita persistência local de histórico e cookies, sem garantir anonimato na rede.
+SaaS|Modelo de software como serviço, com aplicação disponibilizada ao consumidor pela rede.
+PaaS|Modelo que oferece plataforma gerenciada para desenvolver e implantar aplicações.
+IaaS|Modelo que disponibiliza recursos como máquinas virtuais, armazenamento e redes.
+Sincronização em nuvem|Propagação de alterações entre dispositivos e serviço remoto; não substitui backup versionado.
+[in03]
+Confidencialidade|Somente pessoas e sistemas autorizados podem acessar informações.
+Integridade|A informação permanece correta e não é modificada indevidamente.
+Disponibilidade|Recursos e dados ficam acessíveis aos usuários autorizados quando necessários.
+Phishing|Mensagem enganosa tenta induzir a vítima a revelar dados ou acessar página fraudulenta.
+Ransomware|Programa malicioso que bloqueia ou cifra dados para exigir resgate.
+Firewall|Controle do tráfego de rede segundo regras de segurança.
+Autenticação multifator|Uso de fatores distintos, como senha e aplicativo autenticador.
+Criptografia|Transformação de mensagem para impedir leitura por quem não dispõe da chave apropriada.
+Hash|Resumo de tamanho definido apropriado à verificação de integridade, não reversível como cifra.
+Engenharia social|Manipulação de pessoas para obter informações ou ações que comprometam a segurança.
+[in04]
+Backup completo|Copia todos os dados selecionados em cada execução.
+Backup incremental|Copia mudanças ocorridas desde o último backup, completo ou incremental.
+Backup diferencial|Copia mudanças desde o último backup completo.
+Regra 3-2-1|Manter três cópias dos dados, em dois tipos de mídia, uma fora do local principal.
+Teste de restauração|Verificar periodicamente que a cópia pode efetivamente recuperar dados.
+RAID 0|Distribui blocos entre discos sem redundância; falha de um disco compromete o conjunto.
+RAID 1|Mantém espelhamento de dados entre discos, oferecendo redundância.
+RAID 5|Usa paridade distribuída e tolera falha de um disco, com mínimo de três.
+RAID 6|Usa dupla paridade distribuída, tolerando falha de dois discos, com mínimo de quatro.
+RAID 10|Combina espelhamento e distribuição de blocos, com mínimo habitual de quatro discos.
+[in05]
+CPU|Executa instruções e coordena operações de processamento.
+Memória RAM|Memória de trabalho volátil, usada por programas em execução.
+SSD|Dispositivo de armazenamento persistente baseado em estado sólido.
+HDD|Dispositivo de armazenamento que utiliza discos magnéticos e partes mecânicas.
+Scanner|Periférico de entrada que digitaliza documentos físicos.
+Impressora|Periférico de saída que produz registros físicos.
+Pasta|Estrutura lógica que organiza arquivos e outros diretórios.
+Extensão de arquivo|Parte final do nome que frequentemente identifica o formato associado, como .pdf.
+Compactação|Processo que busca representar dados com menor espaço de armazenamento.
+Sistema de arquivos|Estrutura que organiza nomes, metadados e localização de arquivos na mídia.
+[in06]
+Explorador de Arquivos|Interface para navegar em pastas e gerenciar arquivos no Windows.
+Gerenciador de Tarefas|Ferramenta para consultar processos e uso de recursos computacionais.
+Windows + E|Atalho que abre o Explorador de Arquivos.
+Windows + L|Atalho que bloqueia a sessão do computador.
+Ctrl + Shift + Esc|Atalho que abre diretamente o Gerenciador de Tarefas.
+Lixeira|Local de recuperação de arquivos excluídos em condições usuais, antes do esvaziamento.
+dir|Comando do Prompt de Comando que lista arquivos e diretórios.
+cd|Comando do Prompt de Comando que altera o diretório atual.
+mkdir|Comando usado para criar diretórios.
+Configurações do Windows|Aplicativo central para alterar preferências de sistema, rede e dispositivos.
+[in07]
+Word|Editor de textos da suíte Microsoft Office.
+Writer|Editor de textos da suíte LibreOffice.
+Excel|Aplicativo de planilhas da suíte Microsoft Office.
+Calc|Aplicativo de planilhas da suíte LibreOffice.
+PowerPoint|Aplicativo da Microsoft destinado a apresentações.
+Impress|Aplicativo de apresentações da suíte LibreOffice.
+Referência absoluta|Em planilha, $A$1 fixa coluna e linha ao copiar fórmula.
+Referência relativa|Em planilha, A1 pode mudar de linha e coluna quando a fórmula é copiada.
+Função SOMA|Calcula o total de valores num intervalo, como A1:A5.
+Mala direta|Recurso do editor de textos que combina modelo com lista de destinatários.
+[dc01]
+Soberania|Fundamento ligado à autodeterminação do Estado brasileiro no plano interno e externo (CF, art. 1º).
+Cidadania|Fundamento que valoriza a participação das pessoas na vida política (CF, art. 1º).
+Dignidade da pessoa humana|Fundamento que reconhece o valor intrínseco de cada pessoa (CF, art. 1º).
+Pluralismo político|Fundamento que protege a diversidade de perspectivas na vida política (CF, art. 1º).
+Valores sociais do trabalho e da livre iniciativa|Fundamento que reconhece a relevância social do trabalho e da atividade econômica (CF, art. 1º).
+Separação dos Poderes|Independência e harmonia de Legislativo, Executivo e Judiciário (CF, art. 2º).
+Erradicar a pobreza|Objetivo fundamental que inclui combater a marginalização e reduzir desigualdades (CF, art. 3º).
+Desenvolvimento nacional|Objetivo fundamental expresso no art. 3º, II, da Constituição.
+Prevalência dos direitos humanos|Princípio que rege as relações internacionais brasileiras, no art. 4º, II.
+Solução pacífica dos conflitos|Princípio internacional que privilegia formas não violentas de resolver disputas (CF, art. 4º).
+[dc02]
+Habeas corpus|Proteção contra ilegalidade ou abuso de poder que ameace a liberdade de locomoção (art. 5º, LXVIII).
+Habeas data|Instrumento para conhecer ou retificar dados pessoais em registros governamentais ou públicos (art. 5º, LXXII).
+Mandado de segurança|Protege direito líquido e certo não amparado por habeas corpus ou habeas data contra autoridade (art. 5º, LXIX).
+Mandado de injunção|Enfrenta ausência de norma regulamentadora que inviabilize exercício de direito constitucional (art. 5º, LXXI).
+Ação popular|Instrumento do cidadão para impugnar atos lesivos ao patrimônio público e outros bens constitucionalmente protegidos (art. 5º, LXXIII).
+Direito de reunião|Reunião pacífica, sem armas, em local aberto ao público, observadas as condições constitucionais (art. 5º, XVI).
+Liberdade de crença|Protege consciência, crença religiosa, cultos e locais de liturgia (art. 5º, VI).
+Direito de petição|Permite dirigir-se aos poderes públicos em defesa de direitos ou contra ilegalidade, sem taxas (art. 5º, XXXIV).
+Presunção de inocência|Ninguém será considerado culpado até trânsito em julgado da sentença penal condenatória (art. 5º, LVII).
+Contraditório e ampla defesa|Garantias dos litigantes e acusados em processos judiciais ou administrativos (art. 5º, LV).
+[dc03]
+União|Ente federativo com competências legislativas privativas enumeradas no art. 22 da CF.
+Estados|Entes federativos com competências reservadas que não lhes sejam vedadas pela CF (art. 25).
+Municípios|Entes responsáveis por legislar sobre assuntos de interesse local (art. 30).
+Distrito Federal|Ente que reúne competências legislativas estaduais e municipais, sem divisão em municípios (art. 32).
+Legalidade administrativa|A atuação da administração depende de fundamento no ordenamento jurídico (art. 37).
+Impessoalidade|A atuação pública não pode privilegiar interesses pessoais nem se converter em promoção individual (art. 37).
+Moralidade administrativa|Exige probidade e conduta ética compatível com a finalidade pública (art. 37).
+Publicidade|Exige transparência dos atos públicos, respeitadas hipóteses legais de sigilo (art. 37).
+Eficiência|Dever de prestar serviços públicos adequados com bom uso dos recursos (art. 37).
+Concurso público|Regra para investidura em cargo ou emprego público, ressalvadas hipóteses constitucionais (art. 37, II).
+[dc04]
+Câmara dos Deputados|Casa do Congresso Nacional composta por representantes do povo (art. 45).
+Senado Federal|Casa legislativa composta por representantes dos Estados e Distrito Federal (art. 46).
+Presidente da República|Autoridade que exerce o Poder Executivo federal com auxílio dos ministros (art. 76).
+Supremo Tribunal Federal|Órgão judicial cuja competência precípua é a guarda da Constituição (art. 102).
+Superior Tribunal de Justiça|Tribunal responsável, entre outras atribuições, por julgar recursos especiais (art. 105).
+Ministério Público|Instituição permanente de defesa da ordem jurídica, regime democrático e interesses indisponíveis (art. 127).
+Defensoria Pública|Instituição incumbida da orientação jurídica e defesa integral e gratuita dos necessitados (art. 134).
+Advocacia-Geral da União|Representa a União judicial e extrajudicialmente e presta consultoria ao Executivo federal (art. 131).
+Tribunal de Contas da União|Auxilia o Congresso Nacional no controle externo das contas públicas (art. 71).
+Comissão parlamentar de inquérito|Instrumento legislativo de investigação de fato determinado por prazo certo (art. 58, § 3º).
+[dc05]
+Estado de defesa|Medida excepcional presidencial para preservar ou restabelecer ordem pública em locais determinados (art. 136).
+Estado de sítio|Medida excepcional cuja decretação exige prévia autorização do Congresso Nacional (art. 137).
+Conselho da República|Órgão superior de consulta presidencial que se pronuncia sobre intervenção e medidas excepcionais (art. 89 e 90).
+Conselho de Defesa Nacional|Órgão de consulta presidencial nos assuntos relacionados à soberania e defesa do Estado democrático (art. 91).
+Forças Armadas|Instituições nacionais permanentes e regulares constituídas por Marinha, Exército e Aeronáutica (art. 142).
+Polícia Federal|Órgão que exerce com exclusividade funções de polícia judiciária da União (art. 144).
+Polícia Rodoviária Federal|Órgão destinado ao patrulhamento ostensivo das rodovias federais (art. 144).
+Polícias civis|Exercem polícia judiciária e apuração de infrações penais, exceto militares, ressalvada competência da União (art. 144).
+Polícias militares|Incumbidas da polícia ostensiva e da preservação da ordem pública (art. 144).
+Corpos de bombeiros militares|Executam atividades de defesa civil, além das atribuições definidas em lei (art. 144).
+[dc06]
+Súmula Vinculante 3|Perante o TCU, a defesa é garantida quando a decisão puder anular ou revogar ato benéfico, salvo exame inicial da legalidade da concessão de aposentadoria, reforma ou pensão.
+Súmula Vinculante 5|Ausência de defesa técnica por advogado em processo administrativo disciplinar não ofende, por si só, a Constituição.
+Súmula Vinculante 10|Órgão fracionário de tribunal não pode afastar uma lei por inconstitucionalidade sem observar a reserva de plenário.
+Súmula Vinculante 13|O nepotismo em cargos de confiança ou comissão é incompatível com os princípios constitucionais nas hipóteses descritas no enunciado.
+Súmula Vinculante 14|Defensor pode acessar elementos probatórios já documentados que interessem ao exercício da defesa.
+Súmula Vinculante 25|É ilícita a prisão civil do depositário infiel, independentemente da modalidade de depósito.
+Súmula Vinculante 37|O Judiciário não pode aumentar vencimentos de servidores com fundamento em isonomia.
+Súmula Vinculante 44|Somente lei pode exigir exame psicotécnico para habilitação de candidato a cargo público.
+Súmula Vinculante 56|Falta de estabelecimento penal adequado não autoriza manter condenado em regime mais gravoso.
+Súmula Vinculante 4|Salvo previsão constitucional, salário mínimo não pode ser indexador de vantagem de servidor ou empregado nem ser substituído por decisão judicial.
+[dh01]
+Universalidade|Direitos humanos são destinados a todas as pessoas, não apenas cidadãos de um país.
+Indivisibilidade|Direitos civis, políticos, econômicos, sociais e culturais não devem ser tratados como categorias isoladas ou descartáveis.
+Interdependência|O exercício de alguns direitos favorece a realização de outros, como educação e participação política.
+Historicidade|O reconhecimento e a formulação dos direitos se desenvolvem em contextos históricos.
+Inalienabilidade|A titularidade essencial dos direitos humanos não é uma mercadoria a ser transferida livremente.
+Irrenunciabilidade|A pessoa não pode abdicar de sua condição de titular dos direitos humanos, embora o exercício de direitos possa variar.
+Igualdade|A titularidade de direitos não depende de hierarquia de valor entre pessoas.
+Não discriminação|Veda distinções injustificadas baseadas em características como raça, sexo ou origem.
+Dignidade humana|Valor intrínseco da pessoa que fundamenta a proteção dos direitos.
+Efetividade|Exige medidas reais de implementação e proteção, não só reconhecimento formal.
+[dh02]
+Primeira dimensão|Direitos civis e políticos associados à liberdade e à limitação de arbitrariedades.
+Segunda dimensão|Direitos econômicos, sociais e culturais relacionados à igualdade material e prestações estatais.
+Terceira dimensão|Direitos de solidariedade de titularidade coletiva ou difusa, como proteção ambiental.
+Magna Carta de 1215|Documento medieval inglês que limitou determinados poderes do monarca.
+Declaração de Direitos inglesa de 1689|Documento que fortaleceu limites ao poder real e prerrogativas parlamentares.
+Declaração francesa de 1789|Marco revolucionário de afirmação de liberdade e igualdade jurídica.
+Constituição mexicana de 1917|Marco histórico de constitucionalização de direitos sociais.
+Declaração Universal de 1948|Marco internacional aprovado pela Assembleia Geral da ONU após a Segunda Guerra Mundial.
+Conferência de Viena de 1993|Reafirmou universalidade, indivisibilidade e interdependência dos direitos humanos.
+Cumulatividade das dimensões|Novas categorias ampliam a proteção sem eliminar direitos reconhecidos anteriormente.
+[dh03]
+Art. 5º, § 3º, da CF|Tratados de direitos humanos aprovados em cada Casa, em dois turnos, por três quintos dos membros equivalem a emendas constitucionais.
+Status supralegal|Posição reconhecida pelo STF aos tratados de direitos humanos incorporados sem o rito do art. 5º, § 3º, acima da lei ordinária e abaixo da CF.
+Assinatura internacional|Ato preliminar pelo qual o Estado expressa concordância inicial com o texto, sujeito a etapas posteriores quando exigidas.
+Aprovação congressional|Deliberação do Congresso sobre tratados que acarretem encargos ou compromissos gravosos (art. 49, I).
+Ratificação|Ato internacional pelo qual o Estado formaliza seu consentimento em se vincular ao tratado, quando previsto.
+Promulgação interna|Ato que publica e torna executável no âmbito interno tratado incorporado segundo o procedimento aplicável.
+Convenção sobre os Direitos das Pessoas com Deficiência|Tratado de direitos humanos aprovado pelo Brasil com rito qualificado do art. 5º, § 3º.
+Controle de convencionalidade|Análise de compatibilidade de atos internos com obrigações internacionais de direitos humanos aplicáveis.
+Art. 5º, § 2º, da CF|Cláusula de abertura: os direitos expressos não excluem outros decorrentes do regime, princípios e tratados de que o Brasil seja parte.
+Pacta sunt servanda|Princípio segundo o qual tratados em vigor devem ser cumpridos de boa-fé.
+[dh04]
+Artigo 1 da DUDH|Afirma que todos nascem livres e iguais em dignidade e direitos.
+Artigo 3 da DUDH|Reconhece direitos à vida, liberdade e segurança pessoal.
+Artigo 4 da DUDH|Proíbe escravidão e servidão.
+Artigo 5 da DUDH|Veda tortura e tratamento ou pena cruel, desumana ou degradante.
+Artigo 9 da DUDH|Veda prisão, detenção ou exílio arbitrários.
+Artigo 11 da DUDH|Protege presunção de inocência e legalidade penal.
+Artigo 18 da DUDH|Afirma liberdade de pensamento, consciência e religião.
+Artigo 19 da DUDH|Reconhece liberdade de opinião e expressão, inclusive de buscar e transmitir informações.
+Artigo 23 da DUDH|Reconhece trabalho, condições justas, proteção contra desemprego e liberdade sindical.
+Artigo 26 da DUDH|Reconhece direito à educação e gratuidade pelo menos na instrução elementar e fundamental.
+[dh05]
+Art. 1 da Convenção Americana|Dever dos Estados-partes de respeitar e garantir direitos sem discriminação.
+Art. 3 da Convenção Americana|Reconhece o direito ao reconhecimento da personalidade jurídica.
+Art. 4 da Convenção Americana|Protege o direito à vida.
+Art. 5 da Convenção Americana|Protege integridade física, psíquica e moral.
+Art. 7 da Convenção Americana|Estabelece garantias relacionadas à liberdade pessoal.
+Art. 8 da Convenção Americana|Prevê garantias judiciais e julgamento com as devidas garantias.
+Art. 13 da Convenção Americana|Protege a liberdade de pensamento e expressão.
+Art. 25 da Convenção Americana|Garante recurso efetivo perante juízes ou tribunais competentes.
+Comissão Interamericana|Recebe e examina petições individuais sobre violações de direitos nos termos do sistema interamericano.
+Corte Interamericana|Tribunal internacional que julga casos submetidos por Estados-partes ou pela Comissão, quando presentes requisitos de competência.
+[dh06]
+Criança|Pessoa com até doze anos incompletos, segundo art. 2º do ECA.
+Adolescente|Pessoa entre doze e dezoito anos, nos termos do art. 2º do ECA.
+Prioridade absoluta|Art. 4º impõe à família, sociedade e poder público prioridade na efetivação dos direitos infantojuvenis.
+Conselho Tutelar|Órgão permanente, autônomo e não jurisdicional que zela pelos direitos das crianças e adolescentes (art. 131).
+Ato infracional|Conduta descrita como crime ou contravenção penal (art. 103).
+Advertência|Medida socioeducativa de admoestação verbal reduzida a termo e assinada (art. 115).
+Prestação de serviços à comunidade|Medida socioeducativa que envolve tarefas gratuitas de interesse geral, observadas as condições do art. 117.
+Liberdade assistida|Medida socioeducativa voltada a acompanhar, auxiliar e orientar o adolescente (art. 118).
+Internação|Medida privativa de liberdade sujeita à brevidade, excepcionalidade e respeito à condição de desenvolvimento (art. 121).
+Família natural|Comunidade formada pelos pais ou qualquer deles e seus descendentes (art. 25).
+[dh07]
+Finalidade específica|A configuração dos crimes de abuso de autoridade exige intuito de prejudicar, beneficiar ou agir por capricho ou satisfação pessoal (art. 1º, § 1º).
+Divergência interpretativa|Diferença na interpretação da lei ou avaliação de fatos e provas não configura abuso por si só (art. 1º, § 2º).
+Sujeito ativo|Agente público, servidor ou não, de qualquer Poder, conforme o art. 2º.
+Ação penal pública incondicionada|Regra de persecução dos crimes descritos na Lei 13.869/2019 (art. 3º).
+Ação privada subsidiária|Admitida quando a ação penal pública não for proposta no prazo legal (art. 3º, § 1º).
+Reparação do dano|Efeito da condenação tornar certa a obrigação de indenizar o dano causado pelo crime (art. 4º, I).
+Perda do cargo|Efeito da condenação previsto no art. 4º, III, condicionado à reincidência em abuso de autoridade e dependente de declaração motivada.
+Inabilitação funcional|Efeito do art. 4º, II, sujeito à reincidência e declaração motivada, por período de um a cinco anos.
+Prestação de serviços|Pena restritiva de direitos substitutiva prevista no art. 5º, I.
+Suspensão do exercício funcional|Pena restritiva substitutiva prevista no art. 5º, II, por 1 a 6 meses, com perda dos vencimentos e vantagens.
+[dh08]
+Tortura-prova|Constrangimento com violência ou grave ameaça e sofrimento para obter informação, declaração ou confissão (art. 1º, I, a).
+Tortura para provocar crime|Constranger com violência ou grave ameaça, causando sofrimento, para provocar ação ou omissão criminosa (art. 1º, I, b).
+Tortura discriminatória|Constrangimento com violência ou grave ameaça, causando sofrimento em razão de discriminação racial ou religiosa (art. 1º, I, c).
+Tortura-castigo|Submeter pessoa sob guarda, poder ou autoridade, com violência ou grave ameaça, a intenso sofrimento para castigo ou prevenção (art. 1º, II).
+Tortura de pessoa presa|Submeter preso ou sujeito a medida de segurança a sofrimento mediante ato não previsto em lei ou sem respaldo legal (§ 1º).
+Omissão diante da tortura|Responsabilização de quem tinha dever de impedir ou apurar e se omitiu (§ 2º).
+Resultado de lesão grave|Hipótese de forma qualificada pelo resultado, prevista no § 3º.
+Agente público|Condição do autor que constitui causa de aumento de pena (§ 4º, I).
+Perda de função pública|A condenação acarreta perda do cargo, função ou emprego público e interdição pelo dobro do prazo da pena (§ 5º).
+Inafiançabilidade|A lei torna o crime de tortura insuscetível de fiança e também de graça ou anistia (§ 6º).
+[dh09]
+Violência física|Conduta que ofende integridade ou saúde corporal da mulher (art. 7º, I).
+Violência psicológica|Conduta que causa dano emocional ou diminui autoestima, inclusive por humilhação ou controle (art. 7º, II).
+Violência sexual|Conduta que constrange participação em relação sexual não desejada ou interfere na autodeterminação sexual (art. 7º, III).
+Violência patrimonial|Retenção, subtração ou destruição de objetos, documentos, bens ou recursos econômicos (art. 7º, IV).
+Violência moral|Conduta que configura calúnia, difamação ou injúria (art. 7º, V).
+Unidade doméstica|Espaço de convívio permanente de pessoas, com ou sem vínculo familiar (art. 5º, I).
+Relação íntima de afeto|Contexto abrangido pelo art. 5º, III, independentemente de coabitação.
+Afastamento do lar|Medida protetiva que pode ser imposta ao agressor para preservar segurança da vítima (art. 22, II).
+Proibição de aproximação|Medida protetiva que permite fixar distância mínima entre agressor e pessoas protegidas (art. 22, III, a).
+Restituição de bens|Medida voltada à proteção patrimonial da ofendida, para recuperar bens indevidamente subtraídos (art. 24, I).
+[dh10]
+Art. 1º da Lei 7.716|Define o âmbito de crimes resultantes de discriminação ou preconceito de raça, cor, etnia, religião ou procedência nacional.
+Injúria racial — art. 2º-A|Ofensa à dignidade ou ao decoro de alguém motivada por raça, cor, etnia ou procedência nacional.
+Impedimento de acesso a cargo público|Art. 3º alcança obstáculo discriminatório ao acesso de pessoa habilitada a cargo da administração ou concessionária.
+Negativa de emprego privado|Art. 4º tipifica negar ou obstar emprego em empresa privada nas condições abrangidas pela lei.
+Recusa de atendimento comercial|Art. 5º tipifica impedir acesso ou recusar atendimento a cliente em estabelecimento comercial.
+Discriminação em estabelecimento de ensino|Art. 6º tipifica recusar ingresso de aluno por motivo discriminatório abrangido pela lei.
+Discriminação em hospedagem|Art. 7º tipifica impedir acesso ou recusar hospedagem em hotel ou estabelecimento similar.
+Discriminação em restaurante|Art. 8º tipifica impedir acesso ou recusar atendimento em restaurante, bar ou local semelhante.
+Incitação à discriminação|Art. 20 pune praticar, induzir ou incitar discriminação ou preconceito nas hipóteses legais.
+Imprescritibilidade do racismo|A Constituição, art. 5º, XLII, estabelece que prática de racismo não prescreve e é inafiançável.
+[dh11]
+Responsabilidade penal da pessoa jurídica|Art. 3º admite responsabilização da entidade quando decisão de representante ou órgão colegiado se dá em seu interesse ou benefício.
+Multa|Sanção pecuniária prevista na Lei 9.605/1998.
+Prestação de serviços à comunidade|Pena restritiva de direitos prevista no art. 8º, I.
+Interdição temporária de direitos|Pena restritiva de direitos prevista no art. 8º, II.
+Suspensão parcial ou total de atividades|Sanção restritiva aplicável nas hipóteses legais de irregularidade ambiental.
+Crime contra a fauna — art. 29|Matar, perseguir, caçar ou utilizar espécimes silvestres sem permissão, nas condições legais.
+Maus-tratos — art. 32|Praticar abuso, maus-tratos, ferir ou mutilar animais abrangidos pelo dispositivo.
+Crime contra floresta de preservação permanente — art. 38|Destruir ou danificar floresta considerada de preservação permanente, mesmo em formação.
+Poluição — art. 54|Causar poluição em nível capaz de prejudicar saúde humana ou produzir os graves resultados previstos no artigo.
+Mineração irregular — art. 55|Executar extração de recursos minerais sem a autorização competente ou em desacordo com ela.
+[dh12]
+Homicídio qualificado|Integra o rol legal de crimes hediondos, nos termos do art. 1º, I.
+Estupro|Crime expressamente incluído no rol do art. 1º da Lei 8.072/1990.
+Estupro de vulnerável|Delito previsto no art. 217-A do Código Penal e listado como hediondo.
+Extorsão mediante sequestro|Crime previsto no art. 159 do Código Penal e listado no art. 1º da Lei 8.072.
+Genocídio|O parágrafo único do art. 1º inclui o delito definido na Lei 2.889/1956.
+Tortura|Crime equiparado a hediondo para o tratamento constitucional do art. 5º, XLIII.
+Tráfico ilícito de drogas|Crime equiparado a hediondo para efeitos do art. 5º, XLIII, ressalvadas distinções jurisprudenciais.
+Terrorismo|Conduta equiparada a hedionda para os efeitos do art. 5º, XLIII.
+Tentativa|O art. 1º também abrange os crimes hediondos tentados, conforme a hipótese legal.
+Rol legal|A natureza hedionda depende da previsão legislativa, não apenas da gravidade percebida do crime.
+[dh13]
+SISNAD|Sistema Nacional de Políticas Públicas sobre Drogas, que articula prevenção, atenção, reinserção e repressão ao tráfico.
+Prevenção do uso indevido|Eixo voltado à redução de fatores de vulnerabilidade e promoção de fatores de proteção.
+Atenção ao usuário|Atividades que visam à melhoria da qualidade de vida e redução de riscos e danos.
+Reinserção social|Atividades orientadas à integração ou reintegração em redes sociais.
+Tráfico — art. 33|Tipo penal que abrange condutas como vender ou fornecer droga sem autorização ou em desacordo com determinação legal.
+Associação para o tráfico — art. 35|Associação de duas ou mais pessoas para praticar os delitos especificados no dispositivo.
+Financiamento do tráfico — art. 36|Financiar ou custear práticas de tráfico nas hipóteses descritas pelo artigo.
+Colaboração como informante — art. 37|Colaborar como informante com grupo, organização ou associação destinada aos crimes indicados.
+Prescrição culposa — art. 38|Prescrever ou ministrar, por culpa, drogas sem necessidade ou em desacordo com normas legais.
+Tráfico privilegiado — art. 33, § 4º|Causa de diminuição de pena quando preenchidos simultaneamente os requisitos legais, como primariedade e bons antecedentes.
+[dh14]
+Instituição permanente|O art. 2º considera a Polícia Militar de Pernambuco força auxiliar e reserva do Exército.
+Policial-militar|Denominação dos integrantes da corporação, categoria especial de servidores públicos estaduais (art. 3º).
+Hierarquia|Ordenação da autoridade em níveis de postos e graduações na estrutura policial-militar (art. 12, § 1º).
+Disciplina|Observância das leis, regulamentos e normas, traduzida no cumprimento do dever (art. 12, § 2º).
+Antiguidade|Critério de ordenação entre militares do mesmo posto ou graduação, nas condições legais.
+Círculo hierárquico|Âmbito de convivência entre militares da mesma categoria, destinado à camaradagem com respeito mútuo (art. 13).
+Posto|Grau hierárquico do oficial, conferido nos termos do Estatuto.
+Graduação|Grau hierárquico da praça, conferido nos termos do Estatuto.
+Reserva remunerada|Situação de inatividade com remuneração, podendo haver convocação nas condições previstas em lei.
+Reforma|Situação em que o militar é dispensado definitivamente da prestação de serviço na ativa, mas conserva remuneração legal.
+[dh15]
+Pessoa idosa|Pessoa com idade igual ou superior a sessenta anos (art. 1º da Lei 10.741).
+Prioridade especial|Entre pessoas idosas, a lei assegura prioridade especial aos maiores de oitenta anos nas condições previstas.
+Proteção integral|Garantia de oportunidades de preservação da saúde e aperfeiçoamento em condições de liberdade e dignidade (art. 2º).
+Dever da família e sociedade|O art. 3º atribui à família, comunidade, sociedade e poder público a efetivação prioritária de direitos.
+Vedação à negligência|Nenhuma pessoa idosa pode ser objeto de negligência, discriminação, violência, crueldade ou opressão (art. 4º).
+Direito à saúde|Atenção integral garantida pelo SUS, com acesso universal e igualitário (art. 15).
+Alimentos|Obrigação alimentar solidária, podendo a pessoa idosa optar entre os prestadores (art. 12).
+Transporte coletivo urbano gratuito|A lei assegura gratuidade a maiores de 65 anos no transporte coletivo urbano e semiurbano, ressalvadas hipóteses legais (art. 39).
+Vagas em estacionamento|Reserva legal de 5% das vagas públicas e privadas para pessoas idosas, sinalizadas e acessíveis (art. 41).
+Prioridade em processos|Tramitação prioritária de processos em que figure pessoa com idade igual ou superior a 60 anos (art. 71).
+[dh16]
+Faixa etária do Estatuto da Juventude|Jovens são pessoas de quinze a vinte e nove anos, segundo art. 1º da Lei 12.852.
+Participação social e política|Direito à participação na formulação, execução e avaliação das políticas públicas de juventude.
+Educação|Direito à educação de qualidade, com garantia de educação básica obrigatória e gratuita nos termos legais.
+Profissionalização e trabalho|Direito a condições de trabalho que respeitem liberdade, equidade e segurança, com proteção social.
+Diversidade e igualdade|Direito de não ser discriminado por origem, idade, raça, sexo, orientação sexual ou outras características previstas na lei.
+Saúde|Direito a atenção integral, com prioridade às ações de prevenção e promoção.
+Cultura|Direito de acesso a bens e serviços culturais e liberdade de criação.
+Comunicação e liberdade de expressão|Direito à produção de conteúdo, acesso às tecnologias e participação na comunicação social.
+Desporto e lazer|Direito à prática esportiva e ao lazer, voltados ao desenvolvimento pleno.
+Sustentabilidade e meio ambiente|Direito ao meio ambiente equilibrado e à participação em ações de desenvolvimento sustentável.
+[dh18]
+SV 25 — prisão civil|STF reconheceu ser ilícita a prisão civil do depositário infiel.
+SV 56 — execução penal|STF veda regime prisional mais gravoso por falta de estabelecimento adequado.
+SV 14 — direito de defesa|STF assegura acesso do defensor a provas já documentadas que interessem à defesa.
+ADPF 132 e ADI 4277|STF reconheceu a união estável entre pessoas do mesmo sexo como entidade familiar.
+ADPF 186|STF julgou constitucionais as cotas raciais na seleção universitária pública examinada no caso.
+ADO 26 e MI 4733|STF enquadrou condutas homotransfóbicas na legislação de racismo enquanto persistir omissão legislativa, nos termos do julgamento.
+RE 466343|Precedente do STF que reconheceu status supralegal aos tratados de direitos humanos incorporados pelo rito ordinário.
+ADPF 347|STF reconheceu estado de coisas inconstitucional no sistema prisional brasileiro.
+HC 118533|STF afastou o caráter hediondo do tráfico privilegiado.
+SV 11 — algemas|STF exige excepcionalidade fundamentada por resistência, receio de fuga ou perigo à integridade física.
+`;
+
+/* Curated, offline question bank. Stable IDs and add-only import semantics. */
+const CATALOG_SOURCES={
+ stf:'https://portal.stf.jus.br/jurisprudencia/',
+ peStatute:'https://legislacao-sad.pe.gov.br/Legislacao/html/lei_6_783___16_10_1974.htm',
+ cf:'https://www2.camara.leg.br/legin/fed/consti/1988/constituicao-1988-5-outubro-1988-322142-normaatualizada-pl.html',
+ un:'https://www.unicef.org/brazil/declaracao-universal-dos-direitos-humanos',
+ pact:'https://www.planalto.gov.br/ccivil_03/decreto/d0678.htm',
+ dh06:'https://www.planalto.gov.br/ccivil_03/leis/l8069.htm',
+ dh07:'https://www.planalto.gov.br/ccivil_03/_ato2019-2022/2019/lei/l13869compilado.htm',
+ dh08:'https://www.planalto.gov.br/ccivil_03/leis/l9455.htm',
+ dh09:'https://www.planalto.gov.br/ccivil_03/_ato2004-2006/2006/lei/l11340.htm',
+ dh10:'https://www.planalto.gov.br/ccivil_03/leis/l7716compilado.htm',
+ dh11:'https://www.planalto.gov.br/ccivil_03/leis/l9605.htm',
+ dh12:'https://www.planalto.gov.br/ccivil_03/leis/l8072.htm',
+ dh13:'https://www.planalto.gov.br/ccivil_03/_ato2004-2006/2006/lei/l11343.htm',
+ dh14:'https://www.alepe.pe.gov.br/Flip/pubs/diario-oficial-2025-06-18/Flip.pdf',
+ dh15:'https://www.planalto.gov.br/ccivil_03/leis/2003/l10.741compilado.htm',
+ dh16:'https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2013/lei/l12852.htm',
+ duarte:'https://pesquisaescolar.fundaj.gov.br/pt-br/artigo/duarte-coelho/',
+ olinda:'https://www.gov.br/iphan/pt-br/superintendencias/pernambuco/patrimonio-mundial',
+ nassau:'https://pesquisaescolar.fundaj.gov.br/pt-br/artigo/mauricio-de-nassau/',
+ ponte:'https://pesquisaescolar.fundaj.gov.br/pt-br/artigo/ponte-da-boa-vista-recife-pe/',
+ palmares:'https://pesquisaescolar.fundaj.gov.br/pt-br/artigo/quilombo-dos-palmares/',
+ mascates:'https://pesquisaescolar.fundaj.gov.br/pt-br/artigo/bernardo-vieira-de-melo/',
+ revolucao:'https://bndigital.bn.gov.br/exposicoes/pernambuco-1817-a-revolucao/introducao-revolucao-pernambuco/',
+ bn:'https://bndigital.bn.gov.br/exposicoes/pernambuco-1817-a-revolucao/o-maligno-vapor-pernambucano/',
+ governadores:'https://pesquisaescolar.fundaj.gov.br/pt-br/artigo/governadores-de-pernambuco-republica-1889-2011/',
+ ligas:'https://pesquisaescolar.fundaj.gov.br/pt-br/artigo/francisco-juliao/',
+ iphan:'https://www.gov.br/iphan/pt-br/superintendencias/pernambuco/patrimonio-imaterial',
+ caboclo:'https://pesquisaescolar.fundaj.gov.br/pt-br/artigo/caboclo-de-lanca/',
+ baquesolto:'https://sicg.iphan.gov.br/sicg/bemImaterial/rel/596/',
+ baquevirado:'https://sicg.iphan.gov.br/sicg/bemImaterial/rel/605/',
+ cert:'https://cartilha.cert.br/fasciculos/'
+};
+function catalogRows(text){return text.trim().split('\n').filter(Boolean).map(line=>line.split('|').map(x=>x.trim()))}
+function catalogBuild(){
+ const all=[];
+ for(const [prefix,raw,extra] of [['pt',CATALOG_PT],['hi',CATALOG_HI],['rl',CATALOG_RL,logicGenerated()],['in',CATALOG_IN],['dc',CATALOG_DC],['dh',CATALOG_DH]]){
+  const rows=[...catalogRows(raw),...(extra||[])];
+  rows.forEach(([topicId,statement,correct,...rest],i)=>{
+   const t=PMPE_TOPICS.find(x=>x.id===topicId),choices=[correct,...rest.slice(0,4)],explanation=rest[4];
+   // Spread correct positions evenly, while keeping order stable across sessions.
+   const at=(i*3+Math.floor(i/5))%5;
+   const wrong=choices.slice(1); const shift=(Math.floor(i/3)%4);
+   const shuffled=[...wrong.slice(shift),...wrong.slice(0,shift)];shuffled.splice(at,0,correct);
+   const source=CATALOG_SOURCES[rest[5]||((prefix==='dc'||['dh03'].includes(topicId))?'cf':topicId==='dh04'?'un':topicId==='dh05'?'pact':topicId==='in03'||topicId==='in04'?'cert':topicId)]||'';
+   const ref='sq-pmpe26-'+prefix+'-'+String(i+1).padStart(3,'0');
+   all.push({catalogId:ref,topicId,group:t.group,id:ref,number:i+1,statement,alternatives:shuffled.map((content,j)=>({label:keys[j],content})),answer:keys[at],explanation,subject:t.subject,topic:t.title,board:'Autoral — treino PMPE',year:'2026',institution:'PM PE',position:'Soldado',sourceRef:'StudyQuest • '+ref,sourceUrl:source,type:'MC',difficulty:'Não classificada',classificationLocks:['subject','topic'],classification:{confidence:'curated',sources:{subject:'Catálogo do edital',topic:'Catálogo do edital'},needsReview:false}});
+  });
+ }
+ return all;
+}
+// The original 300 IDs, content and answer positions are unchanged.
+const PMPE_INITIAL_CATALOG=catalogBuild();
+const EXPANSION_SOURCES={
+ hi01:'duarte',hi02:'duarte',hi03:'olinda',hi04:'nassau',hi05:'revolucao',hi06:'governadores',hi07:'iphan',hi08:'baquevirado',
+ in03:'cert',in04:'cert',dc01:'cf',dc02:'cf',dc03:'cf',dc04:'cf',dc05:'cf',dc06:'stf',
+ dh02:'un',dh03:'cf',dh04:'un',dh05:'pact',dh14:'peStatute',dh18:'stf'
+};
+function practiceBlocks(raw=PMPE_PRACTICE){
+ return raw.trim().split(/\n(?=\[[a-z]{2}\d{2}\])/).map(block=>{
+  const [heading,...lines]=block.split('\n');
+  return [heading.slice(1,-1),lines.filter(Boolean).map(line=>line.split('|').map(t=>t.trim()))];
+ });
+}
+function expansionBuild(){
+ const all=[];
+ for(const [topicId,pairs] of practiceBlocks()){
+  const t=PMPE_TOPICS.find(x=>x.id===topicId);if(!t||pairs.length!==10)throw Error('Bloco de questões inválido: '+topicId);
+  pairs.forEach(([concept,description],i)=>{
+   for(let direction=0;direction<2;direction++){
+    // Two complementary retrieval directions: example -> concept and concept -> example.
+    const col=direction,correct=pairs[i][col],choices=[1,3,5,7].map((offset,j)=>pairs[(i+offset+direction*2)%10][col]);
+    // Offsets for direction 1 are 3,5,7,9; all unique and different from target.
+    const at=(i*3+direction*2)%5;choices.splice(at,0,correct);
+    const ref='sq-pmpe26-extra-'+topicId+'-'+String(i+1).padStart(2,'0')+'-'+(direction?'b':'a');
+    const source=CATALOG_SOURCES[EXPANSION_SOURCES[topicId]||topicId]||'';
+    const statement=direction?'Em '+t.title+', qual alternativa exemplifica ou descreve corretamente «'+concept+'»?':'Em '+t.title+', identifique o conceito ou item correspondente à situação: '+description;
+    all.push({id:ref,catalogId:ref,topicId,group:t.group,number:301+all.length,statement,alternatives:choices.map((content,j)=>({label:keys[j],content})),answer:keys[at],explanation:concept+' — '+description,subject:t.subject,topic:t.title,subtopic:concept,board:'Autoral — treino PMPE',year:'2026',institution:'PM PE',position:'Soldado',sourceRef:'StudyQuest • prática conceitual • '+ref,sourceUrl:source,type:'MC',difficulty:'Não classificada',classificationLocks:['subject','topic','subtopic'],classification:{confidence:'curated',sources:{subject:'Catálogo do edital',topic:'Catálogo do edital',subtopic:'Objetivo de aprendizagem'},needsReview:false}});
+   }
+  });
+ }
+ return all;
+}
+const PMPE_EXPANSION=expansionBuild();
+const PMPE_CATALOG=[...PMPE_INITIAL_CATALOG,...PMPE_EXPANSION];
+function catalogCoverage(questions=S.questions){
+ const counts=new Map(),available=new Map();
+ for(const q of PMPE_CATALOG)available.set(q.topicId,(available.get(q.topicId)||0)+1);
+ for(const q of questions){const t=pmpeTopic(q);if(t)counts.set(t.id,(counts.get(t.id)||0)+1)}
+ return PMPE_TOPICS.map(t=>({...t,available:available.get(t.id)||0,owned:counts.get(t.id)||0}));
+}
+function catalogPlan(state,items){
+ const known=new Map(state.questions.map(q=>[q.id,q])),byRef=new Map(state.questions.filter(q=>q.catalogId).map(q=>[q.catalogId,q])), exact=new Map();
+ for(const q of state.questions){const stem=questionFingerprint(q);if(!stem)continue;const fp=stem+'|'+questionAnswerIdentity(q);if(!exact.has(fp))exact.set(fp,q)}
+ const created=[],ids=[];
+ for(const item of items){
+  const fp=questionFingerprint(item);const existing=known.get(item.id)||byRef.get(item.catalogId)||(fp?exact.get(fp+'|'+questionAnswerIdentity(item)):null);
+  if(existing){ids.push(existing.id);continue}
+  const q=qBase({...structuredClone(item),sourceKind:'catalog'});created.push(q);ids.push(q.id);
+ }
+ return {created,ids:[...new Set(ids)]};
+}
+let catalogBusy=false;
+function catalogModal(){
+ const coverage=catalogCoverage(), groups=PMPE_GROUPS.map(([group])=>{
+  const rows=coverage.filter(t=>t.group===group),pool=PMPE_CATALOG.filter(q=>q.group===group);
+  const owned=rows.reduce((n,t)=>n+t.owned,0);
+  return '<section class="panel stack"><div class="row between wrap-row"><h3>'+esc(group)+'</h3>'+btn('Adicionar '+pool.length,'catalog-add','plus','sm primary','data-id="'+esc(group)+'"')+'</div><small>'+pool.length+' prontas · '+owned+' no seu banco (classificação reconhecida)</small><details><summary>Ver cobertura dos assuntos do edital</summary>'+rows.map(t=>'<div class="row between wrap-row" style="padding:8px 0;border-bottom:1px solid var(--line)"><span>'+esc(t.title)+'</span><span class="muted">'+t.owned+' no banco · '+t.available+' prontas</span>'+(t.available?btn('Adicionar','catalog-topic','plus','sm','data-id="'+t.id+'"'):'')+'</div>').join('')+'</details></section>';
+ });
+ modal('Banco pronto — PMPE Soldado','<div class="stack"><p class="muted">1.500 questões autorais comentadas: as 300 iniciais e 20 novas por cada um dos 60 assuntos distintos do Edital 001/2026. As novas questões praticam 10 objetivos por assunto em duas direções (conceito e exemplo). Não são provas oficiais.</p><div class="row wrap-row">'+btn('Adicionar todas as 1.500 questões','catalog-add','plus','primary','data-id="all"')+btn('Adicionar só as 1.200 novas','catalog-add','plus','','data-id="expansion"')+'<a class="btn" href="'+PMPE_EDITAL+'" target="_blank" rel="noopener noreferrer">Consultar edital</a><a class="btn" href="https://www.institutoaocp.org.br/concursos/status/finalizados" target="_blank" rel="noopener noreferrer">Provas anteriores — AOCP</a></div><small>Localize a PMPE nos concursos anteriores da AOCP e baixe os cadernos/gabaritos quando disponíveis; use Importar PDF. O catálogo funciona sem internet após o aplicativo carregar. Adicionar novamente não duplica nem sobrescreve questões.</small>'+groups.join('')+'</div>',true);
+}
+async function catalogAdd(which,topic=false){
+ if(catalogBusy||!dbOK||cloudSwitching||cloudBusy||cloudConflict.length)return toast('Aguarde a sincronização ou resolva o conflito antes de adicionar.');
+ const items=PMPE_CATALOG.filter(q=>which==='all'||(which==='expansion'?q.catalogId.startsWith('sq-pmpe26-extra-'):(topic?q.topicId===which:q.group===which)));if(!items.length)return;
+ const state=S,plan=catalogPlan(state,items),name='PMPE • '+(which==='all'?'Banco completo':which==='expansion'?'Banco complementar':topic?PMPE_TOPICS.find(t=>t.id===which).title:which);
+ const key=topic?which:['all','expansion'].includes(which)?which:items[0].catalogId.split('-')[2];
+ const notebookId='sq-pmpe26-notebook-'+key,existing=nbBy(notebookId);
+ catalogBusy=true;const prevQ=state.questions,prevN=state.notebooks;
+ state.questions=[...state.questions,...plan.created];
+ const next=existing?{...existing,qids:[...new Set([...existing.qids,...plan.ids])]}:{id:notebookId,name,qids:plan.ids,createdAt:now(),type:'manual',catalog:true};
+ state.notebooks=state.notebooks.some(n=>n.id===notebookId)?state.notebooks.map(n=>n.id===notebookId?next:n):[...state.notebooks,next];
+ const wroteQ=state.questions,wroteN=state.notebooks;
+ let ok=await save();catalogBusy=false;
+ if(!ok){if(S===state){if(state.questions===wroteQ)state.questions=prevQ;if(state.notebooks===wroteN)state.notebooks=prevN;}return toast('Não foi possível salvar o catálogo. Tente novamente.')}
+ if(S!==state)return;
+ closeModal();go('notebooks');toast(plan.created.length+' novas questões adicionadas; '+plan.ids.length+' no caderno.');
+}
+
+const ROUTES={dashboard:'Visão geral',bank:'Banco de questões',notebooks:'Meus cadernos',import:'Importar questões',errors:'Caderno de erros',reviews:'Revisões',stats:'Desempenho',settings:'Configurações',study:'Resolução',results:'Resultado'};
+let route='dashboard', filters={}, bankPage=0, lastResults=null, mobileOpen=false, modalType='', modalQ=null;
+const navGroups=[['Estudo',[['dashboard','dashboard'],['bank','bank'],['notebooks','book'],['import','upload']]],['Acompanhamento',[['errors','error'],['reviews','calendar'],['stats','chart']]],['Sistema',[['settings','settings']]]];
+function go(r){if((draft?.busy||batchImport?.busy)&&r!=='import'){return toast('Aguarde a extração do PDF.')}if(route==='import'&&draft&&!draft.busy){applyDraftFields()}route=r;mobileOpen=false;closeModal();render();window.scrollTo(0,0)}
+function pageHead(title,description,actions=''){return '<div class="page-head"><div><h1>'+esc(title)+'</h1><p>'+esc(description)+'</p></div><div class="row wrap-row">'+actions+'</div></div>'}
+function sidebar(){const e=errorCounts().pending,r=S.questions.filter(q=>reviewDue(q.id)).length;return '<aside class="sidebar '+(mobileOpen?'open':'')+'"><div class="brand"><div class="brand-mark">S<span style="font-size:12px;margin-left:-1px">Q</span></div><div><div class="brand-title">StudyQuest</div><small>Seu espaço de estudo</small></div></div>'+btn('','toggle-menu','close','ghost icon mobile-close','aria-label="Fechar menu"')+navGroups.map(([label,items])=>'<div class="nav-group"><div class="nav-label">'+label+'</div>'+items.map(([r,icon])=>'<button class="nav '+(route===r?'active':'')+'" data-action="nav" data-route="'+r+'" title="'+ROUTES[r]+'">'+ico(icon)+'<span>'+ROUTES[r]+'</span>'+(r==='errors'&&e?'<span class="count">'+e+'</span>':'')+(r==='reviews'&&S.questions.filter(q=>reviewDue(q.id)).length?'<span class="count">'+S.questions.filter(q=>reviewDue(q.id)).length+'</span>':'')+'</button>').join('')+'</div>').join('')+'<div class="sidebar-bottom">'+(typeof sqCloudIndicator==='function'?sqCloudIndicator():'<div class="local-status"><div class="dot"></div><div><strong style="font-size:12px">Modo local</strong><small style="display:block">'+(dbOK?'Dados no dispositivo':'Sem persistência')+'</small></div></div>')+'<div class="profile"><div class="avatar">'+esc((S.profile.name||'E').slice(0,1).toUpperCase())+'</div><div><strong>'+esc(S.profile.name||'Estudante')+'</strong><small>'+(typeof cloudSession!=='undefined'&&cloudSession?'Conta conectada':'Perfil local')+'</small></div></div></div></aside>'}
+function render(){document.documentElement.dataset.theme=S.profile.theme==='light'?'light':'dark';let html=({dashboard:dashboardPage,bank:bankView,notebooks:notebooksPage,import:importPage,errors:errorsPage,reviews:reviewsPage,stats:statsPage,settings:settingsPage,study:studyPage,results:resultsPage}[route]||dashboardPage)();$('#app').innerHTML='<div class="shell">'+sidebar()+'<main class="main"><header class="topbar"><div class="row">'+btn('','toggle-menu','menu','ghost icon mobile-menu','aria-label="Abrir menu"')+'<span class="crumb">Seu painel <span class="dim"> / </span> '+esc(ROUTES[route])+'</span></div><div class="top-right">'+(typeof sqAccountButton==='function'?sqAccountButton():'')+btn('','theme',S.profile.theme==='light'?'moon':'sun','ghost icon','title="Alternar tema" aria-label="Alternar tema"')+btn('Importar questões','nav-import','upload','primary')+'</div></header><section class="page">'+html+'</section></main></div>';if(route==='import'&&draft&&!draft.busy)openDraftPreview();if(route==='study')updateClock()}
+function stat(label,value,icon,caption){return '<div class="panel stat"><div class="row between"><span class="stat-label">'+esc(label)+'</span>'+ico(icon)+'</div><div class="stat-val">'+esc(value)+'</div><small>'+esc(caption)+'</small></div>'}
+function performanceGroups(field){const g=Object.create(null),byId=new Map(S.questions.map(q=>[q.id,q]));for(const a of S.attempts){const q=byId.get(a.qid);if(!q||a.correct===null)continue;const name=field==='topic'?(q.subject?q.subject+' / ':'')+(q.topic||'Sem assunto'):(q[field]||'Sem disciplina');(g[name]??=[]).push(a)}return Object.entries(g).map(([name,arr])=>({name,...score(arr)})).sort((a,b)=>b.total-a.total)}
+function groupBars(groups){return groups.length?groups.map(o=>'<div class="chart-row"><div class="row between"><strong class="wrap">'+esc(o.name)+'</strong><span class="muted bar-label">'+o.rate+'% · '+o.c+'/'+(o.c+o.w)+'</span></div><div class="progress"><span style="width:'+o.rate+'%;'+(o.rate<60?'background:var(--warn)':'')+'"></span></div></div>').join(''):empty('Ainda sem dados','As estatísticas por disciplina aparecem após suas primeiras respostas com gabarito.')}
+function dashboardPage(){let index=attemptHistoryIndex(S.attempts),total=S.questions.length,solved=S.questions.filter(q=>index.has(q.id)).length,sc=score(),due=S.questions.filter(q=>reviewDue(q.id)).length,err=errorCounts(S,index).pending,first=(S.profile.name||'Estudante').trim().split(' ')[0];let recent=S.notebooks.slice(-3).reverse();return pageHead('Olá, '+first+'!','Acompanhe seus estudos e escolha o próximo passo.')+'<div class="hero"><div class="hero-copy">'+tag('ESTUDO OFFLINE','good')+'<h2>'+(S.session?'Continue de onde parou':total?'Pratique com o seu próprio banco':'Seu banco de questões começa aqui')+'</h2><p>'+(S.session?'Sua sessão continua salva para você retomar.':total?'Resolva questões importadas, acompanhe seus erros e evolua no seu ritmo.':'Importe provas em PDF ou experimente um caderno com questões de demonstração.')+'</p><div class="row wrap-row">'+(S.session?btn('Retomar sessão','resume','arrow','primary'):total?btn('Resolver questões','start-bank','arrow','primary'):btn('Importar minha primeira prova','nav-import','upload','primary'))+(!total?btn('Experimentar demonstração','demo','book'):'')+'</div></div><div class="hero-art" aria-hidden="true"><svg viewBox="0 0 180 110" fill="none"><path d="M21 25h58c13 0 17 9 17 20v52c-4-8-12-13-23-13H21z" fill="currentColor" opacity=".12" stroke="currentColor" stroke-width="1.5"/><path d="M159 25h-45c-12 0-18 8-18 20v52c4-8 12-13 23-13h40z" fill="currentColor" opacity=".1" stroke="currentColor" stroke-width="1.5"/><path d="M36 41h38m-38 13h31m-31 13h38m42-26h28m-28 13h28m-28 13h18" stroke="currentColor" stroke-width="3" stroke-linecap="round" opacity=".65"/><circle cx="149" cy="17" r="16" fill="var(--accent)"/><path d="m142 17 5 5 9-10" stroke="var(--accent-ink)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div><div class="grid four">'+stat('Questões no banco',total,'bank',S.documents.length+' PDFs importados')+stat('Resolvidas',solved,'clipboard',total?pct(solved,total)+'% do banco':'Comece um caderno')+stat('Taxa de acertos',sc.c+sc.w?sc.rate+'%':'—','target',sc.c+' acertos · '+sc.w+' erros')+stat('Revisões para hoje',due,'calendar',due?'Revisões pendentes':'Tudo em dia')+'</div><div class="grid dashboard-main"><section class="panel"><div class="section-title"><div><h2>Desempenho por disciplina</h2><p>Respostas corrigidas em todas as sessões</p></div>'+btn('Ver detalhes','nav-stats','arrow','ghost sm')+'</div>'+groupBars(performanceGroups('subject').slice(0,5))+'</section><section class="panel"><div class="section-title"><h2>Seu próximo passo</h2></div><div class="quick-card"><div class="icon-sq">'+ico('error')+'</div><div><strong>Caderno de erros</strong><small>'+err+' questões para reforçar</small></div>'+btn('','nav-errors','arrow','ghost icon','aria-label="Abrir caderno de erros"')+'</div><div class="quick-card"><div class="icon-sq">'+ico('calendar')+'</div><div><strong>Fila de revisões</strong><small>'+due+' questões vencidas ou para hoje</small></div>'+btn('','nav-reviews','arrow','ghost icon','aria-label="Abrir revisões"')+'</div><div class="quick-card"><div class="icon-sq">'+ico('upload')+'</div><div><strong>Importar questões</strong><small>Provas e gabaritos em PDF</small></div>'+btn('','nav-import','arrow','ghost icon','aria-label="Importar"')+'</div></section></div><div class="panel" style="margin-top:16px"><div class="section-title"><h2>Cadernos recentes</h2>'+btn('Ver todos','nav-notebooks','arrow','ghost sm')+'</div>'+(recent.length?'<div class="grid three mobile-stack">'+recent.map(n=>notebookCard(n,true,index)).join('')+'</div>':empty('Nenhum caderno ainda','Cadernos são criados automaticamente ao publicar um PDF ou a partir dos filtros do banco.','nav-import','Importar PDF'))+'</div>'}
+function filterSelect(label,key,values){return select(label,key,filters[key]||'',[['','Todos'],...values],'data-filter="'+key+'"')}
+const statuses=[['','Todos'],['new','Não resolvidas'],['correct','Acertadas'],['wrong','Erradas'],['doubt','Com dúvida'],['ungraded','Sem correção']];
+function classificationSummary(qs,expanded=false){
+ if(!qs.length)return '';
+ let groups=classificationCounts(qs),classified=qs.filter(q=>q.subject).length,topics=new Set(qs.filter(q=>q.topic).map(q=>q.subject+' / '+q.topic)),subs=new Set(qs.filter(q=>q.subtopic).map(q=>q.subject+' / '+q.topic+' / '+q.subtopic));
+ let detail=groups.map(o=>{let questions=qs.filter(q=>(q.subject||'Sem disciplina')===o.name),topicMap=new Map();
+  for(let q of questions){let topic=q.topic||'Sem assunto',sub=q.subtopic||'Sem subassunto';let bucket=topicMap.get(topic)||{count:0,sub:new Map()};bucket.count++;bucket.sub.set(sub,(bucket.sub.get(sub)||0)+1);topicMap.set(topic,bucket)}
+  return '<details '+(groups.length===1?'open':'')+'><summary style="cursor:pointer"><strong>'+esc(o.name)+'</strong> <small>· '+o.count+' questões</small></summary><div style="padding:6px 0 6px 15px" class="stack">'+[...topicMap].sort((a,b)=>b[1].count-a[1].count).map(([topic,bucket])=>'<div><div class="row between"><span>'+esc(topic)+'</span><small>'+bucket.count+'</small></div><div style="padding:4px 0 4px 14px">'+[...bucket.sub].sort((a,b)=>b[1]-a[1]).map(([sub,n])=>'<div class="row between"><small>'+esc(sub)+'</small><small>'+n+'</small></div>').join('')+'</div></div>').join('')+'</div></details>'
+ }).join('');
+ return '<details class="panel small" '+(expanded?'open':'')+'><summary style="cursor:pointer"><strong>Organização por matéria</strong> <span class="muted">· '+classified+'/'+qs.length+' com disciplina · '+topics.size+' assuntos · '+subs.size+' subassuntos</span></summary><div class="stack" style="margin-top:12px">'+detail+'</div></details>';
+}
+function filterPanel(){let choices=k=>{let set=S.questions;if(k==='topic'||k==='subtopic')set=filterQuestions({subject:filters.subject||''},set);if(k==='subtopic')set=filterQuestions({topic:filters.topic||''},set);let names=[...new Set(set.map(q=>String(q[k]||'')).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR',{numeric:true}));if(['subject','topic','subtopic'].includes(k)&&set.some(q=>!String(q[k]||'').trim()))names.push(['__missing__','Sem classificação']);return names;};return '<div class="panel stack" style="margin-bottom:16px"><div class="row between"><h2>'+ico('filter')+' Filtros</h2>'+btn('Limpar filtros','clear-filters','','ghost sm')+'</div><div class="filters"><label class="field wide"><span>Pesquisar questão</span><div class="search-field">'+ico('search')+'<input id="bank-search" placeholder="Buscar por palavras, assunto ou número…" value="'+esc(filters.search||'')+'"></div></label>'+filterSelect('Disciplina','subject',choices('subject'))+filterSelect('Assunto','topic',choices('topic'))+filterSelect('Subassunto','subtopic',choices('subtopic'))+filterSelect('Banca','board',choices('board'))+filterSelect('Ano','year',choices('year'))+filterSelect('Dificuldade','difficulty',difficulties)+select('Status','status',filters.status||'',statuses,'data-filter="status"')+select('PDF de origem','documentId',filters.documentId||'',[['','Todos'],...S.documents.map(d=>[d.id,d.title||d.name])],'data-filter="documentId"')+'</div></div>'}
+function qPreview(q,extra=''){return '<article class="panel q-preview"><div class="row between wrap-row"><div class="row wrap-row"><strong>'+esc(qTitle(q))+'</strong>'+qStatus(q)+(mark(q.id).doubt?tag('Dúvida','warn'):'')+'</div>'+btn('Editar','edit-q','edit','ghost sm','data-id="'+esc(q.id)+'"')+'</div><div class="row wrap-row">'+labels(q)+'</div>'+(typeof extra==='string'?extra:'')+'<div class="statement-preview">'+esc(q.statement)+'</div><div class="q-footer"><small>'+(q.answer==='X'?'Anulada':q.answer?'Gabarito cadastrado':'Sem gabarito')+(q.documentId?' · PDF p. '+q.page:'')+'</small>'+btn('Resolver','single','arrow','sm','data-id="'+esc(q.id)+'"')+'</div></article>'}
+function bankView(){let qs=filterQuestions(filters),count=qs.length,max=Math.max(1,Math.ceil(count/12));bankPage=Math.min(bankPage,max-1);return pageHead('Banco de questões','Organize, filtre e resolva questões de todas as suas importações.',btn('Banco pronto','catalog','book','primary')+btn('Classificar existentes','classify-existing','filter','',S.questions.some(missingClass)?'':'disabled')+btn('Nova questão','new-q','plus')+btn('Criar caderno','make-filter','book','primary',''+(!count?'disabled':'')))+(typeof reviewStatusPanel==='function'?reviewStatusPanel():'')+filterPanel()+(S.questions.length?'<div style="margin-bottom:13px">'+classificationSummary(qs)+'</div>':'')+'<div class="row between wrap-row" style="margin-bottom:13px"><span class="muted"><strong class="accent">'+count+'</strong> questão(ões) encontrada(s)</span>'+'<div class="row wrap-row">'+btn('Exportar filtradas','export-question-pack','download','sm',count?'':'disabled')+btn('Simulado misto','start-mixed','timer','sm',count?'':'disabled')+btn('Resolver filtradas','start-filter','arrow','primary sm',count?'':'disabled')+'</div>'+'</div><div class="q-list">'+(count?qs.slice(bankPage*12,bankPage*12+12).map(qPreview).join(''):empty('Nenhuma questão encontrada','Importe um PDF, adicione uma questão manualmente ou altere os filtros.','nav-import','Importar PDF'))+'</div>'+(max>1?'<div class="pagination">'+btn('Anterior','bank-prev','back','sm',bankPage===0?'disabled':'')+'<small>Página '+(bankPage+1)+' de '+max+'</small>'+btn('Próxima','bank-next','arrow','sm',bankPage>=max-1?'disabled':'')+'</div>':'')}
+function notebookCard(n,compact=false,index=attemptHistoryIndex(S.attempts)){
+ const qs=notebookIds(n),done=qs.filter(qid=>index.has(qid)).length,isErrors=n.type==='errors',pending=isErrors?qs.filter(qid=>isErrorPending(qid,index,S.flags)).length:0;
+ return '<article class="panel small notebook-card" style="'+(compact?'background:var(--bg)':'')+'"><div class="row between"><div class="nb-icon">'+ico(isErrors?'error':n.type==='pdf'?'file':n.type==='filter'?'filter':'book')+'</div>'+tag(isErrors?'Erros · dinâmico':n.type==='pdf'?'PDF':n.type==='filter'?'Dinâmico':n.type==='demo'?'Exemplo':'Personalizado')+'</div><div><h3 class="wrap">'+esc(n.name)+'</h3><small>'+qs.length+' questões · '+(isErrors?pending+' pendentes':done+' resolvidas')+'</small></div>'+
+ (isErrors?'<small>Atualizado conforme os filtros e as tentativas.</small>':'<div><div class="row between"><small>Progresso</small><small>'+pct(done,qs.length)+'%</small></div><div class="progress" style="margin-top:6px"><span style="width:'+pct(done,qs.length)+'%"></span></div></div>')+
+ '<div class="nb-btns">'+btn('Estudar','start-nb','arrow','primary sm','data-id="'+esc(n.id)+'" '+(qs.length?'':'disabled'))+btn('Simular','sim-nb','timer','sm','data-id="'+esc(n.id)+'" '+(qs.length?'':'disabled'))+(!compact?btn('','delete-nb','trash','ghost icon sm','data-id="'+esc(n.id)+'" aria-label="Excluir caderno"'):'')+'</div></article>';
+}
+function notebooksPage(){const index=attemptHistoryIndex(S.attempts);return pageHead('Meus cadernos','Suas provas importadas e listas personalizadas.',btn('Criar por filtros','nav-bank','filter')+btn('Importar questões','nav-import','upload','primary'))+(S.notebooks.length?'<div class="grid three mobile-stack">'+S.notebooks.slice().reverse().map(n=>notebookCard(n,false,index)).join('')+'</div>':'<div class="panel">'+empty('Você ainda não tem cadernos','Importe sua primeira prova ou use o caderno de demonstração para experimentar.','nav-import','Importar PDF')+'<div style="text-align:center">'+btn('Carregar demonstração','demo','book','ghost')+'</div></div>')}
+let errorFilters={},errorPage=0,errorFilterEpoch=null;
+function syncErrorFilters(){
+ const epoch=typeof cloudEpoch==='undefined'?0:cloudEpoch;
+ if(errorFilterEpoch!==epoch){errorFilters={};errorPage=0;errorFilterEpoch=epoch}
+}
+function errorSelect(label,key,values,initial=''){
+ return select(label,key,errorFilters[key]||initial,values,'data-error-filter="'+key+'"');
+}
+function errorFilterChoices(k,qs){
+ let vals=[...new Set(qs.map(q=>String(q[k]||'').trim()))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+ return [['','Todos'],...vals.map(v=>v?[v,v]:['__missing__',k==='subject'?'Sem disciplina':k==='topic'?'Sem assunto':k==='subtopic'?'Sem subassunto':'Não classificada'])];
+}
+function errorRowTitle(row){
+ if(!row.group)return '';
+ return errorFilters.group==='day'&&/^\d{4}-\d{2}-\d{2}$/.test(row.group)?dateLabel(row.group):row.group;
+}
+function errorFilterPanel(){
+ let qs=S.questions.filter(q=>!errorFilters.subject||(errorFilters.subject==='__missing__'?!String(q.subject||'').trim():q.subject===errorFilters.subject));
+ let subs=qs.filter(q=>!errorFilters.topic||(errorFilters.topic==='__missing__'?!String(q.topic||'').trim():q.topic===errorFilters.topic));
+ const source=S.notebooks.filter(n=>n.type!=='errors').map(n=>[n.id,n.name]);
+ if(errorFilters.notebook&&!source.some(([v])=>v===errorFilters.notebook))source.push([errorFilters.notebook,'Caderno removido']);
+ return '<section class="panel stack" style="margin-bottom:16px"><div class="row between wrap-row"><h2>Organizar seus erros</h2>'+btn('Limpar filtros','errors-clear','filter','ghost sm')+'</div><div class="filters">'+
+ errorSelect('Mostrar','mode',[['pending','Pendentes (erros e dúvidas)'],['history','Todos os erros anteriores'],['recovered','Erros já recuperados'],['doubt','Somente dúvidas']],'pending')+
+ errorSelect('Período','period',[['all','Todos os dias'],['today','Hoje'],['yesterday','Ontem'],['7','Últimos 7 dias'],['30','Últimos 30 dias'],['custom','Escolher datas']],'all')+
+ errorSelect('Disciplina','subject',errorFilterChoices('subject',S.questions))+
+ (errorFilters.period==='custom'?input('De','from',errorFilters.from||'','','date','data-error-filter="from"')+input('Até','to',errorFilters.to||'','','date','data-error-filter="to"'):'')+
+ errorSelect('Assunto','topic',errorFilterChoices('topic',qs))+
+ errorSelect('Subassunto','subtopic',errorFilterChoices('subtopic',subs))+
+ errorSelect('Pertence ao caderno','notebook',[['','Todos os cadernos'],...source])+
+ errorSelect('Dificuldade','difficulty',errorFilterChoices('difficulty',S.questions))+
+ errorSelect('Reincidência','minErrors',[['','Qualquer quantidade'],['2','2 ou mais erros'],['3','3 ou mais erros'],['5','5 ou mais erros']])+
+ errorSelect('Agrupar por','group',[['none','Sem agrupamento'],['day','Dia do erro'],['subject','Disciplina'],['topic','Disciplina e assunto']],'none')+
+ errorSelect('Ordenar','sort',[['repeat','Mais erros primeiro'],['recent','Mais recentes primeiro']],'repeat')+
+ '</div><small>O período considera a data das tentativas erradas (ou da dúvida marcada). No agrupamento por dia, cada questão aparece uma vez, na sua ocorrência mais recente no período.</small></section>';
+}
+function errorsPage(){
+ syncErrorFilters();const index=attemptHistoryIndex(S.attempts),counts=errorCounts(S,index),rows=errorRows(errorFilters,S,index),max=Math.max(1,Math.ceil(rows.length/12));errorPage=Math.max(0,Math.min(errorPage,max-1));
+ let previous=null;const groups=new Map();for(const row of rows)if(row.group)groups.set(row.group,(groups.get(row.group)||0)+1);
+ const cards=rows.slice(errorPage*12,errorPage*12+12).map(row=>{
+  let heading=row.group&&row.group!==previous?'<div class="row between wrap-row" style="margin:8px 2px"><h3>'+esc(errorRowTitle(row))+'</h3><small>'+groups.get(row.group)+' questões</small></div>':'';previous=row.group;
+  const detail='<div class="row wrap-row">'+tag(row.pending?'Pendente':'Recuperada',row.pending?'warn':'good')+tag(row.wrong+' erro(s) no histórico',row.wrong>=2?'bad':'')+(row.date?tag('Data: '+dateLabel(row.date)):'')+(row.matchWrong!==row.wrong?tag(row.matchWrong+' erro(s) no período'):'')+'</div>';
+  return heading+qPreview(row.q,detail);
+ }).join('');
+ return pageHead('Caderno de erros','Seus erros entram automaticamente aqui. Escolha o que revisar e acompanhe sua evolução.',btn('Salvar caderno de erros','errors-save','book','',rows.length?'':'disabled')+btn('Refazer filtradas','start-errors','arrow','primary',rows.length?'':'disabled'))+
+ '<div class="grid three mobile-stack" style="margin-bottom:16px">'+stat('Pendentes',counts.pending,'error','Erros e dúvidas atuais')+stat('Recuperadas',counts.recovered,'check','Erros anteriores superados')+stat('Reincidentes',counts.repeated,'target','Pendentes com 2 ou mais erros')+'</div>'+
+ errorFilterPanel()+'<div class="row between wrap-row" style="margin-bottom:12px"><strong>'+rows.length+' questão(ões) encontrada(s)</strong><small>O acerto retira um erro da fila atual; retire a dúvida manualmente. O histórico permanece.</small></div>'+
+ '<div class="q-list">'+(cards||'<div class="panel">'+empty('Nenhuma questão nesta seleção','Altere os filtros ou continue respondendo questões. Seus erros anteriores não foram apagados.')+'</div>')+'</div>'+
+ (max>1?'<div class="pagination">'+btn('Anterior','errors-prev','back','sm',errorPage?'':'disabled')+'<small>Página '+(errorPage+1)+' de '+max+'</small>'+btn('Próxima','errors-next','arrow','sm',errorPage<max-1?'':'disabled')+'</div>':'');
+}
+function saveErrorsModal(){
+ syncErrorFilters();const rows=errorRows(errorFilters);if(!rows.length)return toast('Não há questões para salvar.');
+ const title=['Erros',errorFilters.subject==='__missing__'?'Sem disciplina':errorFilters.subject,errorFilters.topic==='__missing__'?'Sem assunto':errorFilters.topic,errorFilters.period==='today'?'Hoje':errorFilters.period==='yesterday'?'Ontem':errorFilters.period==='custom'?[errorFilters.from,errorFilters.to].filter(Boolean).map(dateLabel).join(' a '):errorFilters.period==='7'?'Últimos 7 dias':errorFilters.period==='30'?'Últimos 30 dias':''].filter(Boolean).join(' · ');
+ const selected={...errorFilters};delete selected.group;
+ // A saved notebook keeps the relative period if chosen; exact dates stay fixed.
+ modal('Salvar caderno de erros','<form id="error-nb-form" class="stack">'+input('Nome','name',title,'','text','required maxlength="120"')+'<p class="muted">'+rows.length+' questões correspondem aos filtros.</p><label class="check-label"><input type="checkbox" name="dynamic" checked> Atualizar automaticamente conforme os filtros e seu histórico</label><small>Hoje e últimos dias acompanham o calendário. Para um dia fixo, escolha datas. A lista fixa mantém a seleção atual, sem copiar questões.</small><button class="btn primary" type="submit">'+ico('check')+' Criar caderno</button></form>');
+ $('#error-nb-form')._errorFilters=selected;
+}
+
+let scheduledReviewFilter='due';
+function reviewsPage(){let qs=S.questions.filter(q=>S.reviews[q.id]).sort((a,b)=>S.reviews[a.id].due.localeCompare(S.reviews[b.id].due)),due=qs.filter(q=>reviewDue(q.id)),wrong=qs.filter(q=>status(q.id)==='wrong'),shown=scheduledReviewFilter==='all'?qs:scheduledReviewFilter==='wrong'?wrong:due;return pageHead('Revisões espaçadas','Retome questões nos intervalos que você configurar.',btn('Revisar pendentes','start-reviews','calendar','primary',due.length?'':'disabled'))+'<div class="grid two" style="margin-bottom:16px">'+stat('Pendentes para hoje',due.length,'calendar','Inclui revisões atrasadas')+stat('Agendadas',qs.length-due.length,'clock','Próximas revisões')+'</div><div class="row wrap-row" style="margin-bottom:12px">'+[['due','Pendentes ('+due.length+')'],['wrong','Agendadas com erro ('+wrong.length+')'],['all','Todas ('+qs.length+')']].map(([mode,label])=>btn(label,'review-filter','calendar',scheduledReviewFilter===mode?'primary sm':'sm','data-mode="'+mode+'"')).join('')+'</div><div class="q-list">'+(shown.length?shown.map(q=>'<div class="panel q-preview"><div class="row between wrap-row"><div class="row wrap-row">'+tag(reviewDue(q.id)?'Pendente':'Agendada',reviewDue(q.id)?'warn':'')+'<strong>'+dateLabel(S.reviews[q.id].due)+'</strong></div>'+btn('Remover','remove-review','trash','ghost sm','data-id="'+esc(q.id)+'"')+'</div><div class="statement-preview">'+esc(q.statement)+'</div><div class="row between"><small>'+esc(q.subject||'Sem disciplina')+' · intervalo de '+S.reviews[q.id].days+' dia(s)</small>'+btn('Revisar','review-one','arrow','sm','data-id="'+esc(q.id)+'"')+'</div></div>').join(''):'<div class="panel">'+empty('Nenhuma revisão neste filtro','Agende questões durante a resolução ou veja todas as revisões.')+'</div>')+'</div>'}
+function statsPage(){let index=attemptHistoryIndex(S.attempts),sc=score(),solved=S.questions.filter(q=>index.has(q.id)).length,subjects=performanceGroups('subject'),topics=performanceGroups('topic'),sorted=subjects.slice().sort((a,b)=>b.rate-a.rate),recent=S.attempts.slice(-8).reverse();return pageHead('Desempenho','Acompanhe seus acertos, identifique pontos fracos e planeje revisões.')+'<div class="grid four" style="margin-bottom:16px">'+stat('Taxa de acertos',sc.c+sc.w?sc.rate+'%':'—','target',(sc.c+sc.w)+' respostas corrigidas')+stat('Acertos',sc.c,'check','Todas as tentativas')+stat('Erros',sc.w,'error','Todas as tentativas')+stat('Questões únicas',solved,'bank',S.attempts.length+' tentativas · '+sc.u+' sem correção')+'</div><div class="grid two mobile-stack"><div class="panel"><h2>Por disciplina</h2>'+groupBars(subjects)+'</div><div class="panel"><h2>Por assunto</h2>'+groupBars(topics)+'</div></div>'+(sorted.length?'<div class="grid two mobile-stack" style="margin-top:16px"><div class="panel"><small>Melhor desempenho registrado</small><h2 class="good wrap">'+esc(sorted[0].name)+'</h2><p>'+sorted[0].rate+'% · '+sorted[0].total+' respostas corrigidas</p></div><div class="panel"><small>Prioridade de reforço</small><h2 class="wrap" style="color:var(--warn)">'+esc(sorted.at(-1).name)+'</h2><p>'+sorted.at(-1).rate+'% · '+sorted.at(-1).total+' respostas corrigidas</p></div></div>':'')+'<div class="panel" style="margin-top:16px"><h2>Últimas tentativas</h2>'+(recent.length?'<div class="table-wrap"><table><thead><tr><th>Questão</th><th>Disciplina</th><th>Data</th><th>Resultado</th></tr></thead><tbody>'+recent.map(a=>{let q=qBy(a.qid);return '<tr><td>'+esc(q?qTitle(q):'Questão')+'</td><td>'+esc(q?.subject||'—')+'</td><td>'+dateLabel(a.at)+'</td><td>'+tag(a.correct===true?'Acerto':a.correct===false?'Erro':'Sem correção',a.correct===true?'good':a.correct===false?'bad':'')+'</td></tr>'}).join('')+'</tbody></table></div>':empty('Sem tentativas','Resolva um caderno para começar a acompanhar seu progresso.'))+'</div>'}
+function settingsPage(){return pageHead('Configurações','Personalize sua experiência e proteja seus dados locais.')+(typeof sqAccountPanel==='function'?sqAccountPanel():'')+'<div class="grid two mobile-stack"><section class="panel stack"><h2>Perfil e aparência</h2><form id="prefs-form" class="stack">'+input('Nome do perfil','name',S.profile.name,'Seu nome')+select('Tema','theme',S.profile.theme,[['dark','Escuro'],['light','Claro']])+input('Intervalos de revisão em dias','intervals',S.profile.intervals.join(', '),'1, 7, 14, 30')+'<small>Separe intervalos por vírgulas. A cada acerto na revisão, o próximo intervalo aumenta.</small><button class="btn primary" type="submit">'+ico('check')+' Salvar preferências</button></form></section><section class="panel stack"><h2>Backup e restauração</h2><p class="muted">O backup inclui questões, cadernos, histórico, anotações e PDFs originais armazenados. Guarde o arquivo em uma pasta segura.</p>'+btn('Exportar backup completo','export','download','primary full')+'<label class="btn full" style="cursor:pointer;position:relative">'+ico('upload')+' Restaurar backup<input type="file" id="restore-file" accept=".json,application/json" style="position:absolute;inset:0;opacity:0;cursor:pointer"></label><div class="callout">'+ico('info')+'<span>Use o mesmo endereço do site e perfil do navegador. Limpar os dados do navegador pode apagar alterações ainda não sincronizadas. Exporte um backup regularmente.</span></div></section></div>'+(typeof reviewSettings==='function'?reviewSettings():'')+'<div class="panel stack" style="margin-top:16px"><h2>Sobre a versão 0.12</h2><p class="muted">Aplicativo com IndexedDB e PDF.js integrados. O modo local não envia PDFs; ao entrar em uma conta, questões, histórico e arquivos são sincronizados com o Supabase. Sem OCR ou IA nesta versão. PDFs digitalizados podem ser abertos para cadastro manual. Fórmulas e gráficos podem ser consultados no original ou anexados como imagem.</p><div class="row wrap-row">'+tag('Offline','good')+tag('Alpha 0.12')+tag('Banco local')+'</div></div>'}
+function importPage(){
+ const batchPanel=batchSummaryMarkup();
+ if(batchImport?.busy)return pageHead('Importar questões','Processando os PDFs localmente, um por vez.')+batchPanel;
+ if(batchImport&&!draft?.questions.length)return pageHead('Importação múltipla','Nenhum PDF disponível para revisão.')+batchPanel;
+ if(draft?.busy)return batchPanel+pageHead('Importar questões','A extração acontece no dispositivo. Ao publicar em uma conta, os dados podem ser sincronizados.')+'<div class="panel stack"><div class="row"><div class="spinner"></div><h2>'+esc(draft.status||'Salvando caderno…')+'</h2></div><div class="progress"><span id="import-progress" style="width:'+(draft.progress||0)+'%"></span></div><small id="import-progress-text">Aguarde o processamento.</small><p class="muted wrap">'+esc(draft.file?.name||draft.name)+'</p></div>';
+ if(draft){
+  const pendingIndices=draftPendingIndices(),visible=draftVisibleIndices();
+  if(draft.pendingOnly&&!visible.length)return pageHead('Revisar importação','Não há questões com pendências neste arquivo.',batchImport?'':btn('Cancelar','cancel-draft','close')+btn('Publicar caderno','publish','check','primary'))+batchPanel+'<div class="panel stack">'+empty('Tudo em dia','Nenhuma pendência detectada. Isso não substitui a conferência do material original.')+btn('Mostrar todas as questões','draft-filter-all','book','primary')+'</div>';
+  if(!visible.includes(draft.idx)){draft.idx=visible.find(i=>i>draft.idx)??visible[0];draft.originalPage=draft.questions[draft.idx].page;}
+  const reasons=draftReviewReasons(draft.questions[draft.idx],draft,draft.idx);
+  const position=visible.indexOf(draft.idx);
+  let q=draft.questions[draft.idx],answered=draft.questions.filter(x=>x.answer).length,invalid=draft.questions.filter(x=>!smartAssessment(x)).length,pending=pendingIndices.length,dup=draft.duplicates||{exact:0,conflict:0,items:[]},match=dup.items[draft.idx],isPDF=draft.sourceKind==='pdf';
+  const diagnostics='<div class="grid four import-diagnostics"><div class="panel small"><small>Detectadas</small><h2>'+draft.questions.length+'</h2></div><div class="panel small"><small>Com gabarito</small><h2 class="good">'+answered+'</h2></div><div class="panel small"><small>Para conferir</small><h2 style="color:var(--warn)">'+pending+'</h2></div><div class="panel small"><small>Repetidas idênticas</small><h2>'+dup.exact+'</h2></div></div>';
+  const tools='<div class="panel small stack" style="margin:12px 0"><div class="row between wrap-row"><div class="row wrap-row">'+btn('Gabarito em lote','batch-key','clipboard','sm')+(isPDF?'<label class="btn sm batch-key-upload">'+ico('upload')+' PDF de gabarito<input type="file" id="draft-key-pdf" accept=".pdf,application/pdf"></label>':'')+btn('Aplicar tags','batch-tags','filter','sm')+btn('Próxima pendente','draft-pending','arrow','sm',pending?'':'disabled')+btn('Verificar repetidas','draft-scan','search','sm')+'</div>'+(invalid?btn('Remover '+invalid+' incompletas','draft-drop-invalid','trash','ghost sm'):'')+'</div><label class="row" style="align-items:flex-start"><input id="draft-reuse" type="checkbox" '+(draft.reuseDuplicates!==false?'checked':'')+' style="margin-top:5px"><span><strong>Reaproveitar questões idênticas</strong><small style="display:block">Mantém o histórico original e usa a mesma questão no novo caderno. Gabaritos divergentes não são mesclados.'+(dup.conflict?' '+dup.conflict+' divergência(s) precisam de conferência.':'')+'</small></span></label></div>';
+  const source=isPDF?'<section class="panel pdf-panel"><div class="row between" style="margin-bottom:10px"><strong>PDF original</strong><span class="muted">'+draft.originalPage+' / '+draft.pageCount+'</span></div><div class="row between" style="margin-bottom:10px">'+btn('','pdf-prev','back','icon sm',draft.originalPage<=1?'disabled':'')+input('Página','preview-page',draft.originalPage,'','number','id="preview-page" min="1" max="'+draft.pageCount+'"')+btn('','pdf-next','arrow','icon sm',draft.originalPage>=draft.pageCount?'disabled':'')+'</div><div id="pdf-preview" class="pdf-view"></div><div class="row wrap-row" style="margin-top:10px">'+btn('Anexar página como imagem','capture-page','image','sm')+'</div><small>Use o anexo para gráficos e fórmulas não extraídos como texto.</small></section>':'<section class="panel stack"><div class="row between"><h2>Texto de origem</h2>'+tag('Texto / arquivo','good')+'</div>'+(safeSourceUrl(q.sourceUrl||draft.sourceUrl)?'<a class="wrap" href="'+esc(safeSourceUrl(q.sourceUrl||draft.sourceUrl))+'" target="_blank" rel="noopener noreferrer">Abrir fonte original ↗</a>':'')+'<pre class="import-text-preview">'+esc((q._sourceText||draft.sourceText||'').slice(0,60000))+'</pre><small>Confira o texto extraído com a fonte. A prévia é limitada a 60.000 caracteres; a questão é salva integralmente.</small></section>';
+  return pageHead('Revisar importação',draft.questions.length+' questões encontradas · '+answered+' gabaritos associados',batchImport?'':btn('Cancelar','cancel-draft','close')+btn('Publicar caderno','publish','check','primary'))+batchPanel+diagnostics+'<div class="callout" style="margin-top:12px">'+ico('info')+'<span>Compare com a fonte original e confira a numeração, alternativas, gabaritos e mídias. '+esc(draft.warning||'')+'</span></div>'+tools+'<div style="margin-bottom:12px">'+classificationSummary(draft.questions)+'</div><div class="row wrap-row" style="margin-bottom:8px">'+btn('Todas ('+draft.questions.length+')','draft-filter-all','book',draft.pendingOnly?'sm':'primary sm')+btn('Somente pendentes ('+pending+')','draft-filter-pending','error',draft.pendingOnly?'primary sm':'sm')+'<small>Questão '+(position+1)+' de '+visible.length+(draft.pendingOnly?' pendentes':'')+'</small>'+(!draft.pendingOnly&&draft.questions.length>40?'<label class="row"><small>Ir para posição</small><input id="draft-go" type="number" min="1" max="'+draft.questions.length+'" value="'+(draft.idx+1)+'" style="width:86px"></label>':'')+'</div><div class="draft-list">'+(draft.pendingOnly?visible.slice(Math.max(0,position-40),Math.min(visible.length,position+41)):visible.slice(Math.max(0,position-12),Math.min(visible.length,position+13))).map(i=>{let x=draft.questions[i],issues=pendingIndices.includes(i);return '<button class="btn sm '+(i===draft.idx?'on':'')+' '+(issues?'low':'')+'" data-action="draft-jump" data-index="'+i+'" title="'+(issues?'Requer conferência':'Questão detectada')+'">'+esc(x.number||i+1)+'</button>'}).join('')+'</div><div class="review-layout">'+source+'<section class="panel review-form"><div class="row between wrap-row"><h2>Questão '+esc(q.number)+'</h2>'+tag(reasons.length?'Requer conferência':'Estrutura detectada',reasons.length?'warn':'good')+'</div>'+(reasons.length?'<div class="callout"><span><strong>Motivos para revisar</strong><br>'+reasons.map(esc).join(' · ')+'</span></div>':'')+(match?.kind==='existing'||match?.kind==='draft'?'<div class="callout">'+ico('info')+'<span>Questão idêntica detectada. '+(draft.reuseDuplicates!==false?'Será reaproveitada no caderno.':'Será salva como nova.')+'</span></div>':match?.kind==='conflict'?'<div class="callout">'+ico('info')+'<span>Conteúdo repetido com gabarito diferente ou insuficiente. Mantido separadamente para revisão.</span></div>':'')+(q.classification?'<div class="callout" style="margin-bottom:2px">'+ico('info')+'<span>Classificação sugerida: '+esc([q.subject,q.topic,q.subtopic].filter(Boolean).join(' › '))+' · '+esc(q.classification.sources.subject||q.classification.sources.topic||'Conteúdo')+'.</span></div>':!q.subject?'<small>Disciplina ainda não identificada; classifique manualmente.</small>':'')+'<form id="draft-form" class="stack">'+questionFields(q,true)+'</form><div class="review-controls">'+btn('Anterior','draft-prev','back','sm',position===0?'disabled':'')+btn('Excluir','draft-delete','trash','ghost sm')+btn('Adicionar','draft-add','plus','sm')+btn(position===visible.length-1?'Salvar alterações':'Salvar e avançar','draft-next','arrow','primary sm')+'</div></section></div>';
+ }
+ const modes=[['pdf','PDF da prova','file'],['text','Texto e arquivos','clipboard'],['url','Link da internet','wifi']].map(([mode,label,icon])=>btn(label,'import-mode',icon,importMode===mode?'primary':'','type="button" data-mode="'+mode+'"')).join('');
+ const pdfPanel='<div class="grid two mobile-stack"><section class="panel stack"><div class="row"><div class="icon-sq">'+ico('file')+'</div><div><h2>PDFs das provas</h2><small>Selecione um ou vários arquivos</small></div></div><label class="dropzone" id="pdf-drop">'+ico('upload')+'<h3 id="pdf-file-label">'+esc(selectedPdfFiles.length>1?selectedPdfFiles.length+' PDFs selecionados':selectedPdfFile?.name||'Clique ou arraste os PDFs aqui')+'</h3><p>Até 40 PDFs por lote. Cada arquivo gera seu próprio caderno.</p><input type="file" accept=".pdf,application/pdf" id="pdf-file" multiple></label><div id="pdf-selection">'+pdfSelectionMarkup()+'</div></section><section class="panel stack"><div class="row"><div class="icon-sq">'+ico('clipboard')+'</div><div><h2>PDF do gabarito</h2><small>Opcional</small></div></div><label class="dropzone">'+ico('upload')+'<h3 id="key-file-label">'+esc(selectedKeyFile?selectedKeyFile.name:'Selecione o gabarito separado')+'</h3><p>Para uma prova. Em lotes, associe gabaritos separados na revisão de cada arquivo.</p><input type="file" accept=".pdf,application/pdf" id="key-file"></label>'+btn('Limpar gabarito separado','key-selection-clear','close','ghost sm','type="button"')+'</section></div>';
+ const textPanel='<section class="panel stack"><h2>Texto copiado ou arquivo de questões</h2><p class="muted">Cole enunciados e alternativas numerados de uma fonte que permita seu uso, ou envie um arquivo TXT, JSON ou CSV. Identificadores e gabaritos são preservados quando reconhecidos.</p>'+textArea('Texto das questões','importText','','1. Quanto é 2 + 2?\nA) 3\nB) 4\nC) 5\nGabarito: B',9)+'<div class="grid two mobile-stack"><label class="field"><span>Arquivo de questões (opcional)</span><input id="question-file" type="file" accept=".txt,.json,.csv,.tsv,text/plain,application/json,text/csv"><small id="question-file-label">'+esc(selectedQuestionFile?selectedQuestionFile.name:'Se selecionado, o arquivo tem prioridade sobre o texto.')+'</small></label>'+input('Link da fonte (opcional)','sourceUrl','','https://...','url')+'</div><div class="row wrap-row">'+btn('Modelo JSON','download-template-json','download','sm','type="button"')+btn('Modelo CSV','download-template-csv','download','sm','type="button"')+'</div></section>';
+ const urlPanel='<section class="panel stack"><h2>Encontrar provas na internet</h2><p class="muted">Pesquise provas oficiais ou materiais autorizados e use um link direto do arquivo.</p><div class="row wrap-row">'+input('Buscar provas e questões','webSearch','','Ex.: PMPE AOCP português','text','id="internet-query"')+btn('Pesquisar na web','web-question-search','search','primary','type="button"')+'</div><hr class="divider"><h2>Importar arquivo público por URL</h2>'+input('Link direto HTTPS','directUrl','','https://.../prova.pdf','url','required')+'<small>PDF, TXT, JSON e CSV. Sites que exigem login ou bloqueiam downloads por CORS não podem ser importados diretamente. Nesses casos, baixe o arquivo ou copie o texto. Não são feitos raspagem de páginas nem contorno de bloqueios.</small></section>';
+ const common='<section class="panel stack"><h2>Dados da importação</h2><p class="muted">Preencha apenas os metadados que quer aplicar em lote. Campos vazios serão sugeridos pelo conteúdo e pela origem quando houver evidências.</p><div class="grid three mobile-stack">'+input('Nome do caderno','name','','Opcional; no lote, prefixo dos nomes')+input('Banca','board','','Ex.: Instituto AOCP')+input('Ano','year','','Ex.: 2024','number','min="1900" max="2100"')+input('Órgão','institution','','Ex.: PMPE')+input('Cargo','position','','Ex.: Soldado')+select('Formato predominante','type','MC',[['MC','Múltipla escolha (A–E)'],['TF','Certo ou Errado']])+input('Disciplina inicial','subject','','Ex.: Direito Constitucional')+input('Assunto inicial','topic','','Ex.: Direitos fundamentais')+input('Subassunto inicial','subtopic','','Opcional')+'</div>'+textArea('Gabarito digitado (opcional)','manualKey','','Ex.: 1-A 2-C 3-E ou 1-CERTO 2-ERRADO',2)+'<div class="callout">'+ico('info')+'<span>Questões e gabaritos são revisados antes de salvar. PDFs escaneados ainda exigem OCR externo ou cadastro manual. A extração é local; ao usar o modo conta, os dados podem ser sincronizados com o Supabase.</span></div><div class="row" style="justify-content:flex-end"><button class="btn primary" type="submit">'+ico('arrow')+' '+(importMode==='url'?'Baixar e extrair':'Extrair questões')+'</button></div></section>';
+ return pageHead('Importar questões','Adicione provas, textos copiados ou arquivos de questões ao seu banco.')+'<div class="row wrap-row import-modes" style="margin-bottom:16px">'+modes+'</div><form id="import-form" class="stack">'+(importMode==='pdf'?pdfPanel:importMode==='text'?textPanel:urlPanel)+common+'</form>';
+}
+function questionFields(q,isDraft=false){let opts=q.type==='TF'?['A','B']:keys,answers=[['','Sem gabarito'],...opts.map(k=>[k,q.type==='TF'?(k==='A'?'Certo (A)':'Errado (B)'):k]),['X','Anulada']];return '<div class="grid two">'+input('Número','number',q.number||'','1','number','min="1"')+select('Tipo','type',q.type,[['MC','A–E'],['TF','Certo / Errado']],'data-change-type')+'</div>'+textArea('Enunciado','statement',q.statement,'Digite o texto da questão',5,'required')+'<div class="stack" style="gap:7px"><span class="muted" style="font-size:12px;font-weight:650">Alternativas</span>'+opts.map(k=>'<label class="alt-edit"><span class="option-letter">'+k+'</span><textarea rows="1" name="alt_'+k+'" placeholder="'+(q.type==='TF'?(k==='A'?'Certo':'Errado'):'Alternativa '+k)+'">'+esc(q.alternatives.find(a=>a.label===k)?.content||(q.type==='TF'?(k==='A'?'Certo':'Errado'):''))+'</textarea></label>').join('')+'</div>'+select('Gabarito','answer',q.answer||'',answers)+'<div class="grid two">'+input('Disciplina','subject',q.subject,'Ex.: Direito')+input('Assunto','topic',q.topic,'Ex.: Artigo 5º')+input('Subassunto','subtopic',q.subtopic,'Opcional')+select('Dificuldade','difficulty',q.difficulty||difficulties[0],difficulties)+input('Banca','board',q.board,'Ex.: AOCP')+input('Ano','year',q.year,'2026','number')+input('Órgão','institution',q.institution,'')+input('Cargo','position',q.position,'')+'</div>'+textArea('Gabarito comentado','explanation',q.explanation,'Cole ou escreva a explicação (opcional).',3)+'<div class="grid two">'+input('Link de origem','sourceUrl',q.sourceUrl||'','https://...','url')+input('Referência externa','sourceRef',q.sourceRef||'','Ex.: Q123456')+'</div>'+(isDraft&&(!draft||draft.sourceKind!=='text')?'<div class="grid two">'+input('Página de origem','page',q.page,'1','number','min="1"')+input('Última página','endPage',q.endPage||q.page,'1','number','min="1"')+'</div>':'')+(safeImg(q.image)?'<img class="question-image" src="'+q.image+'" alt="Imagem anexada">'+btn('Remover imagem',isDraft?'draft-remove-image':'modal-remove-image','trash','ghost sm'):'')+'<label class="field"><span>Anexar imagem (PNG, JPEG, WebP)</span><input type="file" accept="image/png,image/jpeg,image/webp" id="'+(isDraft?'draft-image':'modal-image')+'"></label>'}
+function modal(title,body,wide=false){$('#modal-root').innerHTML='<div class="modal-overlay" data-action="close-overlay"><section class="modal '+(wide?'wide':'')+'" role="dialog" aria-modal="true" aria-label="'+esc(title)+'"><div class="modal-head"><h2 class="wrap">'+esc(title)+'</h2>'+btn('','close-modal','close','ghost icon','aria-label="Fechar"')+'</div>'+body+'</section></div>';}
+function closeModal(){if(sourcePDF?.pdf){sourcePDF.pdf.destroy().catch(()=>{});sourcePDF=null;}$('#modal-root').innerHTML='';modalType='';modalQ=null;}
+function questionModal(q=null){modalQ=q?structuredClone(q):qBase();modalType=q?'edit':'new';drawQuestionModal()}
+function drawQuestionModal(){modal(modalType==='edit'?'Editar questão':'Nova questão','<form id="question-form" class="stack">'+questionFields(modalQ)+'<div class="form-actions">'+(modalType==='edit'?btn('Excluir questão','delete-q','trash','danger','data-id="'+esc(modalQ.id)+'"'):'')+'<button class="btn primary" type="submit">'+ico('check')+' Salvar questão</button></div></form>',true)}
+function updateModalQ(){let f=$('#question-form');if(!f||!modalQ)return;let fd=new FormData(f);for(let k of ['statement','subject','topic','subtopic','board','year','institution','position','difficulty','explanation','type','sourceUrl','sourceRef']){let v=fd.get(k)||'';if(typeof lockClassificationField==='function')lockClassificationField(modalQ,k,v);modalQ[k]=v;}if(typeof safeSourceUrl==='function')modalQ.sourceUrl=safeSourceUrl(modalQ.sourceUrl);modalQ.number=Number(fd.get('number'))||null;modalQ.answer=fd.get('answer')||null;modalQ.alternatives=(modalQ.type==='TF'?['A','B']:keys).map(label=>({label,content:String(fd.get('alt_'+label)||'')}));}
+function validateQ(q){return q.statement.trim()&&q.alternatives.filter(a=>a.content.trim()).length>=2&&(!q.answer||q.answer==='X'||q.alternatives.some(a=>a.label===q.answer&&a.content.trim()))}
+function startDialog(ids,name,mode='study',review=false,distribution='original'){const available=new Set(S.questions.map(q=>q.id));ids=[...new Set(ids)].filter(x=>available.has(x));if(!ids.length)return toast('Não há questões para resolver.');modalType='start';modal('Iniciar '+(mode==='sim'?'simulado':'estudo'),'<form id="start-form" class="stack"><p class="muted">'+esc(name)+' · '+ids.length+' questões disponíveis</p>'+select('Modo de resolução','mode',mode,[['study','Estudo — correção imediata'],['sim','Simulado — correção somente no final']])+input('Quantidade de questões','count',ids.length,'','number','min="1" max="'+ids.length+'" required')+input('Limite de tempo (minutos, 0 = sem limite)','minutes','0','','number','min="0" max="1440"')+select('Distribuição das questões','distribution',distribution,[['original','Manter a seleção original'],['balanced','Equilibrar por disciplina']])+select('Prioridade','priority','none',[['none','Sem preferência'],['new','Não resolvidas primeiro'],['reinforce','Revisões vencidas, erros, dúvidas e difíceis primeiro']])+'<small>Na distribuição equilibrada, as matérias são alternadas conforme a disponibilidade. A prioridade é aplicada dentro de cada matéria. Questões sem classificação formam um grupo separado.</small><label class="check-label"><input type="checkbox" name="shuffle" '+(distribution==='balanced'?'checked':'')+'> Embaralhar questões</label>'+(S.session?'<div class="callout">'+ico('info')+'<span>Já existe uma sessão em andamento. Iniciar outra substituirá a sessão ativa; respostas já registradas no modo estudo serão mantidas.</span></div>':'')+'<button class="btn primary" type="submit">'+ico('arrow')+' Começar</button></form>');$('#start-form')._ids=ids;$('#start-form')._name=name;$('#start-form')._review=review;}
+function makeFilterModal(){let qs=filterQuestions(filters);if(!qs.length)return;modal('Criar caderno','<form id="nb-form" class="stack">'+input('Nome','name','Caderno personalizado','','text','required')+'<p class="muted">'+qs.length+' questões correspondem aos filtros atuais.</p><label class="check-label"><input type="checkbox" name="dynamic"> Atualizar automaticamente conforme os filtros</label><button type="submit" class="btn primary">'+ico('check')+' Criar caderno</button></form>');}
+
+function activeQ(){return S.session?qBy(S.session.qids[S.session.index]):null}
+function entry(s,qid){return s.entries[qid]??(s.entries[qid]={selected:null,eliminated:[],confirmed:false,time:0})}
+function elapsed(s){return Math.max(0,Math.floor((Date.now()-s.startedAt)/1000))}
+function timeText(sec){sec=Math.max(0,Math.floor(sec));let h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;return [h,m,s].map(x=>String(x).padStart(2,'0')).join(':')}
+function startSession(ids,name,mode,minutes,review=false){S.session={id:id(),qids:ids,index:0,mode,name,limit:Math.round(minutes*60),startedAt:Date.now(),lastTick:Date.now(),entries:{},review};save();go('study')}
+function selectAlt(label){let s=S.session,q=activeQ();if(!s||!q)return;let e=entry(s,q.id);if(s.mode==='study'&&e.confirmed)return;if(!q.alternatives.some(a=>a.label===label)||e.eliminated.includes(label))return;e.selected=label;if(s.mode==='sim')e.confirmed=false;save();render()}
+function eliminate(label){let s=S.session,q=activeQ();if(!s||!q)return;let e=entry(s,q.id);if(s.mode==='study'&&e.confirmed)return;e.eliminated=e.eliminated.includes(label)?e.eliminated.filter(x=>x!==label):[...e.eliminated,label];if(e.selected===label){e.selected=null;e.confirmed=false}save();render()}
+function accountTime(s){const q=activeQ();if(q){let e=entry(s,q.id);e.time+=Math.max(0,Math.floor((Date.now()-(s.lastTick||Date.now()))/1000))}s.lastTick=Date.now()}
+function confirmAnswer(){let s=S.session,q=activeQ();if(!s||!q)return;let e=entry(s,q.id);if(!e.selected)return toast('Selecione uma alternativa primeiro.');if(e.confirmed)return;if(s.mode==='sim'){e.confirmed=true;save();render();toast('Resposta registrada. A correção será exibida ao entregar.');return}accountTime(s);e.confirmed=true;e.correct=grade(q,e.selected);let a={id:id(),qid:q.id,sessionId:s.id,answer:e.selected,correct:e.correct,at:now(),time:e.time};S.attempts.push(a);if(s.review&&S.reviews[q.id]&&e.correct!==null){schedule(q.id,e.correct!==true)}save();render()}
+function navigateQuestion(i){let s=S.session;if(!s)return;accountTime(s);s.index=Math.min(s.qids.length-1,Math.max(0,i));save();render();window.scrollTo(0,0)}
+function refazer(){let s=S.session,q=activeQ();if(s?.mode!=='study'||!q)return;let e=entry(s,q.id);s.entries[q.id]={selected:null,eliminated:[],confirmed:false,time:0};s.lastTick=Date.now();save();render()}
+function finishSession(force=false){let s=S.session;if(!s)return;let selected=s.qids.filter(qid=>{let e=s.entries[qid];return s.mode==='sim'?e?.selected:e?.confirmed}).length;if(!force&&!confirm('Concluir '+(s.mode==='sim'?'o simulado':'a sessão')+'? '+selected+' de '+s.qids.length+' respondidas.'))return;accountTime(s);if(s.mode==='sim'){for(let qid of s.qids){let q=qBy(qid),e=s.entries[qid];if(!q||!e?.selected)continue;let correct=grade(q,e.selected);e.correct=correct;e.confirmed=true;S.attempts.push({id:id(),qid,sessionId:s.id,answer:e.selected,correct,at:now(),time:e.time});if(s.review&&S.reviews[qid]&&correct!==null)schedule(qid,correct!==true)}}
+let answers=s.qids.map(qid=>{let q=qBy(qid),e=s.entries[qid];return {qid,subject:studySubject(q),selected:e?.confirmed?e.selected:null,correct:e?.confirmed?e.correct:null,answer:q?.answer||null,statement:q?.statement||'',explanation:q?.explanation||''}});let a=answers.filter(x=>x.selected);let result={id:s.id,name:s.name,mode:s.mode,total:s.qids.length,answers,time:elapsed(s),at:now(),...score(a)};result.total=s.qids.length;S.results.push(result);lastResults=result;S.session=null;save();go('results');}
+function studyPage(){let s=S.session,q=activeQ();if(!s||!q)return pageHead('Sessão de estudo','Selecione um caderno para começar.')+'<div class="panel">'+empty('Nenhuma sessão ativa','Escolha questões no banco ou abra um caderno.','nav-notebooks','Meus cadernos')+'</div>';let e=entry(s,q.id),count=s.qids.filter(qid=>s.mode==='sim'?s.entries[qid]?.selected:s.entries[qid]?.confirmed).length,history=score(attemptsFor(q.id)),show=s.mode==='study'&&e.confirmed,scheduled=S.reviews[q.id],qflag=mark(q.id);return pageHead(s.mode==='sim'?'Modo simulado':'Modo estudo',s.name,btn('Sair e salvar','leave-session','back')+btn(s.mode==='sim'?'Entregar simulado':'Concluir sessão','finish','check','primary'))+'<div class="exam-layout"><article class="panel question-card"><div class="row between wrap-row"><div class="row wrap-row">'+tag('Questão '+(s.index+1)+' de '+s.qids.length,'good')+(q.number?tag('Original nº '+q.number):'')+'</div>'+btn(qflag.doubt?'Dúvida marcada':'Marcar dúvida','toggle-doubt','flag','ghost sm')+'</div><div class="progress" style="margin:13px 0"><span style="width:'+pct(count,s.qids.length)+'%"></span></div><div class="row wrap-row">'+labels(q)+'</div><small style="display:block;margin-top:8px">Histórico: '+history.total+' tentativa(s) · '+history.c+' acerto(s) · '+history.w+' erro(s)</small><div class="question-statement">'+esc(q.statement)+'</div>'+(safeImg(q.image)?'<img class="question-image" src="'+q.image+'" alt="Imagem ou página original da questão">':'')+(q.documentId?'<div style="margin-bottom:14px">'+btn('Consultar PDF original','source','file','sm','data-id="'+esc(q.id)+'"')+'</div>':'')+(typeof safeSourceUrl==='function'&&safeSourceUrl(q.sourceUrl)?'<div class="row wrap-row" style="margin-bottom:12px"><a class="btn sm" href="'+esc(safeSourceUrl(q.sourceUrl))+'" target="_blank" rel="noopener noreferrer">Fonte original'+(q.sourceRef?' · '+esc(q.sourceRef):'')+' ↗</a></div>':'')+q.alternatives.map(a=>{let classes=[e.selected===a.label?'selected':'',e.eliminated.includes(a.label)?'eliminated':'',show&&q.answer===a.label?'correct':'',show&&e.selected===a.label&&e.correct===false?'incorrect':''].join(' ');return '<div class="option"><button class="option-main '+classes+'" data-action="select-alt" data-label="'+a.label+'" '+(show||e.eliminated.includes(a.label)?'disabled':'')+'><span class="option-letter">'+a.label+'</span><span class="option-content">'+esc(a.content)+'</span>'+(show&&q.answer===a.label?ico('check'):'')+'</button>'+btn('','eliminate','strike','ghost option-mark '+(e.eliminated.includes(a.label)?'active':''),'data-label="'+a.label+'" title="Eliminar alternativa '+a.label+'" aria-label="Eliminar alternativa '+a.label+'" '+(show?'disabled':''))+'</div>'}).join('')+(show?'<div class="feedback '+(e.correct===true?'good':e.correct===false?'bad':'')+'"><h3 class="'+(e.correct===true?'good':e.correct===false?'bad':'muted')+'">'+ico(e.correct===true?'check':e.correct===false?'error':'info')+' '+(e.correct===true?'Resposta correta!':e.correct===false?'Resposta incorreta':q.answer==='X'?'Questão anulada':'Sem gabarito cadastrado')+'</h3>'+(q.answer&&q.answer!=='X'?'<p><strong>Gabarito: '+esc(q.type==='TF'?(q.answer==='A'?'Certo':'Errado'):q.answer)+'</strong></p>':'')+'<p class="pre" style="margin-top:7px">'+esc(q.explanation||'Nenhum comentário cadastrado para esta questão.')+'</p></div>':'')+'<div class="row wrap-row" style="margin:14px 0">'+(show?btn('Refazer','redo','', 'sm'):btn(e.confirmed?'Resposta registrada':'Confirmar resposta','confirm-answer','check','primary',(!e.selected||e.confirmed?'disabled':'')))+btn(scheduled?'Revisão: '+dateLabel(scheduled.due):'Agendar revisão','schedule','calendar','sm')+'</div><hr class="divider"><label class="field"><span>Anotações pessoais</span><textarea id="question-note" rows="3" placeholder="Anote o motivo do erro, um macete ou uma ideia…">'+esc(S.notes[q.id]||'')+'</textarea><small id="note-status">Salva automaticamente no seu dispositivo.</small></label><div class="row between" style="margin-top:17px">'+btn('Anterior','q-prev','back','',s.index===0?'disabled':'')+(s.index===s.qids.length-1?btn('Concluir','finish','check','primary'):btn('Próxima','q-next','arrow','primary'))+'</div></article><aside class="exam-aside stack"><div class="panel small stack"><div class="row between"><strong>'+ico('timer')+' Tempo '+(s.limit?'restante':'decorrido')+'</strong></div><div class="timer" id="timer">00:00:00</div><small>'+count+' / '+s.qids.length+' respondidas</small><div class="progress"><span style="width:'+pct(count,s.qids.length)+'%"></span></div></div><div class="panel small stack"><h3>Navegação</h3><div class="q-map">'+s.qids.map((qid,i)=>{let t=s.entries[qid],cl=(i===s.index?'current ':'')+(s.mode==='sim'?(t?.selected?'answered':''):t?.confirmed?(t.correct===true?'good':t.correct===false?'bad':'answered'):'');return '<button class="q-num '+cl+'" data-action="q-jump" data-index="'+i+'" title="Questão '+(i+1)+'">'+(i+1)+'</button>'}).join('')+'</div><div class="hotkeys"><span><kbd>A–E</kbd> Selecionar</span><span><kbd>Enter</kbd> Confirmar</span><span><kbd>← →</kbd> Navegar</span></div></div></aside></div>'}
+function updateClock(){let s=S.session;if(!s||route!=='study')return;let t=$('#timer');if(t)t.textContent=timeText(s.limit?Math.max(0,s.limit-elapsed(s)):elapsed(s));if(s.limit&&elapsed(s)>=s.limit){finishSession(true);toast('Tempo encerrado. Sessão entregue automaticamente.');}}
+function sessionSubjectReport(r){
+ const rows=sessionSubjectResults(r.answers,S.questions);
+ if(!rows.length)return '';
+ return '<div class="panel stack" style="margin-top:16px"><h2>Resultado por disciplina</h2><small>Taxa calculada apenas sobre respostas corrigidas; sem gabarito, anuladas e não respondidas ficam separadas.</small><div class="table-wrap"><table><thead><tr><th>Disciplina</th><th>Total</th><th>Acertos</th><th>Erros</th><th>Sem correção</th><th>Em branco</th><th>Taxa</th></tr></thead><tbody>'+rows.map(g=>'<tr><td>'+esc(g.name)+'</td><td>'+g.total+'</td><td class="good">'+g.c+'</td><td class="bad">'+g.w+'</td><td>'+g.u+'</td><td>'+g.skipped+'</td><td>'+(g.rate===null?'—':g.rate+'%')+'</td></tr>').join('')+'</tbody></table></div></div>';
+}
+function resultsPage(){let r=lastResults||S.results.at(-1);if(!r)return pageHead('Resultados','Conclua uma sessão para ver seu boletim.')+'<div class="panel">'+empty('Nenhum resultado','Experimente um caderno.','nav-notebooks','Meus cadernos')+'</div>';let responded=r.answers.filter(x=>x.selected).length;return pageHead('Sessão concluída!',r.name,btn('Voltar ao painel','nav-dashboard','dashboard')+btn('Meus cadernos','nav-notebooks','book','primary'))+'<div class="grid two mobile-stack"><div class="panel"><h2>Seu resultado</h2><div class="ring" style="--p:'+r.rate*3.6+'deg"><div><strong>'+(r.c+r.w?r.rate+'%':'—')+'</strong><small>de acertos</small></div></div><div class="grid three"><div class="mini-stat"><strong class="good">'+r.c+'</strong><small>Acertos</small></div><div class="mini-stat"><strong class="bad">'+r.w+'</strong><small>Erros</small></div><div class="mini-stat"><strong>'+r.u+'</strong><small>Sem correção</small></div></div></div><div class="panel stack"><h2>Resumo da sessão</h2><div class="row between"><span class="muted">Modo</span><strong>'+(r.mode==='sim'?'Simulado':'Estudo')+'</strong></div><div class="row between"><span class="muted">Respondidas</span><strong>'+responded+' / '+r.total+'</strong></div><div class="row between"><span class="muted">Não respondidas</span><strong>'+(r.total-responded)+'</strong></div><div class="row between"><span class="muted">Tempo total</span><strong>'+timeText(r.time)+'</strong></div><hr class="divider">'+(sessionWrongIds(r,S.questions).length?btn('Refazer erros desta sessão','retry-session-errors','error','primary full'):'')+btn('Revisar erros','nav-errors','error','full')+btn('Ver desempenho','nav-stats','chart','full')+'</div></div>'+sessionSubjectReport(r)+'<div class="panel stack" style="margin-top:16px"><h2>Correção da sessão</h2>'+r.answers.map((a,i)=>{let q=qBy(a.qid);return '<details class="panel small" style="background:var(--bg)"><summary style="cursor:pointer"><strong>Questão '+(i+1)+'</strong> '+(a.selected?tag(a.correct===true?'Acerto':a.correct===false?'Erro':'Sem correção',a.correct===true?'good':a.correct===false?'bad':''):tag('Não respondida'))+'</summary><p class="pre" style="margin-top:12px">'+esc(a.statement)+'</p><div class="row wrap-row" style="margin-top:8px">'+tag('Sua resposta: '+(a.selected||'—'))+tag('Gabarito: '+(a.answer==='X'?'Anulada':a.answer||'—'),'good')+'</div>'+(a.explanation?'<p class="pre" style="margin-top:10px">'+esc(a.explanation)+'</p>':'')+'</details>'}).join('')+'</div>'}
+
+document.addEventListener('click',async event=>{const b=event.target.closest('[data-action]');if(!b||b.disabled)return;if(batchImport?.busy)return;let a=b.dataset.action,i=b.dataset.id,index=Number(b.dataset.index);if(a.startsWith('cloud-')){await sqHandleAction(a);return;}if(a==='close-overlay'){if(event.target===b)closeModal();return}if(a.startsWith('nav-')){go(a.slice(4));return}
+switch(a){
+case'nav':go(b.dataset.route);break;
+case'toggle-menu':mobileOpen=!mobileOpen;$('.sidebar').classList.toggle('open',mobileOpen);break;
+case'theme':S.profile.theme=S.profile.theme==='dark'?'light':'dark';save();render();break;
+case'demo':demo();break;
+case'clear-filters':filters={};bankPage=0;render();break;
+case'catalog':catalogModal();break;
+case'catalog-add':await catalogAdd(i);break;
+case'catalog-topic':await catalogAdd(i,true);break;
+case'review-classification':await runClassificationReview(true);break;
+case'review-next':reviewPage++;showReviewResult();break;
+case'review-prev':reviewPage--;showReviewResult();break;
+case'review-apply':await applyReviewBatch();break;
+case'classify-existing':await prepareExistingClassification();break;
+case'apply-classification':await applyExistingClassification();break;
+case'bank-prev':bankPage--;render();break;
+case'bank-next':bankPage++;render();break;
+case'new-q':questionModal();break;
+case'edit-q':questionModal(qBy(i));break;
+case'delete-q':if(confirm('Excluir esta questão e seu histórico? Esta ação não pode ser desfeita.')){S.questions=S.questions.filter(q=>q.id!==i);S.attempts=S.attempts.filter(a=>a.qid!==i);S.notebooks.forEach(n=>n.qids=n.qids.filter(qid=>qid!==i));delete S.flags[i];delete S.notes[i];delete S.reviews[i];if(S.session?.qids.includes(i))S.session=null;save();closeModal();render();toast('Questão excluída.')}break;
+case'make-filter':makeFilterModal();break;
+case'delete-nb':if(confirm('Excluir somente este caderno? As questões e seus históricos ficam no banco.')){S.notebooks=S.notebooks.filter(n=>n.id!==i);save();render();toast('Caderno excluído.')}break;
+case'start-bank':startDialog(S.questions.map(q=>q.id),'Banco de questões');break;
+case'start-filter':startDialog(filterQuestions(filters).map(q=>q.id),'Questões filtradas');break;
+case'start-mixed':startDialog(filterQuestions(filters).map(q=>q.id),'Simulado misto','sim',false,'balanced');break;
+case'retry-session-errors':{const r=lastResults||S.results.at(-1);startDialog(sessionWrongIds(r,S.questions),'Erros da sessão: '+(r?.name||'Estudo'));break;}
+case'single':startDialog([i],qTitle(qBy(i)));break;
+case'start-nb':case'sim-nb':{let n=nbBy(i);if(n)startDialog(notebookIds(n),n.name,a==='sim-nb'?'sim':'study');break;}
+case'start-errors':syncErrorFilters();startDialog(errorRows(errorFilters).map(r=>r.q.id),'Caderno de erros · seleção filtrada');break;
+case'errors-clear':errorFilters={};errorPage=0;render();break;
+case'errors-prev':errorPage--;render();break;
+case'errors-next':errorPage++;render();break;
+case'errors-save':saveErrorsModal();break;
+case'start-reviews':startDialog(S.questions.filter(q=>reviewDue(q.id)).map(q=>q.id),'Revisões pendentes','study',true);break;
+case'review-one':startDialog([i],'Revisão','study',true);break;
+case'remove-review':delete S.reviews[i];save();render();break;
+case'resume':go('study');break;
+case'leave-session':if(S.session){accountTime(S.session);save()}go('dashboard');break;
+case'finish':finishSession();break;
+case'q-prev':navigateQuestion(S.session.index-1);break;
+case'q-next':navigateQuestion(S.session.index+1);break;
+case'q-jump':navigateQuestion(index);break;
+case'select-alt':selectAlt(b.dataset.label);break;
+case'eliminate':eliminate(b.dataset.label);break;
+case'confirm-answer':confirmAnswer();break;
+case'redo':refazer();break;
+case'toggle-doubt':{let q=activeQ();if(q){const doubt=!mark(q.id).doubt;S.flags[q.id]={...mark(q.id),doubt,doubtAt:doubt?now():null};save();render()}break;}
+case'schedule':{let q=activeQ();if(q){let r=schedule(q.id,true);save();render();toast('Revisão marcada para '+dateLabel(r.due)+'.')}break;}
+case'source':sourceModal(qBy(i));break;
+case'src-prev':if(sourcePDF){sourcePDF.page=Math.max(1,sourcePDF.page-1);renderSource()}break;
+case'src-next':if(sourcePDF){sourcePDF.page=Math.min(sourcePDF.pdf.numPages,sourcePDF.page+1);renderSource()}break;
+case'close-modal':closeModal();break;
+case'import-mode':event.preventDefault();if(!draft){importMode=b.dataset.mode||'pdf';render()}break;
+case'web-question-search':event.preventDefault();searchOnlineQuestions();break;
+case'download-template-json':event.preventDefault();downloadQuestionTemplate('json');break;
+case'download-template-csv':event.preventDefault();downloadQuestionTemplate('csv');break;
+case'draft-scan':applyDraftFields();updateDraftDiagnostics();render();toast(draft.duplicates.exact+' repetidas idênticas encontradas.');break;
+case'draft-pending':nextDraftPending();break;
+case'draft-filter-all':setDraftFilter(false);break;
+case'draft-filter-pending':setDraftFilter(true);break;
+case'pdf-selection-remove':removeSelectedPdf(index);break;
+case'key-selection-clear':selectedKeyFile=null;if($('#key-file'))$('#key-file').value='';if($('#key-file-label'))$('#key-file-label').textContent='Selecione o gabarito separado';break;
+case'batch-select':chooseBatchEntry(index);break;
+case'batch-exclude':removeFailedBatchEntry(index);break;
+case'batch-publish':await publishBatch();break;
+case'review-filter':scheduledReviewFilter=b.dataset.mode;render();break;
+case'draft-drop-invalid':dropIncompleteDraft();break;
+case'export-question-pack':exportQuestionPack();break;
+case'cancel-draft':cancelImport();break;
+case'draft-jump':jumpDraft(index);break;
+case'draft-prev':moveDraft(-1);break;
+case'draft-next':moveDraft(1,true);break;
+case'draft-add':addDraft();break;
+case'draft-delete':deleteDraft();break;
+case'pdf-prev':case'pdf-next':applyDraftFields();draft.originalPage=Math.min(draft.pageCount,Math.max(1,draft.originalPage+(a==='pdf-next'?1:-1)));render();break;
+case'capture-page':applyDraftFields();captureCurrentPage();break;
+case'draft-remove-image':applyDraftFields();draft.questions[draft.idx].image=null;render();break;
+case'modal-remove-image':updateModalQ();modalQ.image=null;drawQuestionModal();break;
+case'batch-key':applyDraftFields();modal('Vincular gabarito em lote','<form id="key-form" class="stack">'+textArea('Gabarito por número','key',Object.entries(draft.key||{}).map(([n,v])=>n+'-'+v).join(' '),'1-A 2-B 3-C 4-ANULADA',5,'required')+'<p class="muted">Para Certo/Errado, use CERTO e ERRADO ou C e E. Apenas os números informados serão atualizados.</p><button class="btn primary" type="submit">'+ico('check')+' Aplicar</button></form>');break;
+case'batch-tags':applyDraftFields();modal('Aplicar metadados em lote','<form id="batch-form" class="stack"><p class="muted">Preencha somente os campos que deseja aplicar a todas as questões. Campos vazios preservam os valores atuais.</p><div class="grid two">'+input('Banca','board',draft.metadata.board)+input('Ano','year',draft.metadata.year)+input('Órgão','institution',draft.metadata.institution)+input('Cargo','position',draft.metadata.position)+input('Disciplina','subject','')+input('Assunto','topic','')+input('Subassunto','subtopic','')+select('Dificuldade','difficulty','',[['','Manter valores'],...difficulties])+'</div><button class="btn primary" type="submit">Aplicar a todas</button></form>');break;
+case'publish':await publishDraft();break;
+case'export':await exportBackup();break;
+}
+});
+document.addEventListener('submit',async event=>{event.preventDefault();let f=event.target,fd=new FormData(f),data=Object.fromEntries(fd.entries());
+switch(f.id){
+case'sq-auth-form':await sqHandleAuth(data,f);break;
+case'import-form':if(importMode==='text')await importTextOrFile(data);else if(importMode==='url')await importDirectUrl(data);else await parseSelectedPdfs(data);break;
+case'question-form':{if(!modalQ)return;updateModalQ();let q=modalQ;if(!validateQ(q))return toast('Preencha o enunciado, pelo menos duas alternativas e um gabarito válido, se informado.');q.alternatives=q.alternatives.filter(a=>a.content.trim());if(modalType==='edit'){let idx=S.questions.findIndex(x=>x.id===q.id);if(idx!==-1)S.questions[idx]=q;}else S.questions.push(q);save();closeModal();render();toast('Questão salva.');break;}
+case'error-nb-form':{const name=String(data.name||'').trim();if(!name||name.length>120)return toast('Informe um nome de até 120 caracteres.');const ef={...f._errorFilters};const ids=errorRows(ef).map(r=>r.q.id);if(!ids.length)return toast('Nenhuma questão corresponde aos filtros atuais.');const state=S,n=makeNotebook(name,ids,data.dynamic?{type:'errors',errorFilters:ef}:{});if(!await save()){if(S===state)state.notebooks=state.notebooks.filter(x=>x.id!==n.id);return toast('Não foi possível salvar o caderno.');}if(S===state){go('notebooks');toast('Caderno de erros criado.');}break;}
+case'nb-form':{let name=String(data.name||'').trim();if(!name)return toast('Informe um nome.');let ids=filterQuestions(filters).map(q=>q.id);makeNotebook(name,ids,data.dynamic?{type:'filter',filters:{...filters}}:{});save();go('notebooks');toast('Caderno criado.');break;}
+case'start-form':{let ids=planStudyIds(f._ids,S.questions,{count:data.count,shuffle:!!data.shuffle,distribution:data.distribution,priority:data.priority,attempts:S.attempts,flags:S.flags,reviews:S.reviews,today:day()});if(!ids.length)return toast('Não há questões disponíveis para esta sessão.');let name=f._name,review=f._review;closeModal();startSession(ids,name,data.mode,Math.max(0,Number(data.minutes)||0),review);break;}
+case'classification-prefs':await saveReviewPrefs(data);break;
+case'prefs-form':{let ints=String(data.intervals).split(',').map(s=>Number(s.trim()));if(!ints.length||ints.some(n=>!Number.isInteger(n)||n<=0||n>3650))return toast('Informe intervalos inteiros positivos, separados por vírgulas.');S.profile.name=String(data.name).trim()||'Estudante';S.profile.theme=data.theme;S.profile.intervals=[...new Set(ints)].sort((a,b)=>a-b);save();render();toast('Preferências salvas.');break;}
+case'key-form':{let k=keyFromText(data.key);if(!Object.keys(k).length)return toast('Não foi possível identificar pares como 1-A.');let applied=0;for(let q of draft.questions){if(k[q.number]){let x=useKey(q,k[q.number]);if(x){q.answer=x;applied++}}}draft.key={...draft.key,...k};updateDraftDiagnostics();closeModal();render();toast(applied+' gabaritos associados.');break;}
+case'batch-form':{for(let q of draft.questions){for(let k of ['board','year','institution','position','subject','topic','subtopic','difficulty'])if(data[k]?.trim()){lockClassificationField(q,k,data[k].trim());q[k]=data[k].trim()}}updateDraftDiagnostics();closeModal();render();toast('Metadados aplicados.');break;}
+}
+});
+document.addEventListener('change',async e=>{let t=e.target;
+if(t.matches('[data-error-filter]')){syncErrorFilters();let k=t.dataset.errorFilter;errorFilters[k]=t.value;if(k==='subject'){errorFilters.topic='';errorFilters.subtopic=''}else if(k==='topic')errorFilters.subtopic='';errorPage=0;render();return}
+if(t.matches('[data-filter]')){let k=t.dataset.filter;filters[k]=t.value;if(k==='subject'){filters.topic='';filters.subtopic=''}else if(k==='topic')filters.subtopic='';bankPage=0;render()}
+if(t.id==='question-file'){selectedQuestionFile=t.files[0]||null;$('#question-file-label').textContent=selectedQuestionFile?.name||'Se selecionado, o arquivo tem prioridade sobre o texto.';}
+if(t.id==='draft-reuse'&&draft){applyDraftFields();draft.reuseDuplicates=t.checked;updateDraftDiagnostics();render();return;}
+if(t.id==='pdf-file'){choosePdfFiles(t.files);t.value='';}
+if(t.id==='draft-key-pdf'){await attachDraftKey(t.files[0]);return;}
+if(t.id==='key-file'){selectedKeyFile=t.files[0]||null;$('#key-file-label').textContent=selectedKeyFile?.name||'Selecione o gabarito separado';}
+if(t.id==='preview-page'&&draft){applyDraftFields();draft.originalPage=Math.min(draft.pageCount,Math.max(1,Number(t.value)||1));render()}
+if(t.id==='restore-file'&&t.files[0])await restoreBackup(t.files[0]);
+if(t.id==='draft-go'&&draft&&!draft.busy){jumpDraft((Number(t.value)||1)-1);return;}
+if(t.matches('[data-change-type]')){if($('#draft-form')){applyDraftFields();let q=draft.questions[draft.idx];q.answer=null;if(t.value==='TF'){q.alternatives=[{label:'A',content:'Certo'},{label:'B',content:'Errado'}]}render()}else if(modalQ){updateModalQ();modalQ.answer=null;if(t.value==='TF'){modalQ.alternatives=[{label:'A',content:'Certo'},{label:'B',content:'Errado'}]}drawQuestionModal()}}
+if((t.id==='draft-image'||t.id==='modal-image')&&t.files[0]){let f=t.files[0];if(!/^image\/(png|jpeg|webp)$/.test(f.type)||f.size>8*1024*1024)return toast('Use imagem PNG, JPEG ou WebP de até 8 MB.');let reader=new FileReader();reader.onload=()=>{if(t.id==='draft-image'&&draft){applyDraftFields();draft.questions[draft.idx].image=reader.result;render()}else if(modalQ){updateModalQ();modalQ.image=reader.result;drawQuestionModal()}};reader.readAsDataURL(f)}
+});
+let searchTimer;
+document.addEventListener('input',e=>{let t=e.target;if(t.id==='bank-search'){filters.search=t.value;bankPage=0;clearTimeout(searchTimer);searchTimer=setTimeout(()=>{if(route!=='bank')return;let pos=t.selectionStart;render();let n=$('#bank-search');n?.focus();n?.setSelectionRange(pos,pos)},300)}else if(t.id==='question-note'&&activeQ()){S.notes[activeQ().id]=t.value;save();$('#note-status').textContent='Anotação atualizada no dispositivo.'}});
+document.addEventListener('dragover',e=>{if(e.target.closest('#pdf-drop')){e.preventDefault();$('#pdf-drop')?.classList.add('drag')}});
+document.addEventListener('dragleave',e=>{if(e.target.closest('#pdf-drop'))$('#pdf-drop')?.classList.remove('drag')});
+document.addEventListener('drop',e=>{if(e.target.closest('#pdf-drop')){e.preventDefault();$('#pdf-drop')?.classList.remove('drag');choosePdfFiles(e.dataTransfer.files)}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#modal-root').children.length){closeModal();return}if(route!=='study'||$('#modal-root').children.length||!S.session||e.ctrlKey||e.metaKey||e.altKey||['INPUT','TEXTAREA','SELECT','SUMMARY'].includes(document.activeElement?.tagName))return;if(/^[a-e]$/i.test(e.key)){e.preventDefault();selectAlt(e.key.toUpperCase())}else if(e.key==='Enter'){e.preventDefault();confirmAnswer()}else if(e.key==='ArrowRight'){e.preventDefault();navigateQuestion(S.session.index+1)}else if(e.key==='ArrowLeft'){e.preventDefault();navigateQuestion(S.session.index-1)}});
+window.addEventListener('beforeunload',e=>{if(draft&&!draft.busy){e.preventDefault();e.returnValue=''}});
+setInterval(updateClock,500);
+setInterval(()=>runClassificationReview(),60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)runClassificationReview()});
+(async function boot(){ $('#app').innerHTML='<div class="loading"><div><div class="brand-mark">SQ</div>Carregando seu espaço de estudo…</div></div>';try{await sqBoot();setTimeout(()=>runClassificationReview(),5000)}catch(e){console.warn(e);dbOK=false;toast('O navegador bloqueou o armazenamento local. Use Chrome ou Edge em uma janela normal.');render();}})();
