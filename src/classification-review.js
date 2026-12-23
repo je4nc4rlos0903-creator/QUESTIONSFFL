@@ -1,7 +1,7 @@
 /* Local content analysis. Strong evidence in the question, its marked correct
  * alternative or supplied commentary; distractors never decide a classification.
  * No network, no AI claims, no changes to answer keys or study history. */
-const REVIEW_INTERVAL=48*60*60*1000, REVIEW_ENGINE=1;
+const REVIEW_INTERVAL=48*60*60*1000, REVIEW_ENGINE=2;
 const REVIEW_TAGS=['subject','topic','subtopic'];
 // Additional distinctive exam cues not covered by the general taxonomy.
 const EXAM_HINTS={
@@ -71,6 +71,12 @@ function examEvidence(q){
 function analysisCandidate(q){
  // Curated entries retain their assigned labels, including deliberately blank subtopics.
  if(q.sourceKind==='catalog'||q.catalogId)return null;
+ const text=analysisText(q),raid=/\braid\b|\bstriping\b|\bmirroring\b|paridade (?:dedicada|distribuida|dupla)/;
+ // A distinctive storage-array term must occur in the statement, or in
+ // both the correct option and the explanation. Never infer from distractors.
+ if((!q.sourceSection?.subject||q.sourceSection.subject==='Informática')&&(!q.sourceSection?.topic||q.sourceSection.topic==='RAID')&&(raid.test(text.stem)||raid.test(text.correct)&&raid.test(text.exp))){
+  return {subject:'Informática',topic:'RAID',subtopic:'',confidence:'alta',confidentTopic:true,confidentSub:false,reason:'Termos específicos de arranjos de discos'};
+ }
  const rank=rankSubjects(q),first=rank[0],second=rank[1],evidence=examEvidence(q),a=evidence[0],b=evidence[1];
  const section=q.sourceSection,heading=section?.subject;
  const explicit=a&&a.strong&&a.score>=8&&a.score-(b?.score||0)>=4;
