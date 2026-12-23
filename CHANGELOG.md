@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## 0.9.0 — importação de cadernos comentados de Informática
+
+- Leitura de cabeçalhos numerados de questões adaptadas e autorais, preservação das referências impressas e extração do gabarito e comentários em tabela usando coordenadas do PDF. Ignora a folha de respostas e os resumos finais.
+- Detecção dos oito assuntos pelos títulos, e reconhecimento de RAID em enunciados/comentários, sem modificar classificações já preenchidas na reanálise.
+- Testes locais com oito PDFs privados: 800 questões, 4.000 alternativas, 800 gabaritos conferidos com Poppler e 800 comentários. Regresso com as apostilas anteriores. Nenhum material privado incluído.
+- Shell 0.9.0, sem migração ou mudanças de autenticação, RLS ou histórico. Reverter este PR restaura o código anterior sem apagar os dados.
+
 ## 0.8.0 — catálogo PMPE e reanálise a cada 48h
 
 - Banco inicial de 300 questões autorais comentadas (50 por disciplina do edital de Soldado 001/2026), categorizadas por assunto; catálogo offline, adição por disciplina/assunto ou pacote e cadernos idempotentes.

@@ -25,7 +25,8 @@ node tests/test-smart-import.mjs
 node tests/test-study-plan.mjs
 node tests/test-shell.mjs
 node tests/test-cloud.mjs
-node --check assets/sq-app-v08.js
+node --check assets/sq-app-v09.js
+node test-card-workbook.mjs
 node --check sw.js
 python -m http.server 8000
 ```
@@ -50,3 +51,11 @@ Veja [CHANGELOG.md](CHANGELOG.md) para alterações, testes, limites e reversão
 - Teste adicional: `node tests/test-catalog-review.mjs` (300 itens, distribuição, fórmulas, 60 tópicos, deduplicação, proteção de campos, agenda de 48h e aplicação simulada). O teste opcional `python tests/test-browser.py` inclui criação do catálogo, reanálise e preferências em contexto local isolado.
 
 Reversão: reverter o PR da 0.8 e publicar o build anterior; não apagar registros de estudo. O formato de estado permanece na versão 1 e não exige migração de banco. Campos de classificação/questões adicionados permanecem como dados do usuário.
+
+### Importação de cadernos comentados (0.9)
+
+- Descompacte os materiais ZIP no dispositivo e importe cada PDF em **Importar questões → PDF**. O PDF original permanece privado, e cada publicação gera um caderno revisável.
+- O novo parser reconhece cartões numerados com cabeçalho de adaptação ou treino autoral, tabelas de gabarito comentado com texto desalinhado verticalmente, folhas em branco e seções finais de revisão. Preserva a referência impressa, banca, órgão e ano da adaptação; não apresenta adaptações como itens originais.
+- O assunto é sugerido a partir do título do caderno (Internet e intranet; Navegação, serviços e nuvem; Segurança da informação; Armazenamento e backup; Arquivos, hardware e periféricos; Windows 11 e Prompt de Comando; Office 2019 e LibreOffice 7; RAID), e RAID também é reconhecido por termos específicos no conteúdo. A classificação existente permanece protegida.
+- Teste: `node test-card-workbook.mjs` (dados sintéticos). Para os oito PDFs privados, use `PDFJS_DIR=/caminho/pdfjs-dist node test-card-workbook.mjs /private/*.pdf` (requer Poppler para conferir independentemente o gabarito, nomes dos oito arquivos numerados de 1 a 8). O teste opcional de navegador aceita `SQ_PRIVATE_PDF_DIR=/private python tests/test-browser.py`, em perfil local offline.
+- Não inclui os PDFs ou as questões particulares no repositório. Não executa OCR, não modifica o Supabase nem muda o mecanismo de publicação/revisão. Gabaritos ausentes ou conflitantes permanecem sem correção automática. Reversão: reverter o PR da 0.9 e manter os registros locais/na nuvem.

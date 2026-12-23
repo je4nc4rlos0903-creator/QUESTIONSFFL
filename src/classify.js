@@ -14,7 +14,7 @@ const SUBJECTS=[
  {name:'Direito Penal Militar',head:/^(?:direito penal militar|codigo penal militar|nocoes de direito penal militar)\b/,signals:[/\b(?:codigo penal militar|crime militar|crimes militares|desercao|insubordinacao|motim|revolta|justica militar)\b/]},
  {name:'Direito Processual Penal Militar',head:/^(?:direito processual penal militar|processo penal militar|codigo de processo penal militar)\b/,signals:[/\b(?:codigo de processo penal militar|inquerito policial militar|auto de prisao em flagrante delito militar|conselho de justica militar|ipm)\b/]},
  {name:'Direitos Humanos',head:/^(?:direitos humanos|nocoes de direitos humanos|direito internacional dos direitos humanos)\b/,signals:[/\b(?:declaracao universal dos direitos humanos|pacto de san jose|convencao americana sobre direitos humanos|corte interamericana|comissao interamericana|sistema interamericano|pacto internacional sobre direitos|onu|direito internacional humanitario)\b/,/\b(?:direitos humanos|tratados internacionais)\b.{0,80}\b(?:convencao|declaracao|sistema internacional|protecao internacional)\b/]},
- {name:'Informática',head:/^(?:informatica|nocoes de informatica|tecnologia da informacao|conhecimentos de informatica)\b/,signals:[/\b(?:windows|linux|word|excel|powerpoint|libreoffice|planilha eletronica|hardware|software|malware|phishing|ransomware|firewall|antivirus|backup|navegador|protocolo tcp|dns|ip(?:v[46])?|sistema operacional|arquivo digital|computacao em nuvem|tecla de atalho|http|https|internet|intranet|criptografia)\b/,/\b(?:celula|formula|funcao|atalho|arquivo|pasta|rede)\b.{0,65}\b(?:excel|windows|navegador|computador|planilha|software)\b/]},
+ {name:'Informática',head:/^(?:informatica|nocoes de informatica|tecnologia da informacao|conhecimentos de informatica)\b/,signals:[/\b(?:windows|linux|word|excel|powerpoint|libreoffice|planilha eletronica|hardware|software|raid|striping|mirroring|malware|phishing|ransomware|firewall|antivirus|backup|navegador|protocolo tcp|dns|ip(?:v[46])?|sistema operacional|arquivo digital|computacao em nuvem|tecla de atalho|http|https|internet|intranet|criptografia)\b/,/\b(?:celula|formula|funcao|atalho|arquivo|pasta|rede)\b.{0,65}\b(?:excel|windows|navegador|computador|planilha|software)\b/]},
  {name:'Legislação Específica',head:/^(?:legislacao especifica|legislacao especial|legislacao institucional|legislacao militar|estatuto dos militares|legislacao de transito)\b/,signals:[/\b(?:estatuto dos policiais militares|estatuto dos militares|lei maria da penha|estatuto da crianca e do adolescente|estatuto do desarmamento|lei de drogas|lei de abuso de autoridade|codigo de transito brasileiro|lei de execucao penal|lei de tortura|lei de crimes hediondos|lei de organizacao criminosa|estatuto do idoso|lei geral de protecao de dados)\b/]},
  {name:'História',head:/^(?:historia(?: do brasil| de pernambuco| geral)?|conhecimentos historicos)\b/,signals:[/\b(?:brasil colonia|revolucao francesa|revolucao industrial|imperio brasileiro|republica velha|era vargas|ditadura militar|renascimento|iluminismo|feudalismo|reforma protestante|revolucao pernambucana|confederacao do equador|ocupacao holandesa|invasoes holandesas|revolucao do porto|independencia do brasil)\b/,/\b(?:periodo colonial|processo historico|movimento historico|revolta|coroa portuguesa)\b.{0,80}\b(?:brasil|pernambuco|portugal|seculo)\b/]},
  {name:'Geografia',head:/^(?:geografia(?: do brasil| de pernambuco| geral)?|conhecimentos geograficos)\b/,signals:[/\b(?:bioma|clima|relevo|cartografia|latitude|longitude|fuso horario|bacia hidrografica|urbanizacao|migracao|demografia|globalizacao|caatinga|mata atlantica|cerrado|industrializacao|geopolitica|coordenadas geograficas)\b/,/\b(?:territorio|regiao|populacao)\b.{0,70}\b(?:densidade demografica|vegetacao|clima|relevo|hidrografia|economia regional)\b/]},
@@ -99,6 +99,7 @@ const TOPICS={
  'Direitos Humanos':[
  ['Sistema internacional','Declaração Universal e ONU',/declaracao universal|onu/],['Sistema interamericano','Convenção Americana e Corte IDH',/pacto de san jose|convencao americana|corte interamericana|comissao interamericana|sistema interamericano/],['Tratados internacionais','Pactos e convenções',/tratado|convencao|pacto internacional/]],
  'Informática':[
+ ['RAID','Arranjos de discos',/\braid\b|\bstriping\b|\bmirroring\b|paridade (?:dedicada|distribuida|dupla)/],
  ['Sistemas operacionais','Windows e Linux',/windows|linux|sistema operacional|explorador de arquivos/],
  ['Editor de textos','Word e Writer',/\bword\b|writer|editor de texto/],
  ['Planilhas eletrônicas','Excel e Calc',/excel|libreoffice calc|planilha|celula|\bproc[vx]\b/],
@@ -170,7 +171,33 @@ function annotateSections(lines){
    return {...l,sectionContext:context}
  })
 }
+// Explicit, narrow study-book titles. A real cover/section title outranks
+// individual distractors, even in numerical computing questions.
+const COMPUTING_WORKBOOK_TOPICS=[
+ ['Internet e intranet',/^internet(?: e)? intranet$/],
+ ['Navegação, serviços e nuvem',/^navegacao(?:,? servicos)?(?: e)? nuvem$/],
+ ['Segurança da informação',/^seguranca da informacao$/],
+ ['Armazenamento e backup',/^armazenamento(?: e)? backup$/],
+ ['Arquivos, hardware e periféricos',/^arquivos(?:,)? hardware(?: e)? perifericos$/],
+ ['Windows 11 e Prompt de Comando',/^windows 11(?: e)? prompt de comando$/],
+ ['Office 2019 e LibreOffice 7',/^office(?: 2019)?(?: e)? libreoffice(?: 7)?$/],
+ ['RAID',/^raid$/]
+];
+function computingWorkbookTopic(text){
+ const label=cleanClass(text).replace(/^\d{1,2}\s*[.):]?\s*/,'').replace(/\s+\d+\s+questoes?$/,'');
+ return COMPUTING_WORKBOOK_TOPICS.find(([,re])=>re.test(label))?.[0]||'';
+}
+function workbookSubjectHint(lines,filename=''){
+ const cover=lines.filter(l=>l.page===1);
+ const explicit=cover.find(l=>computingWorkbookTopic(l.text));
+ const fromFile=computingWorkbookTopic(String(filename).split(/[\\/]/).at(-1).replace(/\.pdf$/i,''));
+ const topic=explicit?computingWorkbookTopic(explicit.text):fromFile;
+ if(!topic)return null;
+ // Exact study-book titles provide evidence; avoid incidental words in prose.
+ return {subject:'Informática',topic,label:explicit?.text||filename,fromFile:!explicit,workbookTitle:true};
+}
 function fileSection(filename){
+ const computing=workbookSubjectHint([],filename);if(computing)return computing;
  let t=cleanClass(String(filename||'').replace(/\.pdf$/i,'').replace(/[.-]/g,' '));
  if(isArticle5(t)&&(/\bcf\b|constituic|constitucional|direitos/.test(t)||/^artigo 5\b/.test(t)))return {subject:'Direito Constitucional',topic:'Direitos e garantias fundamentais',article5:true,label:filename,fromFile:true};
  // Recognize a discipline anywhere in a filename only when there is a label
@@ -239,7 +266,7 @@ function classifyQuestion(q,section=null,docInfo={},fileHint=null){
  if(existing&&ctx?.subject&&subject!==ctx.subject)ctx=null;
  if(!subject){
    if(section?.subject){subject=section.subject;sources.subject='Cabeçalho do PDF';confidence='heading';}
-   else if(enhanced?.confidence==='alta'&&(!section?.allowed||section.allowed.includes(enhanced.subject))&&!(fileHint?.article5)){subject=enhanced.subject;sources.subject=enhanced.reason;confidence='review';}
+   else if(enhanced?.confidence==='alta'&&!fileHint?.workbookTitle&&(!section?.allowed||section.allowed.includes(enhanced.subject))&&!(fileHint?.article5)){subject=enhanced.subject;sources.subject=enhanced.reason;confidence='review';}
    else if(fileHint?.subject&&!section?.allowed){subject=fileHint.subject;sources.subject='Nome do PDF';confidence='review';}
    else {let ranked=rankSubjects(q,section?.allowed),a=ranked[0],b=ranked[1];
     if(a&&(a.score>=5&&a.strong>=1||a.score>=6)&&a.score-(b?.score||0)>=2){subject=a.name;sources.subject='Conteúdo da questão';confidence='review';}
