@@ -1,5 +1,15 @@
 # Histórico de versões
 
+## 0.13.0 — reconhecimento reforçado de questões e gabaritos
+
+- Detecção de questões numeradas com ou sem pontuação, números isolados, alternativas simples, entre parênteses ou circuladas, itens de julgamento C/E sem alternativas impressas, textos-base e provas em colunas. Preserva os leitores de apostilas extensas e cartões comentados.
+- Gabaritos em pares compactos, listas, CSV, matrizes horizontais/verticais, faixas de números, tabelas em várias colunas, V/F, C/E e anulações. Leitura geométrica de gabarito separado, seleção de versão identificada e prioridade para definitivo sobre preliminar. Respostas divergentes, subitens, alternativas incompatíveis e conflitos entre gabarito separado e integrado são encaminhados à revisão.
+- Recuperação conservadora de opções órfãs no fim de apostila quando há número correspondente no gabarito; item sem enunciado fica incompleto e impede publicação até revisão. Sem inventar texto ou resposta.
+- 26 casos sintéticos de gabarito e integração com PDF.js em PDFs gerados localmente. Amostras tabulares públicas de FGV e AOCP também verificadas no parser textual. Referências e formas de reprodução no README; os PDFs públicos não foram baixados diretamente no ambiente de teste.
+- Lote dos 11 PDFs particulares: 4.409 registros, 4.408 estruturalmente completos, 4.404 gabaritos inequívocos conferidos independentemente com Poppler, inclusive 2 anulações. Uma questão sem enunciado e cinco gabaritos com múltiplas respostas/subitens, preservados para revisão. A publicação incompleta foi bloqueada no teste. Outros motivos de revisão continuam disponíveis (classificação/confiança).
+- Sem OCR novo ou reconhecimento automático de imagens/fórmulas sem texto. Cache 0.13.0, sem mudança de schema, autenticação ou RLS. Reverter o PR restaura a versão anterior; nenhum PDF privado incluído.
+
+
 ## 0.12.0 — importação de vários PDFs e revisão de pendências
 
 - Seleção/arraste de até 40 PDFs, extração sequencial local e revisão por arquivo, com gabarito e classificação independentes. Apenas o PDF em revisão é mantido aberto; publicação de todos os cadernos em sequência, mantendo progresso após falha de gravação.
