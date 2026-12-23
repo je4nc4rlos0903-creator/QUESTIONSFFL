@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## 0.10.0 — cadernos de erros inteligentes
+
+- Histórico de erros, pendentes, recuperadas e dúvidas, com filtros combinados, agrupamentos, paginação e ordenação por recorrência. Cadernos dinâmicos ou fixos salvos sem duplicar questões.
+- Índice de tentativas em memória para contagens, agrupamentos e estatísticas; nenhum dado histórico apagado. Datas locais e distinção entre erro e resposta sem correção.
+- Testes automatizados de estudo, simulado, refazer, recuperação, dúvidas, data, filtros, cadernos, sincronização simulada e carga de 10.000 questões / 30.000 tentativas.
+- Shell 0.10.0, sem migração, alterações de autenticação ou RLS. Reverter o PR restaura o código anterior; os cadernos dinâmicos possuem IDs de referência para versões anteriores.
+
 ## 0.9.0 — importação de cadernos comentados de Informática
 
 - Leitura de cabeçalhos numerados de questões adaptadas e autorais, preservação das referências impressas e extração do gabarito e comentários em tabela usando coordenadas do PDF. Ignora a folha de respostas e os resumos finais.
