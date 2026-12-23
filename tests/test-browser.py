@@ -123,6 +123,42 @@ with sync_playwright() as p:
     page.locator('[data-action="publish"]').click()
     page.wait_for_function("S.questions.length===2 && S.notebooks.length===1", timeout=30000)
     assert not errors, errors
+    # Optional: private user-supplied PDFs stay on the local test machine.
+    # We check the actual embedded PDF.js and import form, then publish in a
+    # fresh offline local profile (never the user's production account).
+    private_dir=os.environ.get("SQ_PRIVATE_PDF_DIR")
+    if private_dir:
+        ctx=browser.new_context(viewport={"width":1366,"height":768})
+        ctx.route("**/*", lambda route: route.continue_() if route.request.url.startswith(base) else route.abort())
+        page=ctx.new_page()
+        page.on("pageerror", lambda err: errors.append(str(err)))
+        page.on("dialog", lambda dialog: dialog.accept())
+        page.goto(base)
+        page.locator('[data-action="demo"]').first.wait_for()
+        page.evaluate("navigator.serviceWorker.ready")
+        page.wait_for_function("navigator.serviceWorker.controller !== null")
+        ctx.set_offline(True)
+        files=sorted(Path(private_dir).glob("*.pdf"))
+        assert len(files)==8
+        for i,f in enumerate(files,1):
+            page.locator('[data-action="nav-import"]').last.click()
+            page.locator('#pdf-file').set_input_files(str(f))
+            page.locator('#import-form button[type="submit"]').click()
+            page.wait_for_function("draft && !draft.busy && draft.questions.length===100",timeout=45000)
+            assert page.evaluate("draft.questions.every(q=>q.answer && q.explanation && q.subject==='Informática' && q.topic && q.alternatives.filter(a=>a.content).length===5)")
+            page.locator('[data-action="publish"]').click()
+            page.wait_for_function("!draft && S.notebooks.length === "+str(i),timeout=45000)
+            assert page.evaluate("S.notebooks.at(-1).qids.length") == 100
+        # Some questions may legitimately reuse identical records. Check the
+        # individual cadernos rather than force duplicates into the bank.
+        topics=page.evaluate("Array.from(new Set(S.questions.map(q=>q.topic)))")
+        assert len(topics)==8,topics
+        page.reload(wait_until="domcontentloaded")
+        page.wait_for_function("S.notebooks.length===8")
+        assert page.evaluate("S.notebooks.every(n=>n.qids.length===100)")
+        print("PASS: 8 PDFs privados, 800 posições de caderno, 8 assuntos, revisão e publicação locais offline; persistência após reload.")
+        assert not errors, errors
+        ctx.close()
     browser.close()
 server.shutdown()
 print("PASS: navegador desktop/mobile, simulado equilibrado, gabarito oculto, offline após reload, respostas persistidas, boletim, refazer erros, tema e importação de PDF real.")
