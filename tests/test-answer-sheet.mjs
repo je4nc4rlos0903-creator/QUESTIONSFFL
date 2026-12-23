@@ -1,0 +1,31 @@
+import fs from 'node:fs';
+import vm from 'node:vm';
+import assert from 'node:assert/strict';
+const root=new URL('../',import.meta.url);
+const ctx=vm.createContext({console,assert,crypto:globalThis.crypto,structuredClone,Map,Set,Date,Math,window:{scrollTo(){}},document:{querySelector:()=>null},confirm:()=>true});
+vm.runInContext(['data.js','study-plan.js','study.js'].map(f=>fs.readFileSync(new URL('src/'+f,root),'utf8')).join('\n')+`
+save=()=>Promise.resolve(true);let lastResults=null;function render(){} function go(){} function toast(){}
+const options=['A','B','C','D','E'].map(label=>({label,content:'alternativa '+label}));
+const a=qBase({id:'a',number:12,statement:'Questão fictícia A',alternatives:options,answer:'C'});
+const b=qBase({id:'b',number:7,statement:'Questão fictícia B',alternatives:options,answer:'D'});
+const c=qBase({id:'c',number:8,statement:'Questão fictícia C',type:'TF',alternatives:[{label:'A',content:'Certo'},{label:'B',content:'Errado'}],answer:'B'});
+const x=qBase({id:'x',statement:'Questão sem correção',alternatives:options,answer:'X'});
+S=initState();S.questions=[a,b,c,x];
+startSession(['a','b','c','x'],'Teste','study',0);
+selectAlt('C');confirmAnswer();assert.equal(S.attempts.length,1);
+openAnswerSheet();assert.ok(deferredSession(S.session));assert.equal(S.session.answerSheet,true);
+sheetAnswer(0,'A');assert.equal(S.session.entries.a.selected,'C');
+sheetAnswer(1,'B');sheetAnswer(2,'A');sheetAnswer(2,'B');sheetAnswer(3,'E');sheetAnswer(3,null);
+assert.equal(S.attempts.length,1);assert.equal(S.session.entries.x.selected,null);
+const restored=structuredClone(S.session);S.session=restored;assert.equal(S.session.entries.c.selected,'B');
+closeAnswerSheet();assert.equal(S.session.answerSheet,false);assert.ok(deferredSession(S.session));
+navigateQuestion(1);selectAlt('D');confirmAnswer();assert.equal(S.attempts.length,1);
+openAnswerSheet();sheetAnswer(1,'B');sheetAnswer(3,'A');finishSession(true);
+assert.equal(S.attempts.length,4);assert.equal(S.results.at(-1).c,2);assert.equal(S.results.at(-1).w,1);assert.equal(S.results.at(-1).u,1);
+assert.equal(S.results.at(-1).answerSheet,true);assert.equal(S.session,null);
+assert.equal(S.attempts.filter(x=>x.qid==='a').length,1);
+startSession(['a','b'],'Direto','sheet',0);assert.equal(S.session.mode,'sim');assert.equal(S.session.answerSheet,true);
+sheetAnswer(0,'C',true);assert.equal(S.session.index,1);assert.equal(S.attempts.length,4);finishSession(true);
+assert.equal(S.results.at(-1).answers[1].selected,null);assert.equal(S.attempts.length,5);
+console.log('PASS: cartão direto, estudo parcialmente corrigido, troca de tela, edição, restauração, entrega, anulação, questão em branco, ausência de duplicação de tentativas.');
+`,ctx);

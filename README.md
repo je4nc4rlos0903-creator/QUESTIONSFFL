@@ -8,6 +8,14 @@ Abra o site publicado na Vercel ou GitHub Pages. O primeiro acesso precisa de in
 
 No banco, aplique os filtros e escolha **Simulado misto** (modo simulado e distribuição equilibrada) ou **Resolver filtradas** (fluxo tradicional). Na configuração, escolha quantidade, tempo, embaralhamento, distribuição e prioridade. "Equilibrar por disciplina" alterna matérias disponíveis, redistribui sobras e não inventa questões de matérias insuficientes. Questões sem disciplina formam um grupo separado; a prioridade funciona dentro de cada grupo. No boletim, veja acertos, erros, questões sem correção e em branco por disciplina. Refazer erros da sessão inicia uma nova sessão sem apagar tentativas anteriores.
 
+### Cartão-resposta e OCR local (0.14)
+
+- Durante uma sessão, clique em **Cartão-resposta** (ou selecione o modo ao configurar uma nova sessão). Marque A–E ou Certo/Errado em uma grade, navegue por blocos de 50, altere ou limpe respostas e consulte as questões quando precisar. Também é possível usar as teclas A–E, setas e Enter. O cartão pode ser salvo e retomado. A entrega corrige de uma vez e abre o boletim filtrado pelos erros, que entram no caderno de erros pelo fluxo normal. Se mudar do Modo Estudo para o cartão, as respostas já corrigidas ficam bloqueadas e não são contabilizadas outra vez; as restantes só são corrigidas ao entregar.
+- Em **Importar questões → PDF da prova**, escolha **OCR automático** (padrão; usa texto digital quando possível), **OCR reforçado** (tenta reconhecer todas as páginas, mais lento) ou **Sem OCR**. Também há seleção de fotos JPEG, PNG ou WebP, convertidas localmente em PDF para usar a mesma revisão lado a lado. Gabaritos separados aceitam PDF ou foto; em lote, associe a cada documento na revisão.
+- Tesseract.js 7.0.0 e modelo português LSTM (pacote @tesseract.js-data/por 1.0.0, best_int) são servidos pelo próprio site, sem enviar imagens a um serviço OCR. Recursos versionados somam cerca de 4,4 MB, carregados sob demanda. Em **Configurações**, prepare o motor OCR offline enquanto conectado; o navegador pode limpar o cache por falta de espaço. A importação segue por página, com apenas um worker ativo por PDF, escala limitada, ajuste de contraste, rotação automática e uma tentativa adicional de segmentação. É possível cancelar.
+- OCR não garante fidelidade de fórmulas, figuras, manuscritos, letras isoladas ou tabelas densas. Todas as questões provenientes de OCR ficam sinalizadas para conferência, e respostas detectadas em páginas de baixa confiança ficam sem gabarito até confirmação. Confira o PDF original e use **Somente pendentes**. O navegador conserva a fonte por PDF; não foi adicionado um sistema de reconhecimento de bolhas preenchidas. PDFs digitais continuam usando o leitor anterior.
+- Teste de navegador: instale Pillow e Playwright/Chromium para gerar os próprios PDFs e fotos fictícios e executar `python tests/test-ocr-browser.py` com o servidor local iniciado (opcionalmente `SQ_TEST_URL` e `CHROMIUM_PATH`). Sem credenciais ou PDFs particulares. Licenças do motor e do core acompanham os assets; fontes dos pacotes: [Tesseract.js](https://github.com/naptha/tesseract.js), [Tesseract.js-core](https://github.com/naptha/tesseract.js-core), [tesseract.js-data](https://github.com/naptha/tesseract.js-data).
+
 ### Caderno de erros (0.10)
 
 - **Caderno de erros** reúne automaticamente questões cujo último resultado corrigido foi erro e questões marcadas com dúvida. Acertar uma questão retira o erro pendente se não houver dúvida; o histórico continua disponível. Respostas sem gabarito não limpam erros anteriores.
@@ -33,7 +41,8 @@ node tests/test-study-plan.mjs
 node tests/test-shell.mjs
 node tests/test-cloud.mjs
 node tests/test-errors.mjs
-node --check assets/sq-app-v13.js
+node --check assets/sq-app-v14.js
+node tests/test-answer-sheet.mjs
 node tests/test-pdf-formats.mjs
 node tests/test-batch-import.mjs
 node test-card-workbook.mjs
@@ -55,7 +64,7 @@ Veja [CHANGELOG.md](CHANGELOG.md) para alterações, testes, limites e reversão
 
 - O leitor local compara estratégias de extração; identifica numeração explícita ou isolada, alternativas com marcadores diversos, julgamento de itens e textos compartilhados. Gabaritos separados são lidos por linha geométrica para preservar tabelas.
 - Prefere gabarito definitivo ao preliminar quando identificados. Usa rótulos explícitos de versão ou tipo detectados na prova. Se houver respostas divergentes, subitens ou conflito entre documentos, o campo fica pendente; use **Somente pendentes** para conferir. Identificadores de cargo/idioma não são automaticamente equiparados a versões. Um item anulado não conta como acerto ou erro.
-- Não é OCR: páginas sem texto selecionável, diagramas e fontes codificadas podem exigir consulta ao PDF original. Não há garantia universal de reconhecimento perfeito.
+- A partir de 0.14, páginas sem texto selecionável podem usar o OCR local. Diagramas e fontes codificadas ainda podem exigir consulta ao PDF original. Não há garantia universal de reconhecimento perfeito.
 - Testes: `PDFJS_DIR=/caminho/pdfjs-dist node tests/test-pdf-formats.mjs` executa casos textuais e PDFs sintéticos com o PDF.js real; sem a variável, executa apenas casos textuais. Para repetir a regressão particular, use `PDFJS_DIR=/caminho/pdfjs-dist node tests/test-all-private-pdfs.mjs PMPE.pdf Portugues.pdf Artigo5.pdf informatica/*.pdf` na ordem indicada e tenha Poppler (`pdftotext`) instalado. A conferência não persiste nada na conta do usuário.
 - Formatos pesquisados em fontes oficiais: [Cebraspe (tabela e itens anulados)](https://cdn.cebraspe.org.br/concursos/SEE_PE_22/arquivos/GAB_DEFINITIVO_736_SEEPEANALISTAASSISTENTE_001_01.PDF), [FGV (tipos, faixas e anulações)](https://conhecimento.fgv.br/sites/default/files/concursos/trf12023_gabarito_definitivo.pdf), [INEP (ENEM com duas tabelas)](https://download.inep.gov.br/enem/provas_e_gabaritos/2024_GB_impresso_D2_CD5.pdf), [Instituto AOCP/UFABC (matrizes por cargo e prova)](https://www.ufabc.edu.br/images/concursos_tas/2025/ufabc2025_gabaritos_para_publicao.docx.pdf). Exemplos geométricos foram reproduzidos com dados fictícios; amostras de tabelas oficiais de FGV e AOCP foram conferidas como texto, não como PDF baixado. Nenhum conteúdo de prova oficial ou particular foi copiado para o Git.
 
