@@ -275,6 +275,7 @@ function draftReviewReasons(q,d=draft,i=d?.questions.indexOf(q),numbers=null){
  if(!smartAssessment(q))reasons.push('Enunciado, alternativas ou gabarito inválido');
  if(!q.answer)reasons.push('Sem gabarito');
  if(q.keyIssue)reasons.push(q.keyIssue);
+ if(q.ocrIssue&&!q.reviewed)reasons.push(q.ocrIssue);
  if(q.requiresStatement&&!q.statement.trim())reasons.push('Enunciado ausente no documento original');
  if(!q.subject||!q.topic)reasons.push('Classificação incompleta');
  if(q.confidence==='low'&&!q.reviewed)reasons.push('Baixa confiança na extração');

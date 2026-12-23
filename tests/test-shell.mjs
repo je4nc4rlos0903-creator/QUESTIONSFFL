@@ -11,7 +11,7 @@ const base='https://example.test/QUESTIONSFFL/';
 const stored=new Map(),handlers={};
 let offline=false,badStatus=false,skipped=false,claimed=false,networkCalls=0,deleted=[];
 const absolute=x=>typeof x==='string'?x:x.url;
-const fakeResponse=(url,ok=true)=>({url,ok});
+const fakeResponse=(url,ok=true)=>({url,ok,clone(){return fakeResponse(url,ok)}});
 function createCache(){
  const data=new Map();
  return {data,async addAll(requests){
@@ -21,7 +21,7 @@ function createCache(){
     assert.ok(fs.existsSync(new URL(path||'index.html',root)),path);
     data.set(url,fakeResponse(url));
    }
- },async match(url){return data.get(absolute(url))}};
+ },async match(url){return data.get(absolute(url))},async put(req,r){data.set(absolute(req),r)}};
 }
 const caches={async open(name){if(!stored.has(name))stored.set(name,createCache());return stored.get(name)},async keys(){return [...stored.keys()]},async delete(name){deleted.push(name);stored.delete(name);return true}};
 const self={registration:{scope:base},skipWaiting:async()=>{skipped=true},clients:{claim:async()=>{claimed=true}},addEventListener(name,fn){handlers[name]=fn}};
@@ -35,7 +35,7 @@ await event('activate');assert.ok(claimed);assert.deepEqual(deleted,[prefix+'v0.
 function request(path,mode='cors',method='GET'){return {url:new URL(path,base).href,mode,method}}
 offline=true;
 assert.equal((await event('fetch',{request:request('./','navigate')})).url,base+'index.html');
-assert.equal((await event('fetch',{request:request('assets/sq-app-v13.js')})).url,base+'assets/sq-app-v13.js');
+assert.equal((await event('fetch',{request:request('assets/sq-app-v14.js')})).url,base+'assets/sq-app-v14.js');
 assert.equal(await event('fetch',{request:request('private.pdf')}),undefined);
 assert.equal(await event('fetch',{request:request('private.pdf','navigate')}),undefined);
 assert.equal(await event('fetch',{request:request('https://external.test/auth/v1/user')}),undefined);
@@ -45,4 +45,8 @@ assert.equal((await event('fetch',{request:request('./','navigate')})).url,base+
 badStatus=false;
 assert.equal((await event('fetch',{request:request('./','navigate')})).url,base);
 assert.ok(networkCalls>=2);
+const asset='assets/ocr-v1/por.traineddata.gz';
+assert.equal((await event('fetch',{request:request(asset)})).url,base+asset);
+offline=true;assert.equal((await event('fetch',{request:request(asset)})).url,base+asset);
+assert.equal(await event('fetch',{request:request('assets/ocr-v1/private.pdf')}),undefined);
 console.log('PASS: recursos HTML/manifest e shell, instalação em subpasta, cache isolado, fallback offline/HTTP, sem interceptar dados privados ou serviços externos (SW simulado).');

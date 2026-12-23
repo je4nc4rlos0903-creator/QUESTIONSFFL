@@ -1,5 +1,13 @@
 # Histórico de versões
 
+## 0.14.0 — OCR local e cartão-resposta
+
+- OCR local em português para páginas escaneadas e fotos, automático/reforçado/desligado; contraste, deskew, retry limitado, carregamento sob demanda, cancelamento e cache offline dos recursos versionados. Preserva o leitor digital e fluxo de revisão de PDFs anteriores. Gabaritos de baixa confiança não são aprovados automaticamente; OCR em texto/fórmulas/imagens complexas continua exigindo conferência.
+- Cartão-resposta A–E/Certo-Errado em sessão ou na configuração inicial, navegação em páginas de 50, marcação/limpeza, atalhos, retorno às questões e retomada. Correção só na entrega, erros filtrados no boletim e registrados no caderno de erros. Tentativas corrigidas no Modo Estudo antes da mudança são preservadas e não duplicadas.
+- Regressão digital local com 11 PDFs: 4.409 registros, 4.408 completos, 4.404 gabaritos inequívocos conferidos. Validação do parser, importação em lote, caderno de erros, catálogo, sincronização simulada e shell.
+- Teste Chromium real (390 × 844): três enunciados e 15 alternativas extraídos de PDF escaneado, repetidos a partir de foto inclinada offline após cache. Dois dos três gabaritos explícitos foram associados corretamente em ambas as importações; a terceira letra ficou pendente e foi confirmada manualmente antes da publicação local. Matriz horizontal esparsa de três letras testada separadamente não forneceu pares seguros. Cartão após resposta no Modo Estudo, salvar/retomar offline e entrega com três tentativas (sem duplicação) e um erro confirmado. Não foram testados dispositivos físicos ou contas de produção.
+- Sem nova tabela ou mudança de login, RLS, cobrança ou Storage. Sem APIs de OCR externas. Reverter o PR restaura os recursos anteriores; dados publicados permanecem compatíveis. Nenhuma prova particular incluída.
+
 ## 0.13.0 — reconhecimento reforçado de questões e gabaritos
 
 - Detecção de questões numeradas com ou sem pontuação, números isolados, alternativas simples, entre parênteses ou circuladas, itens de julgamento C/E sem alternativas impressas, textos-base e provas em colunas. Preserva os leitores de apostilas extensas e cartões comentados.

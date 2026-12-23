@@ -46,7 +46,63 @@ let result=[];for(let group of groups){for(let r of group){if(!r.items.length)co
  }else result.push({text,page,y:r.y,x,width,height,split})
 }}}
 return result}
-async function extractPDF(pdf,progress=()=>{},options={}){let lines=[],pages=[],withText=0;for(let p=1;p<=pdf.numPages;p++){let page=await pdf.getPage(p),view=page.getViewport({scale:1}),content=await page.getTextContent();let l=options.keyMode?rowLines(content.items).map(r=>({text:joinItems(r.items),page:p,y:r.y,x:Math.min(...r.items.map(t=>t.x)),width:view.width,height:view.height})):pageLines(content.items,view.width,p,view.height);pages.push(l);lines.push(...l);if(l.some(x=>x.text.length>5))withText++;progress(p,pdf.numPages);page.cleanup()}return {lines,pages,withText}}
+async function extractPDF(pdf,progress=()=>{},options={}){
+ let lines=[],pages=[],withText=0,engine=null,initFailed=false;
+ const ocrPages=[],ocrFailed=[],mode=options.ocrMode||'auto',signal=options.signal;
+ const enabled=mode!=='off'&&typeof ocrAvailable==='function'&&ocrAvailable();
+ try{
+ for(let p=1;p<=pdf.numPages;p++){
+  if(signal?.aborted)throw new DOMException('Extração cancelada.','AbortError');
+  const page=await pdf.getPage(p);
+  try{
+   const view=page.getViewport({scale:1});let content;
+   try{content=await page.getTextContent()}catch(e){if(!enabled)throw e;content={items:[]}}
+   let l=options.keyMode?rowLines(content.items).map(r=>({text:joinItems(r.items),page:p,y:r.y,x:Math.min(...r.items.map(t=>t.x)),width:view.width,height:view.height})):pageLines(content.items,view.width,p,view.height);
+   if(enabled&&shouldOcrPage(l,mode,!!options.keyMode)){
+    if(initFailed)ocrFailed.push(p);
+    else try{
+     const notify=message=>progress(p-1,pdf.numPages,'OCR página '+p+' de '+pdf.numPages+' · '+message);
+     if(!engine){notify('Carregando motor em português…');engine=await createLocalOcr(signal,notify)}
+     const result=await recognizeOcrPage(page,p,view,engine,signal,notify,!!options.keyMode);
+     const original=ocrTextProfile(l,!!options.keyMode),suspect=shouldOcrPage(l,'auto',!!options.keyMode);
+     if(result.lines.length&&result.confidence>=45&&(suspect||result.profile.quality>original.quality*1.12)){
+      l=result.lines;ocrPages.push({page:p,confidence:result.confidence});
+     }else if(suspect)ocrFailed.push(p);
+    }catch(e){
+     if(signal?.aborted||e.name==='AbortError')throw e;
+     ocrFailed.push(p);initFailed=true;
+     if(engine){await engine.stop();engine=null}
+    }
+   }
+   pages.push(l);lines.push(...l);if(l.some(x=>x.text.length>5)||l.length>=2)withText++;
+   progress(p,pdf.numPages);
+  }finally{page.cleanup()}
+ }
+ return {lines,pages,withText,ocrPages,ocrFailed,ocrUnavailable:!enabled&&mode!=='off'};
+ }finally{if(engine)await engine.stop()}
+}
+function ocrDraftWarnings(extracted,label='PDF'){
+ const warnings=[];
+ if(extracted.ocrPages?.length){const weak=extracted.ocrPages.filter(x=>x.confidence<85).length;
+  warnings.push(label+': OCR local em '+extracted.ocrPages.length+' página(s)'+(weak?' ('+weak+' com confiança reduzida)':'')+'. Revise texto e gabaritos com o original.')}
+ if(extracted.ocrFailed?.length)warnings.push(label+': '+extracted.ocrFailed.length+' página(s) sem leitura OCR segura ('+extracted.ocrFailed.slice(0,12).join(', ')+'). Confira o original. Se necessário, conecte-se para baixar o motor OCR ou tente o modo reforçado.');
+ return warnings;
+}
+function flagOcrDraft(questions,extracted,keyMode=false){
+ if(!extracted.ocrPages?.length)return;
+ const pages=new Set(extracted.ocrPages.map(x=>x.page));
+ const weak=new Set(extracted.ocrPages.filter(x=>x.confidence<85).map(x=>x.page));
+ const ocrKeyCandidates=analyzeKeyText(extracted.lines.filter(l=>pages.has(l.page)).map(l=>l.text).join('\n'));
+ const weakKeys=analyzeKeyText(extracted.lines.filter(l=>weak.has(l.page)).map(l=>l.text).join('\n'));
+ for(const q of questions){
+  const body=[...pages].some(p=>p>=q.page&&p<=(q.endPage||q.page)),keyCandidate=!!ocrKeyCandidates.key[q.number]||ocrKeyCandidates.conflicts.includes(q.number)||ocrKeyCandidates.complex.includes(q.number);
+  if(body||keyCandidate){q.confidence='low';q.reviewed=false;q.ocrIssue='Texto ou gabarito reconhecido por OCR. Confira com a fonte original.'}
+  if((weakKeys.key[q.number]||keyMode&&weak.size&&keyCandidate)&&q.answer){
+   q.answer=null;q.keyIssue='Gabarito OCR de baixa confiança. Confirme manualmente.'
+  }
+ }
+}
+
 const keyHeader=/^(?:gabaritos?(?:\s+(?:(?:oficia(?:l|is)|prelimina(?:r|res)|definitivos?|comentados?|fin(?:al|ais)|provis[óo]rios?)(?:\s+(?:oficia(?:l|is)|prelimina(?:r|res)|definitivos?|comentados?|fin(?:al|ais)))?|de\s+respostas|(?:e|com)\s+fundamentos?(?:\s+constitucional)?))?|respostas(?:\s+(?:corretas|oficiais))?)\s*[:\-–]?\s*$/i;
 const keyHeaderLoose=/^\s*(?:gabaritos?|respostas corretas)(?:\s|[:\-–]|$)/i;
 const answerSheet=/^(?:folha|cart[ãa]o|grade)\s+(?:de\s+)?respostas\s*$/i;
@@ -618,38 +674,38 @@ function initialKeyIssues(questions,report){
  for(const q of questions){if(report.key?.[q.number]&&counts.get(q.number)>1)c.add(q.number);if(c.has(q.number)||m.has(q.number)){q.answer=null;q.keyIssue=m.has(q.number)?'Gabarito com múltiplas respostas ou subitens; requer conferência.':'Gabarito divergente ou ambíguo na fonte.';q.confidence='low'}}
 }
 async function parsePdfDraft(file,keyFile,meta,progress=()=>{},keepPreview=true){
- const d={busy:true,progress:0,status:'Abrindo PDF…',questions:[],idx:0,metadata:meta,file,keyFile,name:meta.name||file.name.replace(/\.pdf$/i,'')};
+ const d={busy:true,progress:0,status:'Abrindo PDF…',questions:[],idx:0,metadata:Object.fromEntries(Object.entries(meta).filter(([k])=>k!=='ocrSignal')),file,keyFile,name:meta.name||file.name.replace(/\.pdf$/i,'')};
  let pdf;
  try{
  progress('Abrindo PDF…',0);
  pdf=await loadPDF(file);d.pdf=pdf;d.pageCount=pdf.numPages;
  progress('Extraindo texto localmente…',0);
- const extracted=await extractPDF(pdf,(n,total)=>progress('Página '+n+' de '+total,pct(n,total)));
+ const extracted=await extractPDF(pdf,(n,total,message)=>progress(message||'Página '+n+' de '+total,pct(n,total)),{ocrMode:meta.ocrMode,signal:meta.ocrSignal});
  progress('Organizando questões e gabaritos…',100);await new Promise(r=>setTimeout(r,0));
 let {questions,key,docInfo,fileHint,keyReport}=parseQuestions(extracted.lines,typeof smartMetadata==='function'?smartMetadata(meta):meta,file.name);
 d.autoDocInfo=docInfo;d.fileHint=fileHint;d.proofVariant=proofVariant(extracted.lines);
 let hadNone=!questions.length;if(hadNone){questions=[qBase({...meta,number:1,page:1,endPage:1,confidence:'low',statement:'',alternatives:meta.type==='TF'?[{label:'A',content:'Certo'},{label:'B',content:'Errado'}]:keys.map(label=>({label,content:''}))})]}
 initialKeyIssues(questions,keyReport||key._report);
-const keyWarnings=[];
+const keyWarnings=ocrDraftWarnings(extracted);flagOcrDraft(questions,extracted);
 if(keyFile){
  progress('Lendo gabarito separado…',100);let kp=await loadPDF(keyFile);
- try{const kl=await extractPDF(kp,()=>{},{keyMode:true}),report=analyzeKeyText(kl.lines.map(l=>l.text).join('\n'),{variant:d.proofVariant,expected:questions.map(q=>q.number)});
- const stats=applyKeyReport(questions,key,report);if(!stats.applied||stats.issues||stats.unmatched)keyWarnings.push('Gabarito separado: '+stats.applied+' associados, '+stats.issues+' pendências, '+stats.unmatched+' números sem questão. Confira o caderno/tipo da prova.');
+ try{const kl=await extractPDF(kp,(n,total,message)=>progress(message||'Gabarito: página '+n+' de '+total,pct(n,total)),{keyMode:true,ocrMode:meta.ocrMode,signal:meta.ocrSignal}),report=analyzeKeyText(kl.lines.map(l=>l.text).join('\n'),{variant:d.proofVariant,expected:questions.map(q=>q.number)});
+ const stats=applyKeyReport(questions,key,report);flagOcrDraft(questions,kl,true);keyWarnings.push(...ocrDraftWarnings(kl,'Gabarito separado'));if(!stats.applied||stats.issues||stats.unmatched)keyWarnings.push('Gabarito separado: '+stats.applied+' associados, '+stats.issues+' pendências, '+stats.unmatched+' números sem questão. Confira o caderno/tipo da prova.');
  }finally{await kp.destroy()}
 }
 if(meta.manualKey){const stats=applyKeyReport(questions,key,analyzeKeyText(meta.manualKey),{manual:true});if(stats.issues)keyWarnings.push(stats.issues+' respostas digitadas têm conflito ou formato não compatível.');}
-for(let q of questions){if(typeof safeSourceUrl==='function'&&meta.sourceUrl)q.sourceUrl=safeSourceUrl(meta.sourceUrl)}
+for(let q of questions){if(!q.answer&&q.keyIssue)delete key[q.number];if(typeof safeSourceUrl==='function'&&meta.sourceUrl)q.sourceUrl=safeSourceUrl(meta.sourceUrl)}
 let warnings=[...keyWarnings];
 if(questions.some(q=>q.requiresStatement&&!q.statement.trim()))warnings.push('Há questão(ões) com alternativas recuperadas, mas sem enunciado na fonte. Preencha somente com conteúdo confirmado.');
 if(questions.some(q=>q.keyIssue))warnings.push('Há gabaritos ambíguos, múltiplos ou incompatíveis; consulte as questões pendentes.');
-if(hadNone)warnings.push('Nenhuma questão reconhecida automaticamente. Cadastre manualmente na tela de revisão; PDFs escaneados ainda precisam de OCR.');
+if(hadNone)warnings.push('Nenhuma questão reconhecida automaticamente. Confira o PDF original; tente OCR reforçado se o arquivo estiver escaneado ou cadastre manualmente.');
 else{
  const questionNumbers=new Set(questions.map(q=>Number(q.number)));
  const missingFromKey=Object.keys(key).map(Number).filter(n=>!questionNumbers.has(n));
  if(missingFromKey.length)warnings.push('O gabarito contém '+missingFromKey.length+' número(s) não detectado(s) como questões: '+missingFromKey.slice(0,16).join(', ')+(missingFromKey.length>16?'…':'')+'. Confira se faltam questões.');
  const seenNumbers=new Set(),duplicates=questions.filter(q=>seenNumbers.has(q.number)||!seenNumbers.add(q.number));
  if(duplicates.length)warnings.push('Há '+duplicates.length+' numeração(ões) repetida(s). Confira a separação.');
- if(extracted.withText<pdf.numPages)warnings.push('Algumas páginas podem ser escaneadas. Confira se não faltam questões.');
+ if(extracted.withText<pdf.numPages)warnings.push('Algumas páginas não forneceram texto suficiente. Confira se faltam questões.');
 }
 Object.assign(d,{busy:false,questions,key,idx:0,originalPage:questions[0].page,sourceKind:'pdf',warning:warnings.join(' ')});
  return d;
@@ -660,12 +716,13 @@ async function parseImport(meta){
  if(!selectedPdfFile)return toast('Selecione um PDF da prova.');
  if(draft?.busy)return;
  if(!dbOK)return toast('O banco local não está disponível neste navegador.');
- const file=selectedPdfFile,keyFile=selectedKeyFile;
+ const file=selectedPdfFile,keyFile=selectedKeyFile,controller=typeof beginOcrImport==='function'?beginOcrImport():null;
  draft={busy:true,progress:0,status:'Abrindo PDF…',file,questions:[]};render();
  try{
- const parsed=await parsePdfDraft(file,keyFile,meta,(status,progress)=>{draft.status=status;draft.progress=progress;const x=$('#import-progress');if(x)x.style.width=progress+'%';const t=$('#import-progress-text');if(t)t.textContent=status;});
+ const parsed=await parsePdfDraft(file,keyFile,{...meta,ocrSignal:controller?.signal},(status,progress)=>{draft.status=status;draft.progress=progress;const x=$('#import-progress');if(x)x.style.width=progress+'%';const t=$('#import-progress-text');if(t)t.textContent=status;});
  draft=parsed;updateDraftDiagnostics();render();toast(draft.questions.length+' questão(ões) para revisão.');
- }catch(e){console.error(e);draft=null;render();toast('Não foi possível ler o PDF: '+(e.message||e))}
+ }catch(e){console.error(e);draft=null;render();toast(e.name==='AbortError'?'Extração cancelada. Nenhum caderno publicado.':'Não foi possível ler o PDF: '+(e.message||e))}
+ finally{if(controller)endOcrImport(controller)}
 }
 async function showPdfPage(pdf,p,holder){if(!pdf||!holder)return;holder.innerHTML='<div class="empty"><div class="spinner"></div>Renderizando página…</div>';try{let page=await pdf.getPage(Math.max(1,Math.min(pdf.numPages,p))),base=page.getViewport({scale:1}),scale=Math.min(1.65,Math.max(.7,(holder.clientWidth||450)/base.width*1.3)),viewport=page.getViewport({scale});if(!holder.isConnected)return;let canvas=document.createElement('canvas');canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);holder.replaceChildren(canvas);await page.render({canvas,canvasContext:canvas.getContext('2d'),viewport}).promise;if(!canvas.isConnected)return;}catch(e){if(holder.isConnected)holder.textContent='Não foi possível renderizar esta página: '+e.message}}
 function captureCurrentPage(){const canvas=$('#pdf-preview canvas');if(!canvas)return toast('Aguarde a página carregar.');const img=canvas.toDataURL('image/jpeg',.78);draft.questions[draft.idx].image=img;render();toast('Página original anexada à questão.')}
@@ -693,7 +750,7 @@ async function publishDraft(options={}){
   importing.questions.forEach((q,i)=>{
    const match=plan.items[i];if(reuse&&match.kind==='existing'&&qBy(match.id)){resolved[i]=match.id;allIds.push(match.id);return}
    if(reuse&&match.kind==='draft'&&resolved[match.index]){resolved[i]=resolved[match.index];allIds.push(resolved[i]);return}
-   const {_sourceText,sourceSection,keyIssue,requiresStatement,...clean}=q;
+   const {_sourceText,sourceSection,keyIssue,requiresStatement,ocrIssue,...clean}=q;
    const next={...clean,id:id(),documentId:docId,sourceUrl:safeSourceUrl(clean.sourceUrl),alternatives:q.alternatives.filter(a=>a.content.trim()),createdAt:now()};
    qs.push(next);newIds.add(next.id);resolved[i]=next.id;allIds.push(next.id);
   });

@@ -27,3 +27,17 @@ svg.ico{width:19px;height:19px;vertical-align:middle;flex-shrink:0;fill:none;str
 .batch-row{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid var(--border);border-radius:10px;padding:10px 12px;min-width:0}
 .batch-row.active{border-color:var(--accent)}.batch-row .stack{min-width:0}.batch-row .btn{flex-shrink:0}
 .batch-key-upload{position:relative;cursor:pointer}.batch-key-upload input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+
+/* Cartão-resposta */
+.sheet-panel{margin-top:16px}
+.sheet-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,350px),1fr));gap:8px 18px}
+.sheet-row{display:grid;grid-template-columns:58px minmax(0,1fr) auto;align-items:center;gap:8px;border:1px solid var(--border);border-radius:12px;padding:8px}
+.sheet-row.current{outline:2px solid var(--accent);outline-offset:-2px}
+.sheet-number{min-width:42px;font-weight:700;justify-content:center}
+.sheet-row small{display:block;font-size:10px}
+.sheet-choices{display:flex;flex-wrap:wrap;gap:5px}
+.sheet-choice{cursor:pointer;flex:0 0 36px;height:36px;border-radius:50%;font-weight:700;border:1px solid var(--border);background:var(--bg);color:var(--text)}
+.sheet-choice.on{background:var(--accent);color:var(--accent-ink,#111);border-color:var(--accent)}
+.sheet-choice:disabled{opacity:.65;cursor:default}
+.sheet-choice:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(max-width:460px){.sheet-row{grid-template-columns:44px minmax(0,1fr) auto;gap:4px;padding:6px}.sheet-choice{flex-basis:32px;height:32px}.sheet-choices{gap:3px}.sheet-row .btn{padding:6px}.sheet-row .btn svg{display:none}}
