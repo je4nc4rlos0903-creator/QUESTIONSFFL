@@ -276,7 +276,7 @@ async function sqSwitchAccount(session){
  try{
   await persist;closeModal();db?.close();db=null;dbOK=false;
   cloudEpoch++;cloudSession=session;cloudExpired=false;cloudConflict=[];cloudPending=false;sqPersistSession(session);
-  S=initState();route='dashboard';filters={};bankPage=0;lastResults=null;mobileOpen=false;selectedPdfFile=selectedKeyFile=null;if(typeof selectedQuestionFile!=='undefined')selectedQuestionFile=null;if(typeof importMode!=='undefined')importMode='pdf';
+  S=initState();route='dashboard';filters={};bankPage=0;lastResults=null;mobileOpen=false;selectedPdfFile=selectedKeyFile=null;selectedPdfFiles=[];batchImport=null;if(typeof selectedQuestionFile!=='undefined')selectedQuestionFile=null;if(typeof importMode!=='undefined')importMode='pdf';
   db=await openDb(sqAccountDbName(sqAccountId()));dbOK=true;
   sqLoadState(await getState());
   cloudMeta=session?sqStoredMeta(await dbOp('app','readonly',os=>os.get('cloud-meta'))):{revision:0,records:new Map()};
