@@ -6,8 +6,8 @@ import re
 ROOT = Path(__file__).resolve().parent
 SRC = ROOT / "src"
 ASSETS = ROOT / "assets"
-RELEASE = "v09"
-VERSION = "0.9.0"
+RELEASE = "v10"
+VERSION = "0.10.0"
 ORDER = ["data.js", "classify.js", "edital.js", "classification-review.js", "pdf.js", "smart-import.js", "cloud-model.js",
          "cloud.js", "study-plan.js", "catalog-data.js", "catalog.js", "ui.js", "study.js", "main.js"]
 
