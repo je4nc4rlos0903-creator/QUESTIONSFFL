@@ -43,7 +43,7 @@ const PMPE_GROUPS=[
  ['in01','Internet e intranet',/^internet e intranet$|conceitos? de internet|intranet/],
  ['in02','Navegação, serviços e nuvem',/navegacao|navegadores?|servicos de internet|computacao em nuvem|redes e internet/],
  ['in03','Segurança da informação',/seguranca da informacao|malware|ataques e protecao|phishing|criptografia|autenticacao/],
- ['in04','Armazenamento e backup',/backup|armazenamento|restauracao de dados/],
+ ['in04','Armazenamento e backup',/backup|armazenamento|restauracao de dados|\braid\b/],
  ['in05','Arquivos, hardware e periféricos',/hardware|perifericos?|fundamentos de informatica|gerenciamento de arquivos|organizacao de arquivos/],
  ['in06','Windows 11',/windows|sistemas operacionais/],
  ['in07','Office 2019 e LibreOffice 7',/office|word|writer|editor de textos|excel|calc|planilhas|powerpoint|impress|apresentacoes/]
@@ -80,11 +80,19 @@ const PMPE_TOPICS=PMPE_GROUPS.flatMap(([group,subject,rows])=>rows.map(([id,titl
 function pmpeTopic(q){
  const subject=subjectCanonical(q.subject)||q.subject;
  const matching=PMPE_TOPICS.filter(t=>t.subject===subject||(t.id==='rl04'&&subject==='Matemática')||(t.id.startsWith('dh')&&['Direitos Humanos','Legislação Específica'].includes(subject)));
- // Prefer precise subtopic, fall back to broad topic only when unambiguous.
+ // Prefer an exact parent label; a drill's theme may mention a second law or subject.
+ const exactParent=matching.filter(t=>cleanClass(t.title)===cleanClass(q.topic));if(exactParent.length===1)return exactParent[0];
  for(const v of [q.subtopic,q.topic]){
   const label=cleanClass(v);if(!label)continue;
   const exact=matching.filter(t=>cleanClass(t.title)===label);if(exact.length===1)return exact[0];
   const found=matching.filter(t=>t.pattern.test(label));if(found.length===1)return found[0];
  }
  return null;
+}
+
+// Exact standalone titles, never approximate matches with prose or options.
+function pmpeHeading(raw){
+ const label=cleanClass(raw).replace(/^\s*\d{1,2}\s*[.):-]?\s+/,'').replace(/\s+\d+\s+questoes?(?:\s+comentadas?)?$/,'').trim();
+ const found=PMPE_TOPICS.filter(t=>cleanClass(t.title)===label);
+ return found.length===1?{subject:found[0].subject,topic:found[0].title,label:raw,syllabusTitle:true}:null;
 }
