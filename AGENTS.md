@@ -1,6 +1,6 @@
 # AGENTS.md — Regras de desenvolvimento do StudyQuest
 
-**Versão do documento:** 1.0 · **Referência inicial:** StudyQuest 0.6  
+**Versão do documento:** 1.1 · **Referência inicial:** StudyQuest 0.6  
 **Idioma do projeto:** Português do Brasil (pt-BR)  
 **Responsável pelas decisões:** proprietário do repositório
 
@@ -135,13 +135,23 @@ A integração existente usa registros individuais com revisões, RPCs protegida
 6. Executar os testes relevantes e revisar o diff completo. Validar também o build publicado, links/arquivos, Service Worker e comportamento offline. Não publicar se houver falha crítica relevante, dados em risco ou dúvida sobre segurança.
 7. Atualizar o histórico de versões e, quando pertinente, instruções de instalação, testes e limitações. Usar commits descritivos e pequenos.
 8. Abrir um Pull Request com objetivo, alterações, testes, riscos e forma de reverter; se existir preview de deploy, conferir antes de integrar.
-9. Integrar na branch de produção e publicar **somente quando solicitado/autorizar a publicação ou conforme uma política de autonomia expressamente aprovada pelo proprietário**. A conexão do GitHub, por si só, não é autorização irrestrita para modificar produção.
+9. Integrar na branch de produção e publicar quando a tarefa estiver dentro da política de autonomia supervisionada abaixo e os critérios de aceite relevantes estiverem cumpridos, ou mediante autorização específica do proprietário. A conexão do GitHub, por si só, não é autorização irrestrita para modificar produção.
 
 ### Limites de autonomia
 
-**Pode fazer sem aprovação técnica adicional**, dentro de uma melhoria já solicitada: ler o código autorizado, criar branch, editar arquivos relevantes, escrever testes, rodar build, fazer commits na branch, abrir PR e documentar decisões reversíveis.
+**Política de autonomia supervisionada — aprovada expressamente pelo proprietário em 23/12/2026.**
 
-**Deve pedir confirmação**, mesmo se tiver permissão no GitHub: apagar dados ou funcionalidades; substituir arquitetura ou identidade visual; migrar banco de produção; alterar autenticação, RLS ou permissões; mudar cobrança, planos ou serviços; instalar integração com acesso amplo; publicar em produção se não houver autorização para isso; modificar estas regras fundamentais.
+Dentro do repositório `je4nc4rlos0903-creator/QUESTIONSFFL` (StudyQuest) e de uma tarefa ou melhoria solicitada pelo proprietário, o agente pode autonomamente:
+
+- Analisar o código e propor/implementar melhorias, correções e otimizações compatíveis com os princípios deste documento; criar ou alterar os arquivos necessários, sem reescrever partes que funcionam sem necessidade.
+- Criar branch, escrever e executar testes, regenerar o build, fazer commits descritivos, abrir e revisar Pull Requests.
+- Efetuar o merge do próprio PR ou de alterações por ele verificadas na tarefa em questão e permitir o deploy automático da Vercel, **sem perguntar novamente** quando os testes aplicáveis estiverem aprovados, o diff for revisado, não houver conflitos ou bloqueios relevantes, o preview estiver verificado quando disponível e a reversão estiver documentada. Verificar o status do deploy e a versão publicada; nunca declarar sucesso sem evidência.
+- Documentar arquivos, commits/PRs, testes, limitações e decisões, informando ao proprietário o resultado da atualização. A autorização não exige que o agente faça aprovação formal do próprio PR quando o GitHub não permitir; o fluxo é revisão técnica seguida de merge permitido.
+- Se um teste necessário não puder ser concluído, houver falha relevante, dúvida sobre integridade/privacidade, conflito com alterações do proprietário ou preview bloqueado de forma que impeça validar o funcionamento, manter o PR separado, explicar o bloqueio e pedir orientação antes de publicar. Não afrouxar proteções da branch nem contornar credenciais, testes ou revisão.
+
+A autonomia autoriza a execução das tarefas solicitadas sem confirmação repetitiva para ações técnicas rotineiras; não autoriza iniciar trabalho em segundo plano, alterações sem relação com a tarefa, compromissos financeiros, novos acessos ou alterações em outros projetos. O proprietário pode revogar ou limitar essa autorização a qualquer momento.
+
+**Deve pedir confirmação**, mesmo se tiver permissão no GitHub: apagar dados ou funcionalidades; substituir arquitetura ou identidade visual; migrar banco de produção; alterar autenticação, RLS ou permissões; mudar cobrança, planos ou serviços; instalar integração com acesso amplo; publicar fora da política acima ou se houver testes essenciais pendentes; modificar estas regras fundamentais, inclusive ampliar esta política.
 
 Não agir em outros repositórios, contas, projetos Supabase ou ambientes sem autorização específica. Não iniciar alterações fora de uma tarefa solicitada ou de um fluxo de trabalho combinado; sugestões de roadmap não são ordens de execução.
 
