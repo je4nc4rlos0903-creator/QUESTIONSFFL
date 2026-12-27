@@ -37,7 +37,7 @@ function examPool(state,source='all',random=Math.random){
   candidates.push({q,kind,...info,attempted:attempts.has(q.id),rank:random()});
  }
  if(source!=='catalog')for(const q of owned)add(q,'personal');
- if(source!=='personal')for(const item of PMPE_LEVEL_CATALOG){
+ if(source!=='personal')for(const item of PMPE_CLASSIFIED_CATALOG){
   const owner=byId.get(item.id)||byRef.get(item.catalogId)||exact.get(questionFingerprint(item));
   if(owner){if(questionAnswerIdentity(owner)===questionAnswerIdentity(item))add(owner,'personal');}
   else add(item,'catalog');

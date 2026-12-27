@@ -6,7 +6,7 @@ ctx.deps={regular:new Uint8Array(fs.readFileSync(new URL('assets/exam-v1/regular
 vm.runInContext(fs.readFileSync(new URL('assets/exam-v1/pdf-lib.min.js',root),'utf8'),ctx);
 vm.runInContext(fs.readFileSync(new URL('assets/exam-v1/fontkit.min.js',root),'utf8'),ctx);
 vm.runInContext('deps.lib=PDFLib; deps.kit=fontkit',ctx);
-const names=['data','classify','edital','classification-review','pdf','smart-import','catalog-data','catalog-expansion','catalog-difficulty-data','catalog-difficulty','catalog','exam-plan','exam-pdf'];
+const names=['data','classify','edital','classification-review','pdf','smart-import','catalog-data','catalog-expansion','catalog-difficulty-data','catalog-difficulty','catalog-legal-data','catalog-legal','catalog','exam-plan','exam-pdf'];
 vm.runInContext(names.map(n=>fs.readFileSync(new URL('src/'+n+'.js',root),'utf8')).join('\n')+`
 assert.equal(PMPE_LEVEL_CATALOG.length,540);
 const unique=new Set(PMPE_LEVEL_CATALOG.map(q=>q.statement));assert.equal(unique.size,540);
@@ -28,7 +28,7 @@ const strict=planPmpeExam(baseline,{source:'personal'});assert.equal(strict.ok,f
 const custom=planPmpeExam(baseline,{source:'catalog',profile:'historic',counts:[3,0,7,9,0,12],difficulty:'mixed',mix:[2,1,1]},random);assert.ok(custom.ok);assert.equal(custom.questions.length,31);
 const tooMany=planPmpeExam(baseline,{counts:[31,0,0,0,0,0],difficulty:'Fácil'},random);assert.equal(tooMany.ok,false);
 const owned=structuredClone(PMPE_LEVEL_CATALOG[0]);owned.id='personal-unique';owned.catalogId=PMPE_LEVEL_CATALOG[0].catalogId;baseline.questions.push(owned);
-const pool=examPool(baseline,'all',random);assert.equal(pool.length,540);assert.ok(pool.some(c=>c.q.id==='personal-unique'));assert.ok(!pool.some(c=>c.q.id===PMPE_LEVEL_CATALOG[0].id));
+const pool=examPool(baseline,'all',random);assert.equal(pool.length,4740);assert.ok(pool.some(c=>c.q.id==='personal-unique'));assert.ok(!pool.some(c=>c.q.id===PMPE_LEVEL_CATALOG[0].id));
 baseline.questions.push({...structuredClone(owned),id:'divergent',answer:keys[(keys.indexOf(owned.answer)+1)%5]});
 assert.ok(!examPool(baseline,'all',random).some(c=>c.q.id==='personal-unique'));
 const plan=planPmpeExam(initState(),{profile:'historic',difficulty:'Difícil',minutes:240},random);
