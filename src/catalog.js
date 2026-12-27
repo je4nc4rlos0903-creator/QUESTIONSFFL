@@ -83,7 +83,8 @@ function expansionBuild(){
  return all;
 }
 const PMPE_EXPANSION=expansionBuild();
-const PMPE_CATALOG=[...PMPE_INITIAL_CATALOG,...PMPE_EXPANSION];
+const PMPE_LEVEL_CATALOG=difficultyCatalogBuild();
+const PMPE_CATALOG=[...PMPE_INITIAL_CATALOG,...PMPE_EXPANSION,...PMPE_LEVEL_CATALOG];
 function catalogCoverage(questions=S.questions){
  const counts=new Map(),available=new Map();
  for(const q of PMPE_CATALOG)available.set(q.topicId,(available.get(q.topicId)||0)+1);
@@ -106,15 +107,15 @@ function catalogModal(){
  const coverage=catalogCoverage(), groups=PMPE_GROUPS.map(([group])=>{
   const rows=coverage.filter(t=>t.group===group),pool=PMPE_CATALOG.filter(q=>q.group===group);
   const owned=rows.reduce((n,t)=>n+t.owned,0);
-  return '<section class="panel stack"><div class="row between wrap-row"><h3>'+esc(group)+'</h3>'+btn('Adicionar '+pool.length,'catalog-add','plus','sm primary','data-id="'+esc(group)+'"')+'</div><small>'+pool.length+' prontas · '+owned+' no seu banco (classificação reconhecida)</small><details><summary>Ver cobertura dos assuntos do edital</summary>'+rows.map(t=>'<div class="row between wrap-row" style="padding:8px 0;border-bottom:1px solid var(--line)"><span>'+esc(t.title)+'</span><span class="muted">'+t.owned+' no banco · '+t.available+' prontas</span>'+(t.available?btn('Adicionar','catalog-topic','plus','sm','data-id="'+t.id+'"'):'')+'</div>').join('')+'</details></section>';
+  return '<section class="panel stack"><div class="row between wrap-row"><h3>'+esc(group)+'</h3>'+btn('Adicionar '+pool.length,'catalog-add','plus','sm primary','data-id="'+esc(group)+'"')+'</div><small>'+pool.length+' prontas · 30 fáceis / 30 médias / 30 difíceis · '+owned+' no seu banco (classificação reconhecida)</small><details><summary>Ver cobertura dos assuntos do edital</summary>'+rows.map(t=>'<div class="row between wrap-row" style="padding:8px 0;border-bottom:1px solid var(--line)"><span>'+esc(t.title)+'</span><span class="muted">'+t.owned+' no banco · '+t.available+' prontas</span>'+(t.available?btn('Adicionar','catalog-topic','plus','sm','data-id="'+t.id+'"'):'')+'</div>').join('')+'</details></section>';
  });
- modal('Banco pronto — PMPE Soldado','<div class="stack"><p class="muted">1.500 questões autorais comentadas: as 300 iniciais e 20 novas por cada um dos 60 assuntos distintos do Edital 001/2026. As novas questões praticam 10 objetivos por assunto em duas direções (conceito e exemplo). Não são provas oficiais.</p><div class="row wrap-row">'+btn('Adicionar todas as 1.500 questões','catalog-add','plus','primary','data-id="all"')+btn('Adicionar só as 1.200 novas','catalog-add','plus','','data-id="expansion"')+'<a class="btn" href="'+PMPE_EDITAL+'" target="_blank" rel="noopener noreferrer">Consultar edital</a><a class="btn" href="https://www.institutoaocp.org.br/concursos/status/finalizados" target="_blank" rel="noopener noreferrer">Provas anteriores — AOCP</a></div><small>Localize a PMPE nos concursos anteriores da AOCP e baixe os cadernos/gabaritos quando disponíveis; use Importar PDF. O catálogo funciona sem internet após o aplicativo carregar. Adicionar novamente não duplica nem sobrescreve questões.</small>'+groups.join('')+'</div>',true);
+ modal('Banco pronto — PMPE Soldado','<div class="stack"><p class="muted">2.040 questões autorais comentadas: 300 iniciais, 1.200 por assunto e 540 novas por dificuldade (90 por grupo: 30 fáceis, 30 médias e 30 difíceis). Os níveis são estimativas pedagógicas, não estatísticas da banca. Não são provas oficiais.</p><div class="row wrap-row">'+btn('Adicionar todas as 2.040 questões','catalog-add','plus','primary','data-id="all"')+btn('Adicionar 1.200 por assunto','catalog-add','plus','','data-id="expansion"')+btn('Adicionar 540 por nível','catalog-add','plus','','data-id="levels"')+btn('Simulado PMPE','exam-open','timer','primary')+'<a class="btn" href="'+PMPE_EDITAL+'" target="_blank" rel="noopener noreferrer">Consultar edital</a><a class="btn" href="https://www.institutoaocp.org.br/concursos/status/finalizados" target="_blank" rel="noopener noreferrer">Provas anteriores — AOCP</a></div><small>Localize a PMPE nos concursos anteriores da AOCP e baixe os cadernos/gabaritos quando disponíveis; use Importar PDF. O catálogo funciona sem internet após o aplicativo carregar. Adicionar novamente não duplica nem sobrescreve questões.</small>'+groups.join('')+'</div>',true);
 }
 async function catalogAdd(which,topic=false){
  if(catalogBusy||!dbOK||cloudSwitching||cloudBusy||cloudConflict.length)return toast('Aguarde a sincronização ou resolva o conflito antes de adicionar.');
- const items=PMPE_CATALOG.filter(q=>which==='all'||(which==='expansion'?q.catalogId.startsWith('sq-pmpe26-extra-'):(topic?q.topicId===which:q.group===which)));if(!items.length)return;
- const state=S,plan=catalogPlan(state,items),name='PMPE • '+(which==='all'?'Banco completo':which==='expansion'?'Banco complementar':topic?PMPE_TOPICS.find(t=>t.id===which).title:which);
- const key=topic?which:['all','expansion'].includes(which)?which:items[0].catalogId.split('-')[2];
+ const items=PMPE_CATALOG.filter(q=>which==='all'||(which==='levels'?q.catalogId.startsWith('sq-pmpe26-level-'):which==='expansion'?q.catalogId.startsWith('sq-pmpe26-extra-'):(topic?q.topicId===which:q.group===which)));if(!items.length)return;
+ const state=S,plan=catalogPlan(state,items),name='PMPE • '+(which==='all'?'Banco completo':which==='levels'?'Treino por dificuldade':which==='expansion'?'Banco complementar':topic?PMPE_TOPICS.find(t=>t.id===which).title:which);
+ const key=topic?which:['all','expansion','levels'].includes(which)?which:items[0].catalogId.split('-')[2];
  const notebookId='sq-pmpe26-notebook-'+key,existing=nbBy(notebookId);
  catalogBusy=true;const prevQ=state.questions,prevN=state.notebooks;
  state.questions=[...state.questions,...plan.created];

@@ -6,10 +6,10 @@ import re
 ROOT = Path(__file__).resolve().parent
 SRC = ROOT / "src"
 ASSETS = ROOT / "assets"
-RELEASE = "v15"
-VERSION = "0.15.0"
+RELEASE = "v16"
+VERSION = "0.16.0"
 ORDER = ["data.js", "classify.js", "edital.js", "classification-review.js", "ocr.js", "pdf.js", "smart-import.js", "batch-import.js", "cloud-model.js",
-         "cloud.js", "study-plan.js", "catalog-data.js", "catalog-expansion.js", "catalog.js", "ui.js", "study.js", "main.js"]
+         "cloud.js", "study-plan.js", "catalog-data.js", "catalog-expansion.js", "catalog-difficulty-data.js", "catalog-difficulty.js", "catalog.js", "exam-plan.js", "exam-pdf.js", "exam-ui.js", "ui.js", "study.js", "main.js"]
 
 def outputs():
     html = (SRC / "index.html").read_text(encoding="utf-8")

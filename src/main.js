@@ -6,6 +6,16 @@ case'theme':S.profile.theme=S.profile.theme==='dark'?'light':'dark';save();rende
 case'demo':demo();break;
 case'clear-filters':filters={};bankPage=0;render();break;
 case'catalog':catalogModal();break;
+case'exam-open':examForm();break;
+case'exam-edit':examEdit();break;
+case'exam-regenerate':examRegenerate();break;
+case'exam-start':await examPersist('sim');break;
+case'exam-sheet':await examPersist('sheet');break;
+case'exam-save':await examPersist('save');break;
+case'exam-pdf':await examExport(i);break;
+case'exam-nb-export':examNotebookExport(i);break;
+case'exam-nb-pdf':await examExport(b.dataset.kind,i);break;
+case'exam-nb-start':examNotebookStart(i,b.dataset.mode);break;
 case'catalog-add':await catalogAdd(i);break;
 case'catalog-topic':await catalogAdd(i,true);break;
 case'review-classification':await runClassificationReview(true);break;
@@ -100,6 +110,7 @@ case'import-form':if(importMode==='text')await importTextOrFile(data);else if(im
 case'question-form':{if(!modalQ)return;updateModalQ();let q=modalQ;if(!validateQ(q))return toast('Preencha o enunciado, pelo menos duas alternativas e um gabarito válido, se informado.');q.alternatives=q.alternatives.filter(a=>a.content.trim());if(modalType==='edit'){let idx=S.questions.findIndex(x=>x.id===q.id);if(idx!==-1)S.questions[idx]=q;}else S.questions.push(q);save();closeModal();render();toast('Questão salva.');break;}
 case'error-nb-form':{const name=String(data.name||'').trim();if(!name||name.length>120)return toast('Informe um nome de até 120 caracteres.');const ef={...f._errorFilters};const ids=errorRows(ef).map(r=>r.q.id);if(!ids.length)return toast('Nenhuma questão corresponde aos filtros atuais.');const state=S,n=makeNotebook(name,ids,data.dynamic?{type:'errors',errorFilters:ef}:{});if(!await save()){if(S===state)state.notebooks=state.notebooks.filter(x=>x.id!==n.id);return toast('Não foi possível salvar o caderno.');}if(S===state){go('notebooks');toast('Caderno de erros criado.');}break;}
 case'nb-form':{let name=String(data.name||'').trim();if(!name)return toast('Informe um nome.');let ids=filterQuestions(filters).map(q=>q.id);makeNotebook(name,ids,data.dynamic?{type:'filter',filters:{...filters}}:{});save();go('notebooks');toast('Caderno criado.');break;}
+case'exam-form':examGenerate(data);break;
 case'start-form':{let ids=planStudyIds(f._ids,S.questions,{count:data.count,shuffle:!!data.shuffle,distribution:data.distribution,priority:data.priority,attempts:S.attempts,flags:S.flags,reviews:S.reviews,today:day()});if(!ids.length)return toast('Não há questões disponíveis para esta sessão.');let name=f._name,review=f._review;closeModal();startSession(ids,name,data.mode,Math.max(0,Number(data.minutes)||0),review);break;}
 case'classification-prefs':await saveReviewPrefs(data);break;
 case'prefs-form':{let ints=String(data.intervals).split(',').map(s=>Number(s.trim()));if(!ints.length||ints.some(n=>!Number.isInteger(n)||n<=0||n>3650))return toast('Informe intervalos inteiros positivos, separados por vírgulas.');S.profile.name=String(data.name).trim()||'Estudante';S.profile.theme=data.theme;S.profile.intervals=[...new Set(ints)].sort((a,b)=>a-b);save();render();toast('Preferências salvas.');break;}
