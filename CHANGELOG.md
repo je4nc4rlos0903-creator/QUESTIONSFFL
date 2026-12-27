@@ -1,5 +1,13 @@
 # Histórico de versões
 
+## 0.16.0 — simulados PMPE / AOCP, níveis e exportação local
+
+- Gerador de 60 objetivas no padrão dos seis grupos do edital (10 por grupo), quantidades ajustáveis, fácil/média/difícil/mista, proporção configurável, cronômetro, variedade de temas e perfil aproximado do caderno de 2024. Cotas de dificuldade estritas; desvios temáticos explicitados. Gerar não altera dados pessoais.
+- 540 novos exercícios autorais, 30 por dificuldade e grupo (90/grupo), gabarito e comentário, classificação por matéria/assunto e subassunto. Total: 2.040 questões prontas. As antigas mantêm conteúdo e dificuldade original. Níveis pedagógicos, sem calibração psicométrica nem revisão jurídica profissional; exercícios sobre conjuntos de objetivos recorrentes com formatos variados, não itens oficiais.
+- PDF A4 direto do navegador, capa, duas colunas, cartão-resposta, gabarito comentado separado; mesmos itens/ordem no caderno salvo e resolução. Letras/símbolos por fonte local, anexos PNG/JPEG; erro explícito se caractere não suportado. Recursos versionados no shell, exportação offline após cache. Não envia questões ao exterior.
+- Testes: 540 enunciados únicos, 30 itens/nível/grupo, distribuição de letras, 96 simulações, cotas personalizadas, insuficiência/deduplicação e ausência de mutação; geração e extração de três PDFs; navegador desktop/mobile, ordem, persistência, cartão sem correção prévia e exportação offline. Regresso dos 18 PDFs privados (5.109 registros, 5.104 gabaritos identificados, pendências antigas preservadas), importação, histórico, nuvem simulada, classificação e shell.
+- Sem alteração de credenciais, banco, autenticação, RLS, OCR ou parser. Nenhum PDF privado no Git. Reverter PR e manter registros existentes; o cache volta à versão anterior no reload.
+
 ## 0.15.0 — gabaritos comentados e classificação de legislação
 
 - Corrige a leitura de linhas de tabela com número, letra e resumo juntos; mantém formatos com número/letra centralizados, identifica comentário completo pelo alinhamento e separa fontes de gabarito, inclusive arquivos separados. Conflitos, múltiplas respostas e OCR de baixa confiança permanecem pendentes.

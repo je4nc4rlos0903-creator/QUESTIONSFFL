@@ -2,10 +2,10 @@ import fs from 'node:fs';import vm from 'node:vm';import assert from 'node:asser
 import {fileURLToPath} from 'node:url';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const ctx=vm.createContext({console,assert,crypto:globalThis.crypto,Date,Math,structuredClone,Uint8Array,atob,Blob,URL,Map,Set,JSON,TextEncoder,setTimeout,document:{querySelector:()=>null,querySelectorAll:()=>[]}});
-const source=['data.js','classify.js','edital.js','classification-review.js','pdf.js','smart-import.js','catalog-data.js','catalog-expansion.js','catalog.js','ui.js'].map(x=>fs.readFileSync(root+'src/'+x,'utf8')).join('\n');
+const source=['data.js','classify.js','edital.js','classification-review.js','pdf.js','smart-import.js','catalog-data.js','catalog-expansion.js','catalog-difficulty-data.js','catalog-difficulty.js','catalog.js','ui.js'].map(x=>fs.readFileSync(root+'src/'+x,'utf8')).join('\n');
 vm.runInContext(source+`
 assert.equal(PMPE_TOPICS.length,60);assert.equal(PMPE_INITIAL_CATALOG.length,300);
-assert.equal(PMPE_EXPANSION.length,1200);assert.equal(PMPE_CATALOG.length,1500);
+assert.equal(PMPE_EXPANSION.length,1200);assert.equal(PMPE_CATALOG.length,2040);
 assert.equal(practiceBlocks().length,60);
 for(const [topicId,pairs] of practiceBlocks()){
  assert.equal(pairs.length,10,topicId);assert.equal(new Set(pairs.map(p=>p[0])).size,10,topicId);assert.equal(new Set(pairs.map(p=>p[1])).size,10,topicId);
@@ -20,8 +20,8 @@ for(const [topicId,pairs] of practiceBlocks()){
  }
 }
 assert.equal(PMPE_TOPICS.filter(t=>PMPE_EXPANSION.some(q=>q.topicId===t.id)).length,60);
-assert.equal(new Set(PMPE_CATALOG.map(q=>q.id)).size,1500);
-assert.equal(new Set(PMPE_CATALOG.map(q=>q.statement)).size,1500);
+assert.equal(new Set(PMPE_CATALOG.map(q=>q.id)).size,2040);
+assert.equal(new Set(PMPE_CATALOG.map(q=>q.statement)).size,2040);
 for(const [group] of PMPE_GROUPS){
  const qs=PMPE_INITIAL_CATALOG.filter(q=>q.group===group);assert.equal(qs.length,50,group);
  for(const k of keys)assert.equal(qs.filter(q=>q.answer===k).length,10,group+' / '+k);
@@ -47,10 +47,10 @@ for(const row of logicGenerated()){
 }
 let plan=catalogPlan(S,PMPE_INITIAL_CATALOG);assert.equal(plan.created.length,300);
 S.questions.push(...plan.created);let q=S.questions[0];q.statement='Edição pessoal';S.notes[q.id]='Anotação';plan=catalogPlan(S,PMPE_CATALOG);
-assert.equal(plan.created.length,1200);assert.equal(plan.ids.length,1500);assert.equal(q.statement,'Edição pessoal');assert.equal(S.notes[q.id],'Anotação');
+assert.equal(plan.created.length,1740);assert.equal(plan.ids.length,2040);assert.equal(q.statement,'Edição pessoal');assert.equal(S.notes[q.id],'Anotação');
 S.questions.push(...plan.created);assert.equal(catalogPlan(S,PMPE_CATALOG).created.length,0);
-assert.equal(catalogCoverage(S.questions).reduce((n,t)=>n+t.owned,0),1500);
-assert.equal(catalogCoverage().reduce((n,t)=>n+t.available,0),1500);
+assert.equal(catalogCoverage(S.questions).reduce((n,t)=>n+t.owned,0),2040);
+assert.equal(catalogCoverage().reduce((n,t)=>n+t.available,0),2040);
 S=initState();
 const question=qBase({statement:'Segundo a Lei nº 11.340/2006, qual medida está prevista na Lei Maria da Penha?',alternatives:[{label:'A',content:'Excel'},{label:'B',content:'Medida protetiva'}],answer:'B',explanation:'Lei Maria da Penha.',number:7});
 let p=reviewProposal(question);assert.ok(p,JSON.stringify(analysisCandidate(question)));
@@ -91,7 +91,7 @@ assert.equal(reviewDueAt({enabled:true,engine:REVIEW_ENGINE,lastAt:1000},1000+RE
 assert.equal(reviewDueAt({enabled:true,engine:REVIEW_ENGINE,lastAt:1000},1000+REVIEW_INTERVAL),true);
 assert.equal(reviewDueAt({enabled:false,engine:0,lastAt:0},1000),false);
 assert.ok(bankView().includes('Banco pronto'));assert.ok(bankView().includes('Analisar agora'));assert.ok(settingsPage().includes('Reanalisar automaticamente a cada 2 dias'));
-console.log('PASS: 300 iniciais intactas, 1200 novas, 20 por cada um dos 60 tópicos, alternativas e gabaritos estruturados, fórmulas, importação idempotente, cobertura, proteção de campos e análise de 48h.');
+console.log('PASS: 300 iniciais intactas, 1200 por assunto, 540 por nível, 20 por cada um dos 60 tópicos no banco complementar, alternativas e gabaritos estruturados, fórmulas, importação idempotente, cobertura, proteção de campos e análise de 48h.');
 `,ctx);
 await vm.runInContext(`
 (async()=>{
@@ -107,8 +107,8 @@ await vm.runInContext(`
  await runClassificationReview();assert.equal(writes,1);
  S.profile.classificationReview={enabled:true,autoApply:true,lastAt:Date.now()-REVIEW_INTERVAL,engine:REVIEW_ENGINE};
  await runClassificationReview();assert.equal(q.subject,'Legislação Específica');assert.equal(writes,2);
- S=initState();await catalogAdd('all');assert.equal(S.questions.length,1500);assert.equal(S.notebooks.length,1);
- await catalogAdd('all');assert.equal(S.questions.length,1500);assert.equal(S.notebooks.length,1);
+ S=initState();await catalogAdd('all');assert.equal(S.questions.length,2040);assert.equal(S.notebooks.length,1);
+ await catalogAdd('all');assert.equal(S.questions.length,2040);assert.equal(S.notebooks.length,1);
  const old=S.questions;save=async()=>false;S=initState();await catalogAdd('all');assert.equal(S.questions.length,0);assert.equal(S.notebooks.length,0);
  console.log('PASS: reanálise periódica, opção automática, persistência, idempotência e falha de gravação simuladas.');
 })()
