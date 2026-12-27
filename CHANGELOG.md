@@ -1,5 +1,14 @@
 # Histórico de versões
 
+## 1.0.0 — plataforma de estudo
+
+- Plano adaptativo, rotina diária/semanal, edital verticalizado com indicadores por tema e escopo pessoal.
+- Simulado semanal sob demanda, priorização de temas fracos, preservação das cotas.
+- Revisão automática opcional, flashcards de erros, motivos pessoais, comparação semanal.
+- Triagem não destrutiva de qualidade, sinalizações, biblioteca de 14 diplomas e 350 paráfrases, textos legais e notas pessoais offline.
+- Busca por lei e artigo, PDF de cadernos filtrados, diagnóstico de importação, melhorias conservadoras de leitura, OCR com recuperação.
+- PWA, verificação de backup, otimizações de banco e sincronização, compatibilidade com 6.240 questões e dados existentes. Sem alteração SQL/RLS; sem nova dependência externa, validação jurídica automática ou promessa de OCR infalível.
+
 ## 0.17.0 — Bancos jurídicos por diploma
 
 - 4.200 exercícios autorais novos: 14 diplomas, 100 por cada dificuldade; 6.240 questões prontas ao todo.

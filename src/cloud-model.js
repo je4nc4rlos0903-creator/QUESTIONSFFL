@@ -6,12 +6,31 @@ const SQ_KIND=new Set([...SQ_ARRAYS,...SQ_MAPS,'profile','session']);
 const SQ_VALID_ID=/^[a-zA-Z0-9_-]{1,200}$/;
 const sqKey=(kind,id)=>kind+'|'+id;
 const sqCanonical=x=>JSON.stringify(x,(_k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
-const sqSame=(a,b)=>a===b||(a!==undefined&&b!==undefined&&sqCanonical(a)===sqCanonical(b));
+// Fast structural path for JSON records; fallback for uncommon non-JSON values.
+function sqJsonEqual(a,b,depth=0){
+ if(a===b)return true;
+ if(depth>40)return sqCanonical(a)===sqCanonical(b);
+ if(a===undefined||b===undefined)return false;
+ if(a===null||b===null||typeof a!=='object'||typeof b!=='object')return sqCanonical(a)===sqCanonical(b);
+ if(Array.isArray(a)||Array.isArray(b)){
+  if(!Array.isArray(a)||!Array.isArray(b)||a.length!==b.length)return false;
+  for(let i=0;i<a.length;i++)if(!sqJsonEqual(a[i]===undefined?null:a[i],b[i]===undefined?null:b[i],depth+1))return false;
+  return true;
+ }
+ if(Object.prototype.toString.call(a)!=='[object Object]'||Object.prototype.toString.call(b)!=='[object Object]')return sqCanonical(a)===sqCanonical(b);
+ const ka=Object.keys(a).filter(k=>a[k]!==undefined),kb=Object.keys(b).filter(k=>b[k]!==undefined);
+ if(ka.length!==kb.length)return false;
+ for(const k of ka)if(!Object.hasOwn(b,k)||!sqJsonEqual(a[k],b[k],depth+1))return false;
+ return true;
+}
+const sqSame=(a,b)=>sqJsonEqual(a,b);
 function sqEncode(state,positionBase=null){
  const out=new Map();
  const add=(kind,id,value,position=0)=>{
   if(typeof id!=='string'||!SQ_VALID_ID.test(id)||id==='__proto__'||id==='constructor'||id==='prototype')throw Error('Identificador de registro incompatível. Exporte um backup.');
-  out.set(sqKey(kind,id),{kind,id,record:{position,value:structuredClone(value)}});
+  const key=sqKey(kind,id),prior=positionBase?.get(key);
+  if(prior&&prior.record.position===position&&sqSame(prior.record.value,value)){out.set(key,prior);return}
+  out.set(key,{kind,id,record:{position,value:structuredClone(value)}});
  };
  for(const kind of SQ_ARRAYS){
   let max=-1;

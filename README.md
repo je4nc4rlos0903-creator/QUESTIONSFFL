@@ -2,6 +2,22 @@
 
 Plataforma pessoal de resolução de questões, importação de PDFs e materiais, simulados, revisão e estatísticas. Funciona em modo local e sincroniza dados privados com uma conta Supabase quando conectado.
 
+## StudyQuest 1.0.0
+
+- **Plano de estudo:** configure minutos, dias e data de prova. O planejamento diário prioriza revisões vencidas, erros, questões não resolvidas e temas com menor taxa de acerto; evita repetir a mesma regra quando há alternativas. A meta é indicativa, calculada pelo tempo disponível e pelo histórico recente. Escolha PMPE ou somente seu banco pessoal. Salve ou inicie o caderno sem importar todo o catálogo.
+- **Edital verticalizado:** 60 tópicos da configuração PMPE já existente, com marcação manual de estudo, cobertura, última tentativa corrigida por questão, amostra e pendências. Use o modo pessoal para outros concursos. A taxa não mede domínio absoluto nem probabilidade de aprovação.
+- **Simulados:** seleção semanal sob demanda, com perfil histórico PMPE/AOCP (60 itens) ou banco pessoal; preserva cotas por disciplina, permite priorizar pontos fracos, níveis e evita repetir semanas anteriores quando possível. Os simulados recombinam o banco existente, não criam questões inéditas. O cronômetro, cartão-resposta e boletim anteriores continuam disponíveis.
+- **Revisões, flashcards e estatísticas:** opção de agendar erros automaticamente a partir dos intervalos existentes; flashcards dos erros e dúvidas com gabarito válido, autoavaliação para agendar sem criar tentativas; motivo do erro informado manualmente; comparação da semana atual e anterior, tentativas, dias e tempo registrado.
+- **Controle de qualidade:** verifica estrutura, gabarito, opções repetidas, duplicidade exata, similaridade aproximada, sinais de extração/classificação e divergência entre dificuldade e histórico individual. Inclui catálogo sob demanda. Sinalizações pessoais suspendem a seleção automática sem apagar a questão. Não confirma o mérito jurídico, não corrige gabaritos silenciosamente e não faz fusão automática. A reclassificação periódica anterior continua funcionando com o app aberto.
+- **Biblioteca jurídica:** 14 diplomas e 350 referências didáticas (paráfrases), links oficiais já utilizados no catálogo, busca, artigos marcados, notas, data manual de conferência e prática por dispositivo. O aluno pode colar trechos de lei seca para consulta offline; não há texto integral pré-carregado nem atualização legislativa automática. O material requer verificação na fonte vigente.
+- **Importação:** conserva as heurísticas anteriores, acrescenta detecção conservadora de colunas desiguais quando a detecção antiga não encontra duas colunas, suporte a rótulo “Nº da questão”, diagnóstico de cobertura/ OCR e novas tentativas após falha transitória do OCR. A revisão de alternativas e gabaritos permanece obrigatória para itens incompletos; nenhum extrator garante fidelidade total.
+- **Exportação:** em banco e cadernos, exportação de até 300 questões por arquivo (prova, cartão ou gabarito comentado), sem dados de histórico/notas. O layout PMPE anterior continua disponível. Imagens já anexadas ao registro são usadas; figuras ausentes devem ser conferidas no PDF original.
+- **Instalação e dados:** PWA com ícones PNG, instruções de instalação, verificador estrutural de backup sem restauração, registro da última solicitação de backup e otimizações locais de busca e comparação incremental da nuvem. A autenticação, RLS, SQL e IDs existentes não mudam. Os novos dados ficam em campos opcionais do perfil e das flags, usando o mesmo mecanismo de sincronização; os 6.240 itens prontos continuam disponíveis.
+
+Testes: `node tests/test-learning-v1.mjs` e `python tests/test-learning-browser.py` (Playwright + Chromium; use `CHROMIUM_PATH` se necessário). Teste de nuvem simulado; não é preciso login de produção. Para PDF, use a versão do leitor incorporado (PDF.js 5.6.205), informe `PDFJS_DIR` e use apenas arquivos autorizados. A instalação e a preparação offline dependem do navegador e de espaço local; o site não executa rotinas quando está fechado.
+
+**Rollback:** em caso de regressão, fixe o último deploy estável 0.17 ou reverta o merge de 1.0 via novo PR, sem reset/force push, sem restaurar banco de dados e sem apagar dados locais. Os campos novos são opcionais. Exporte backup antes de uma restauração manual; a versão antiga pode não exibir as novas informações.
+
 ## Uso
 
 Abra o site publicado na Vercel ou GitHub Pages. O primeiro acesso precisa de internet; depois que os recursos e os dados necessários estiverem no dispositivo, o modo local permite estudar offline. O login e a sincronização exigem conexão. Use sempre o mesmo endereço e perfil do navegador.
@@ -49,7 +65,7 @@ node tests/test-study-plan.mjs
 node tests/test-shell.mjs
 node tests/test-cloud.mjs
 node tests/test-errors.mjs
-node --check assets/sq-app-v15.js
+node --check assets/sq-app-v1.js
 node tests/test-review-table.mjs
 node tests/test-answer-sheet.mjs
 node tests/test-pdf-formats.mjs

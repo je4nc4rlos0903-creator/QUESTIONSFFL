@@ -27,6 +27,31 @@ function recognizeStart(line){
   let m=line.match(qStart);return m?{n:Number(m[1]||m[3]),rest:(m[2]||m[4]||'').trim()}:null;
 }
 function joinItems(items){let out='',right=-Infinity;for(let item of items){if(out&&item.x-right>Math.max(1,item.h*.11)&&!out.endsWith(' ')&&!item.text.startsWith(' '))out+=' ';out+=item.text;right=Math.max(right,item.x+item.w)}return out.replace(/\s+/g,' ').trim()}
+// Off-centre gutter detection: require strong evidence from both columns,
+// and keep the old centre split unless a genuinely better gutter exists.
+function pdfColumnGutter(rows,width,anchors,split){
+ const mid=width*.5;
+ if(split||anchors.length<4)return {split,gutter:mid};
+ const evidence=at=>{
+  let both=0,cross=0,left=0,right=0;
+  for(const row of rows){
+   const usable=row.items.filter(t=>t.text.trim().length>=3&&t.w>1);
+   const l=usable.some(t=>t.x<at-5&&t.x+t.w<=at+4),r=usable.some(t=>t.x>=at-3&&t.x<width*.83);
+   if(l)left++;if(r)right++;if(l&&r)both++;
+   if(usable.some(t=>t.x<at-8&&t.x+t.w>at+8))cross++;
+  }
+  const al=anchors.filter(x=>x<at-width*.08).length,ar=anchors.filter(x=>x>=at-3&&x<width*.8).length;
+  return {both,cross,left,right,al,ar,score:both*2+Math.min(left,right)*.4-cross*4};
+ };
+ const center=evidence(mid);let best={...center,at:mid};
+ for(let f=.40;f<=.60;f+=.01){
+  const at=width*f,e=evidence(at);
+  if(e.left<6||e.right<6||e.both<4||e.cross>Math.max(2,rows.length*.06)||e.al<2||e.ar<2)continue;
+  if(e.score>best.score+1)best={...e,at};
+ }
+ const improved=Math.abs(best.at-mid)>width*.015&&best.score>=center.score+6;
+ return {split:split||improved,gutter:improved?best.at:mid};
+}
 function pageLines(items,width,page,height=842){const rows=rowLines(items.filter(o=>!(o.str&&/^\d{1,4}$/.test(o.str.trim())&&Math.abs(Number(o.str.trim())-page)<=5&&o.transform[5]<height*.15&&(o.transform[4]<width*.085||o.transform[4]>width*.90)&&!items.some(a=>/^[A-E]$/i.test(a.str?.trim())&&Math.abs(a.transform[5]-o.transform[5])<=3&&a.transform[4]>o.transform[4]&&a.transform[4]-o.transform[4]<width*.15))));let anchors=[];const judgmentPage=rows.some(r=>r.items.some(t=>/\bjulgue\b/i.test(t.text))&&/\bjulgue\b.{0,160}\bitens?\b/i.test(joinItems(r.items)));for(let r of rows){let seq=r.items;for(let i=0;i<seq.length;i++){if(recognizeStart(seq[i].text.trim())||judgmentPage&&/^\d{1,5}\s+[A-ZÀ-Ö]/.test(seq[i].text.trim())||(bareNum.test(seq[i].text.trim())&&seq[i].y>height*.10&&seq[i].y<height*.94&&seq[i].x>width*.07&&seq[i].x<width*.8&&(seq.length===1||seq.some(t=>t.x>width*.47&&bareNum.test(t.text.trim()))))||(/^quest[ãa]o$/i.test(seq[i].text.trim())&&seq[i+1]&&bareNum.test(seq[i+1].text)))anchors.push(seq[i].x)}}
 let left=anchors.filter(x=>x<width*.35),right=anchors.filter(x=>x>width*.47&&x<width*.8),split=left.length>=1&&right.length>=1;
  // Text-heavy continuation pages can have no numbered anchors on one side.
@@ -36,7 +61,9 @@ let left=anchors.filter(x=>x<width*.35),right=anchors.filter(x=>x>width*.47&&x<w
   for(let r of rows){let a=r.items.filter(t=>t.text.trim().length>=4);if(a.some(t=>t.x<width*.35))lc++;if(a.some(t=>t.x>=mid&&t.x<width*.65))rc++;if(a.some(t=>t.x<mid-12&&t.x+t.w>mid+12))cross++}
   split=lc>=6&&rc>=6&&cross<=Math.max(2,rows.length*.075);
  }
-let groups=split?[rows.map(r=>({...r,items:r.items.filter(t=>t.x<width*.5)})),rows.map(r=>({...r,items:r.items.filter(t=>t.x>=width*.5)}))]:[rows];
+const layout=pdfColumnGutter(rows,width,anchors,split);split=layout.split;
+const gutter=layout.gutter;
+let groups=split?[rows.map(r=>({...r,items:r.items.filter(t=>t.x<gutter)})),rows.map(r=>({...r,items:r.items.filter(t=>t.x>=gutter)}))]:[rows];
 let result=[];for(let group of groups){for(let r of group){if(!r.items.length)continue;let text=joinItems(r.items);if(text){
  let x=Math.min(...r.items.map(t=>t.x)),prev=result.at(-1);
  // A superscript/shifted marker near a footer can be emitted on its own
@@ -47,7 +74,7 @@ let result=[];for(let group of groups){for(let r of group){if(!r.items.length)co
 }}}
 return result}
 async function extractPDF(pdf,progress=()=>{},options={}){
- let lines=[],pages=[],withText=0,engine=null,initFailed=false;
+ let lines=[],pages=[],withText=0,engine=null,initFailed=false,ocrFailures=0;
  const ocrPages=[],ocrFailed=[],mode=options.ocrMode||'auto',signal=options.signal;
  const enabled=mode!=='off'&&typeof ocrAvailable==='function'&&ocrAvailable();
  try{
@@ -65,12 +92,13 @@ async function extractPDF(pdf,progress=()=>{},options={}){
      if(!engine){notify('Carregando motor em português…');engine=await createLocalOcr(signal,notify)}
      const result=await recognizeOcrPage(page,p,view,engine,signal,notify,!!options.keyMode);
      const original=ocrTextProfile(l,!!options.keyMode),suspect=shouldOcrPage(l,'auto',!!options.keyMode);
+     ocrFailures=0;
      if(result.lines.length&&result.confidence>=45&&(suspect||result.profile.quality>original.quality*1.12)){
       l=result.lines;ocrPages.push({page:p,confidence:result.confidence});
      }else if(suspect)ocrFailed.push(p);
     }catch(e){
      if(signal?.aborted||e.name==='AbortError')throw e;
-     ocrFailed.push(p);initFailed=true;
+     ocrFailed.push(p);ocrFailures++;initFailed=!engine||ocrFailures>=3;
      if(engine){await engine.stop();engine=null}
     }
    }
@@ -147,7 +175,7 @@ function analyzeKeyText(text,options={}){
   if(requestedVariant&&variant&&variant!==requestedVariant)return;
   const prev=observations.get(n);if(!prev||rank>prev.rank)observations.set(n,{rank,values:new Set([v])});else if(rank===prev.rank)prev.values.add(v);
  };
- const stripNumLabel=s=>s.replace(/^\s*(?:QUEST[ÃÕA]O(?:ES)?|QUEST[ÕO]ES|ITEM|ITENS|N[º°o.]|N[ÚU]MERO(?:S)?)\s*[:|;]?\s*/i,'');
+ const stripNumLabel=s=>s.replace(/^\s*(?:QUEST[ÃÕA]O(?:ES)?|QUEST[ÕO]ES|ITEM|ITENS|N[º°o.]|N[ÚU]MERO(?:S)?)(?:\s+(?:DA|DO|DAS|DOS)\s+(?:QUEST[ÃA]O|QUEST[ÕO]ES|ITEM|ITENS))?\s*[:|;]?\s*/i,'');
  const stripAnsLabel=s=>s.replace(/^\s*(?:GABARITOS?(?:\s+(?:OFICIAIS?|DEFINITIVOS?|PRELIMINARES?|FINAIS?))?|RESPOSTAS?(?:\s+CORRETAS?)?|LETRAS?|ALTERNATIVAS?)\s*[:|;]?\s*/i,'');
  const tokens=s=>s.replace(/^\|+|\|+$/g,'').split(/[\s|;,]+/).filter(Boolean);
  const numberTokens=s=>{let a=tokens(stripNumLabel(s));return a.length&&a.every(x=>/^\d{1,5}[.)]?$/.test(x))?a.map(x=>parseInt(x,10)):null};
@@ -750,7 +778,7 @@ else{
  if(duplicates.length)warnings.push('Há '+duplicates.length+' numeração(ões) repetida(s). Confira a separação.');
  if(extracted.withText<pdf.numPages)warnings.push('Algumas páginas não forneceram texto suficiente. Confira se faltam questões.');
 }
-Object.assign(d,{busy:false,questions,key,idx:0,originalPage:questions[0].page,sourceKind:'pdf',warning:warnings.join(' ')});
+Object.assign(d,{busy:false,questions,key,idx:0,originalPage:questions[0].page,sourceKind:'pdf',warning:warnings.join(' '),extractionQuality:{pages:pdf.numPages,textPages:extracted.withText,ocr:extracted.ocrPages?.length||0,weakOcr:extracted.ocrPages?.filter(x=>x.confidence<85).length||0,failedOcr:extracted.ocrFailed?.length||0,columns:extracted.pages.filter(p=>p.some(l=>l.split)).length,keyPages:keyFile?'Gabarito separado consultado':'Gabarito no próprio PDF ou manual'}});
  return d;
  }catch(e){if(pdf)await pdf.destroy().catch(()=>{});d.pdf=null;throw e}
  finally{if(!keepPreview&&d.pdf){await d.pdf.destroy().catch(()=>{});d.pdf=null;}}
@@ -814,3 +842,5 @@ async function publishDraft(options={}){
 let sourcePDF=null;
 async function sourceModal(q){let d=docBy(q.documentId);if(!d)return toast('Esta questão não tem PDF original.');modal('PDF original — '+d.name,'<div class="row between"><button class="btn sm" data-action="src-prev">'+ico('back')+' Página anterior</button><span class="muted" id="src-label"></span><button class="btn sm" data-action="src-next">Próxima '+ico('arrow')+'</button></div><div class="pdf-view source-holder" id="src-pdf"><div class="spinner"></div></div><p class="muted" style="margin-top:10px">Página de origem indicada pelo importador; confira também as páginas vizinhas.</p>',true);try{if(sourcePDF?.pdf)await sourcePDF.pdf.destroy();let blob=await getPdf(d.id);if(!blob)throw new Error('Arquivo original não encontrado no armazenamento local.');let pdf=await loadPDF(blob);sourcePDF={pdf,page:q.page||1};renderSource()}catch(e){let x=$('#src-pdf');if(x)x.textContent=e.message}}
 function renderSource(){if(!sourcePDF||!$('#src-pdf'))return;$('#src-label').textContent='Página '+sourcePDF.page+' de '+sourcePDF.pdf.numPages;showPdfPage(sourcePDF.pdf,sourcePDF.page,$('#src-pdf'))}
+
+function pdfExtractionPanel(d){const x=d?.extractionQuality;if(!x)return '';const total=d.questions.length,answered=d.questions.filter(q=>q.answer).length;return '<details class="panel small" style="margin-top:12px"><summary>Diagnóstico da extração · '+x.textPages+'/'+x.pages+' páginas com texto · '+answered+'/'+total+' gabaritos</summary><div class="stack" style="margin-top:10px"><small>Colunas detectadas: '+x.columns+' página(s). OCR: '+x.ocr+' página(s), '+x.weakOcr+' de baixa confiança, '+x.failedOcr+' não reconhecida(s) com segurança.</small><small>'+esc(x.keyPages)+'; cobertura de gabarito: '+pct(answered,total)+'% (não é uma medida de exatidão). Compare a fonte original e anexe páginas com imagens ou fórmulas não extraídas.</small></div></details>'}

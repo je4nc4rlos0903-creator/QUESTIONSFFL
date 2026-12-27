@@ -52,7 +52,14 @@ function save(){if(!dbOK)return Promise.resolve(false);const snapshot=structured
 function putPdf(docId,blob){return dbOp('pdfs','readwrite',os=>os.put(blob,docId))}
 async function getPdf(docId){const b=await dbOp('pdfs','readonly',os=>os.get(docId));return b||(typeof sqCloudReadPdf==='function'?await sqCloudReadPdf(docId):null)}
 function delPdf(docId){return dbOp('pdfs','readwrite',os=>os.delete(docId))}
-const qBy=id=>S.questions.find(q=>q.id===id); const nbBy=id=>S.notebooks.find(n=>n.id===id); const docBy=id=>S.documents.find(d=>d.id===id);
+let sqQuestionLookup={list:null,length:0,index:new Map()};
+function qBy(id){
+ const list=S.questions,c=sqQuestionLookup;
+ if(c.list!==list||c.length!==list.length){c.list=list;c.length=list.length;c.index=new Map(list.map((q,i)=>[q.id,i]))}
+ let i=c.index.get(id);
+ if(i===undefined||list[i]?.id!==id){i=list.findIndex(q=>q.id===id);if(i<0){c.index.delete(id);return undefined}c.index.set(id,i)}
+ return list[i];
+} const nbBy=id=>S.notebooks.find(n=>n.id===id); const docBy=id=>S.documents.find(d=>d.id===id);
 function attemptsFor(qid){return S.attempts.filter(a=>a.qid===qid)}
 function status(qid){const a=attemptsFor(qid).at(-1);return !a?'new':a.correct===true?'correct':a.correct===false?'wrong':'ungraded'}
 function mark(qid){return S.flags[qid]||{}}
@@ -64,12 +71,20 @@ function labels(q){return [q.subject,q.topic,q.subtopic,q.board,q.year,q.difficu
 function qTitle(q){return q.number?'Questão '+q.number:'Questão'}
 function renderContent(s){return esc(s).replace(/\n/g,'<br>')}
 function normalize(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()}
+const sqSearchCache=new WeakMap();
+function sqQuestionSearchText(q){
+ const raw=[q.statement,q.number,q.board,q.subject,q.topic,q.subtopic,q.legalProvision,q.sourceRef,...q.alternatives.map(a=>a.content)].join(' ');
+ const cached=sqSearchCache.get(q);if(cached?.raw===raw)return cached.text;
+ const text=normalize(raw);sqSearchCache.set(q,{raw,text});return text;
+}
 function filterQuestions(f={},list=S.questions,state=S){
-const latest=new Map();if(f.status&&f.status!=='all'&&f.status!=='doubt')for(const a of state.attempts)latest.set(a.qid,a);
+const search=normalize(f.search||'');const latest=new Map();if(f.status&&f.status!=='all'&&f.status!=='doubt')for(const a of state.attempts)latest.set(a.qid,a);
 const filteredStatus=qid=>{const a=latest.get(qid);return !a?'new':a.correct===true?'correct':a.correct===false?'wrong':'ungraded'};
 return list.filter(q=>{for(let k of ['subject','topic','subtopic','board','year','difficulty','documentId'])if(f[k]){if(f[k]==='__missing__'){if(String(q[k]??'').trim())return false;}else if(String(q[k]??'')!==String(f[k]))return false;}
 if(f.status&&f.status!=='all'){if(f.status==='doubt'){if(!state.flags?.[q.id]?.doubt)return false}else if(filteredStatus(q.id)!==f.status)return false;}
-if(f.search&&!normalize([q.statement,q.number,q.board,q.subject,q.topic,q.subtopic,...q.alternatives.map(a=>a.content)].join(' ')).includes(normalize(f.search)))return false;return true})}
+if(f.legalPack&&typeof learningLegalPack==='function'&&learningLegalPack(q)!==f.legalPack)return false;
+if(f.article){const n=String(f.article).trim().match(/^(?:art\.?\s*)?(\d{1,5})$/i)?.[1];if(!n||!new RegExp('(?:Art\\.?|Artigo)\\s*'+n+'(?!\\d)','i').test([q.legalProvision,q.sourceRef,q.statement].join(' ')))return false;}
+if(search&&!sqQuestionSearchText(q).includes(search))return false;return true})}
 // Errors are derived from immutable attempts. No duplicate question records
 // and no extra persistence table are needed for a daily or thematic notebook.
 function attemptDay(at){let d=new Date(at||'');return Number.isFinite(d.getTime())?day(d):''}
@@ -162,6 +177,6 @@ function fileDownload(blob,name){const a=document.createElement('a');a.href=URL.
 async function blobToBase64(blob){return await new Promise((res,rej)=>{const reader=new FileReader();reader.onload=()=>res(reader.result.split(',')[1]);reader.onerror=()=>rej(reader.error);reader.readAsDataURL(blob)})}
 function b64toBytes(s){return Uint8Array.from(atob(s),c=>c.charCodeAt(0))}
 function safeImg(x){return typeof x==='string'&&/^data:image\/(png|jpeg|webp);base64,[a-zA-Z0-9+/=]+$/.test(x)?x:''}
-async function exportBackup(){try{await persist;let snapshot=structuredClone(S),pdfs={},missing=[];for(let d of snapshot.documents){try{let b=await getPdf(d.id);if(b)pdfs[d.id]=await blobToBase64(b);else missing.push(d.name)}catch{missing.push(d.name)}}if(missing.length&&!confirm(missing.length+' PDF(s) originais não estão disponíveis. Exportar o restante dos dados e questões mesmo assim?'))return;fileDownload(new Blob([JSON.stringify({format:'studyquest-backup',version:1,state:snapshot,pdfs,missingPdfs:missing})],{type:'application/json'}),'StudyQuest-backup-'+day()+'.json');toast('Backup exportado. Guarde este arquivo em local seguro.')}catch(e){toast('Falha ao exportar: '+e.message)}}
+async function exportBackup(){const state=S;try{await persist;if(S!==state)return toast('Conta alterada; exportação cancelada.');let snapshot=structuredClone(state),pdfs={},missing=[];for(let d of snapshot.documents){if(S!==state||typeof cloudSwitching!=='undefined'&&cloudSwitching)return toast('Conta alterada; exportação cancelada.');try{let b=await getPdf(d.id);if(b)pdfs[d.id]=await blobToBase64(b);else missing.push(d.name)}catch{missing.push(d.name)}}if(S!==state||typeof cloudSwitching!=='undefined'&&cloudSwitching)return toast('Conta alterada; exportação cancelada.');if(missing.length&&!confirm(missing.length+' PDF(s) originais não estão disponíveis. Exportar o restante dos dados e questões mesmo assim?'))return;fileDownload(new Blob([JSON.stringify({format:'studyquest-backup',version:1,state:snapshot,pdfs,missingPdfs:missing})],{type:'application/json'}),'StudyQuest-backup-'+day()+'.json');if(typeof learningPrefs==='function'){const p=learningPrefs();S.profile.learning={...p,backupAt:now()};save()}toast('Backup exportado. Guarde este arquivo em local seguro.')}catch(e){toast('Falha ao exportar: '+e.message)}}
 function validBackup(data){const s=data?.state;if(data?.format!=='studyquest-backup'||data.version!==1||!s||s.version!==1)return false;for(let k of ['questions','documents','notebooks','attempts','results'])if(!Array.isArray(s[k]))return false; if(!s.profile||!Array.isArray(s.profile.intervals)||!s.profile.intervals.length||!s.profile.intervals.every(n=>Number.isInteger(n)&&n>0))return false;if(!s.notes||!s.flags||!s.reviews)return false;return s.questions.every(q=>typeof q.id==='string'&&typeof q.statement==='string'&&Array.isArray(q.alternatives)&&q.alternatives.every(a=>keys.includes(a.label)&&typeof a.content==='string'))&&s.documents.every(d=>typeof d.id==='string'&&typeof d.name==='string')&&s.notebooks.every(n=>typeof n.id==='string'&&Array.isArray(n.qids))&&s.attempts.every(a=>typeof a.qid==='string');}
 async function restoreBackup(file){try{let data=JSON.parse(await file.text());if(!validBackup(data))throw new Error('Arquivo incompatível ou corrompido.');if(typeof cloudBusy!=='undefined'&&(cloudBusy||cloudSwitching))return toast('Aguarde a sincronização terminar antes de restaurar.');if(!confirm('Restaurar este backup substituirá seus dados atuais'+(typeof cloudSession!=='undefined'&&cloudSession?' DESTA CONTA e sincronizará as alterações na nuvem':'')+'. Deseja continuar?'))return;let decoded=[];for(let d of data.state.documents){if(data.pdfs?.[d.id]||(typeof sqPathForUser==='function'&&!sqPathForUser(d.cloudPdf)))delete d.cloudPdf;if(data.pdfs?.[d.id])decoded.push([d.id,new Blob([b64toBytes(data.pdfs[d.id])],{type:'application/pdf'})])}await persist;await new Promise((res,rej)=>{let tx=db.transaction(['app','pdfs'],'readwrite'),pdf=tx.objectStore('pdfs');pdf.clear();for(let [k,b] of decoded)pdf.put(b,k);tx.objectStore('app').put(data.state,'state');tx.oncomplete=res;tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error||Error('Restauração cancelada'))});S=data.state;closeModal();go('dashboard');toast('Backup restaurado com sucesso.')}catch(e){toast('Não foi possível restaurar: '+e.message)}}
