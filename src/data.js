@@ -94,11 +94,12 @@ function attemptHistoryIndex(attempts){
   let h=index.get(a.qid);if(!h){h={latest:null,graded:null,wrong:0,correct:0,lastWrong:'',wrongDays:new Map()};index.set(a.qid,h)}
   h.latest=a;
   if(a.correct===true){h.graded=a;h.correct++}
-  else if(a.correct===false){h.graded=a;h.wrong++;const d=attemptDay(a.at);if(d){h.wrongDays.set(d,(h.wrongDays.get(d)||0)+1);if(d>h.lastWrong)h.lastWrong=d}}
+  if(a.reverse&&(a.guessed||a.correct===false)&&a.reverseNote)h.reverseMiss=a;
+  if(a.correct===false){h.graded=a;h.wrong++;const d=attemptDay(a.at);if(d){h.wrongDays.set(d,(h.wrongDays.get(d)||0)+1);if(d>h.lastWrong)h.lastWrong=d}}
  }
  return index;
 }
-function isErrorPending(qid,index,flags){return index.get(qid)?.graded?.correct===false||!!flags?.[qid]?.doubt}
+function isErrorPending(qid,index,flags){return !!index.get(qid)?.graded?.guessed||index.get(qid)?.graded?.correct===false||!!flags?.[qid]?.doubt}
 function errorCounts(state=S,index=attemptHistoryIndex(state.attempts)){
  const counts={pending:0,recovered:0,repeated:0,history:0};
  for(const q of state.questions){
@@ -137,16 +138,19 @@ function errorRows(f={},state=S,index=attemptHistoryIndex(state.attempts),today=
   if(!['subject','topic','subtopic','difficulty'].every(k=>!f[k]||(f[k]==='__missing__'?!String(q[k]||'').trim():String(q[k]||'')===f[k])))continue;
   const h=index.get(q.id),doubt=!!state.flags?.[q.id]?.doubt,pending=isErrorPending(q.id,index,state.flags),wrong=h?.wrong||0;
   if(mode==='pending'&&!pending||mode==='history'&&!wrong||mode==='recovered'&&(!wrong||pending||h?.graded?.correct!==true)||mode==='doubt'&&!doubt)continue;
+  if(f.reason&&(f.reason==='guess'?!h?.graded?.guessed:(state.flags[q.id]?.errorReason?.type||'none')!==f.reason))continue;
   if(wrong<Math.max(0,Number(f.minErrors)||0))continue;
   const wrongDates=[...(h?.wrongDays||[])].filter(([d])=>inside(d));
+  const guessDate=pending&&h?.graded?.guessed?attemptDay(h.graded.at):'';
   const doubtDate=doubt?attemptDay(state.flags[q.id].doubtAt):'';
   // The day filter matches any wrong attempt in the selected range, even
   // when the same question was missed again later. Unknown dates stay unknown.
   let matchWrong=wrongDates.reduce((n,[,c])=>n+c,0);
-  if(dated&&(mode==='doubt'?!inside(doubtDate):!matchWrong&&!(mode==='pending'&&inside(doubtDate))))continue;
+  if(dated&&(mode==='doubt'?!inside(doubtDate):!matchWrong&&!(mode==='pending'&&(inside(doubtDate)||inside(guessDate)))))continue;
   if(!dated)matchWrong=wrong;
   const latest=wrongDates.reduce((d,[v])=>v>d?v:d,'');
-  const date=mode==='doubt'?doubtDate:mode==='pending'&&inside(doubtDate)&&doubtDate>latest?doubtDate:latest||(!dated?h?.lastWrong:'')||'';
+  let date=mode==='doubt'?doubtDate:mode==='pending'&&inside(doubtDate)&&doubtDate>latest?doubtDate:latest||(!dated?h?.lastWrong:'')||'';
+  if(mode==='pending'&&inside(guessDate)&&guessDate>date)date=guessDate;
   rows.push({q,wrong,matchWrong,correct:h?.correct||0,pending,doubt,date,lastWrong:h?.lastWrong||''});
  }
  const label=r=>f.group==='day'?(r.date||'Sem data registrada'):f.group==='subject'?(r.q.subject||'Sem disciplina'):f.group==='topic'?((r.q.subject||'Sem disciplina')+' / '+(r.q.topic||'Sem assunto')):'';

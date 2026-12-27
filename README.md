@@ -1,5 +1,15 @@
 # StudyQuest — QUESTIONSFFL
 
+## 1.1.0 — Estudo Reverso e memória
+
+- No menu **Estudo Reverso**, selecione matéria, tópico e 10, 15 ou 20 questões. O cronômetro é opcional e mede tempo corrido desde a abertura, inclusive pausas. O banco pessoal e o catálogo fornecem itens válidos. O bloco pode ser menor quando faltam itens distintos. Confira o tópico ou artigo escolhido antes de iniciar.
+- Marque **Acertei no chute / Sem certeza** antes de confirmar. O acerto real do bloco divide acertos seguros pelas respostas corrigidas. Abaixo de 50%, o boletim recomenda 15 minutos de teoria. Itens em branco aparecem à parte. A estatística geral preserva o acerto objetivo. O caderno trata o chute como pendência até um acerto seguro, sem apagar dúvidas manuais.
+- Erros e chutes geram revisão em 1 dia. Ao acertar com segurança na data de revisão, os próximos intervalos são 7, 14 e 30 dias, mantendo 30 no último nível. Errar ou chutar reinicia a sequência. A nota curta fica na tentativa. O painel mostra a explicação e a referência cadastradas, com destaques de termos de atenção. Confira a fonte se houver dúvida ou faltar explicação.
+- **Flashcards → Questões acertadas** oferece filtros por dificuldade, tempo desde o último acerto e assunto. O painel inicial indica o assunto prioritário. Sem agendamento explícito, o primeiro prazo sugerido é de 3 dias para difíceis, 7 para médias ou sem classificação e 14 para fáceis. A autoavaliação agenda uma nova revisão e não acrescenta respostas ao histórico.
+- **Caderno de erros** permite filtrar por motivo e abrir os flashcards da seleção. **Revisões** mostra os agendamentos dos próximos sete dias. **Conferir pendências** permite voltar a questões em branco ou com dúvida antes da entrega do simulado, sem revelar respostas.
+- Sem alteração de SQL ou autenticação. Novos campos opcionais na sessão, tentativas, revisões e resultados. Teste local com Playwright e Chromium em `tests/test-reverse.py`. Para reverter, restaure o deploy 1.0 ou reverta o PR sem apagar o armazenamento. Finalize blocos ativos antes de voltar à versão anterior.
+
+
 Plataforma pessoal de resolução de questões, importação de PDFs e materiais, simulados, revisão e estatísticas. Funciona em modo local e sincroniza dados privados com uma conta Supabase quando conectado.
 
 ## StudyQuest 1.0.0
