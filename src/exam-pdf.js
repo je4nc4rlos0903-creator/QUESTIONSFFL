@@ -58,32 +58,36 @@ async function renderExamPdf(questions,meta,kind,deps){
   rect(p,0,H-12,W,12,green);txt(p,'StudyQuest',M,H-38,strong,13,navy);
   txt(p,label,M,H-57,normal,9,muted);txt(p,code,W-M-normal.widthOfTextAtSize(code,9),H-38,normal,9,muted);rule(p,M,H-68,W-2*M);
  }
- const groups=PMPE_GROUPS.map(([group])=>({group,count:questions.filter(q=>(pmpeTopic(q)?.group||q.group||q.subject)===group).length})).filter(r=>r.count);
+ const generic=!!meta.generic,groupFor=q=>generic?(q.subject||'Sem disciplina'):(pmpeTopic(q)?.group||q.group||q.subject||'Questões');
+ const counts=new Map();for(const q of questions){const g=groupFor(q);counts.set(g,(counts.get(g)||0)+1)}
+ const groups=generic?[...counts].map(([group,count])=>({group,count})):PMPE_GROUPS.map(([group])=>({group,count:counts.get(group)||0})).filter(r=>r.count);
+ const keyLabel=q=>q.answer==='X'?'Anulada':q.answer&&q.alternatives.some(a=>a.label===q.answer&&a.content.trim())?q.answer:'Sem gabarito';
  function cover(){
   const p=newPage();
   rect(p,0,H-242,W,242,navy);rect(p,0,H-12,W,12,green);
   txt(p,'STUDYQUEST  /  PREPARAÇÃO PARA CONCURSOS',M,H-54,strong,10,white);
-  txt(p,'PMPE • SOLDADO',M,H-106,strong,26,white);
-  txt(p,'Simulado de treinamento',M,H-145,strong,22,white);
-  txt(p,'Inspirado no formato AOCP · Material não oficial',M,H-177,normal,11,white);
+  txt(p,generic?'CADERNO PERSONALIZADO':'PMPE • SOLDADO',M,H-106,strong,generic?24:26,white);
+  txt(p,generic?'Questões para estudo':'Simulado de treinamento',M,H-145,strong,22,white);
+  if(generic){const t=lines(title,normal,11,W-2*M);t.slice(0,2).forEach((l,i)=>txt(p,l,M,H-175-i*13,normal,11,white))}else txt(p,'Inspirado no formato AOCP · Material não oficial',M,H-177,normal,11,white);
   txt(p,code,M,H-208,normal,11,white);
   let y=H-272;
   txt(p,'CANDIDATO(A)',M,y,strong,9,muted);rule(p,M,y-23,W-2*M,muted);
   y-=53;txt(p,'DATA',M,y,strong,9,muted);rule(p,M,y-22,180,muted);
   txt(p,'TEMPO SUGERIDO',M+230,y,strong,9,muted);txt(p,meta.minutes?meta.minutes+' minutos':'Livre',M+230,y-21,strong,14,navy);
   y-=59;txt(p,'COMPOSIÇÃO DA PROVA',M,y,strong,11,green);y-=23;
-  for(const r of groups){rect(p,M,y-8,W-2*M,25,paper);txt(p,r.group,M+10,y,strong,10,navy);txt(p,String(r.count),W-M-35,y,strong,10,navy);y-=28}
+  for(const r of (generic?groups.slice(0,6):groups)){rect(p,M,y-8,W-2*M,25,paper);txt(p,generic?r.group.slice(0,65):r.group,M+10,y,strong,10,navy);txt(p,String(r.count),W-M-35,y,strong,10,navy);y-=28}
+  if(generic&&groups.length>6){txt(p,'Mais '+(groups.length-6)+' disciplina(s)',M+10,y,strong,9,muted);y-=22}
   y-=2;txt(p,'TOTAL: '+questions.length+' QUESTÕES OBJETIVAS',M,y,strong,12,navy);y-=26;
-  y=textLines(p,'Nível: '+(meta.difficulty==='mixed'?'Misto (estimativa pedagógica)':meta.difficulty||'Variado')+' · '+(meta.profile==='historic'?'Perfil temático inspirado na prova anterior':'Distribuição de treino por edital'),M,y,W-2*M,normal,10,14,muted);
+  y=textLines(p,generic?'Treino personalizado • questões na ordem selecionada':'Nível: '+(meta.difficulty==='mixed'?'Misto (estimativa pedagógica)':meta.difficulty||'Variado')+' · '+(meta.profile==='historic'?'Perfil temático inspirado na prova anterior':'Distribuição de treino por edital'),M,y,W-2*M,normal,10,14,muted);
   y-=9;txt(p,'INSTRUÇÕES',M,y,strong,11,green);y-=18;
-  for(const note of ['Cada questão apresenta cinco alternativas, com uma resposta correta.','Marque apenas uma alternativa no cartão-resposta.','O gabarito é fornecido em arquivo separado.','Este caderno não é uma prova oficial e não inclui redação.'])y=textLines(p,'• '+note,M,y,W-2*M,normal,10,14)-4;
+  for(const note of (generic?['Marque apenas uma opção por questão. Certo/Errado: A = Certo, B = Errado.','Gabarito separado; questões anuladas ou sem resposta não contam como erro.','Consulte o PDF original para mídias não anexadas.']:['Cada questão apresenta cinco alternativas, com uma resposta correta.','Marque apenas uma alternativa no cartão-resposta.','O gabarito é fornecido em arquivo separado.','Este caderno não é uma prova oficial e não inclui redação.']))y=textLines(p,'• '+note,M,y,W-2*M,normal,10,14)-4;
   return p;
  }
  function sheet(){
   let p,y;
   const per=60; // 3 blocks ×20; multiple pages for custom larger simulations.
   for(let base=0;base<questions.length;base+=per){
-   p=newPage();header(p,'CARTÃO-RESPOSTA');txt(p,'Marque uma alternativa por questão.',M,H-94,normal,11);
+   p=newPage();header(p,'CARTÃO-RESPOSTA');txt(p,generic?'Marque uma alternativa por questão. C/E: A = Certo, B = Errado.':'Marque uma alternativa por questão.',M,H-94,normal,11);
    const blockW=(W-2*M-16)/3;
    for(let block=0;block<3;block++){
     const x=M+block*(blockW+8);y=H-136;
@@ -94,7 +98,7 @@ async function renderExamPdf(questions,meta,kind,deps){
      const yy=y-24-j*28;
      if(j%2===0)rect(p,x,yy-10,blockW,24,paper);
      txt(p,String(idx+1).padStart(2,'0'),x+7,yy,strong,10,navy);
-     keys.forEach((_,k)=>p.drawCircle({x:x+40+k*20,y:yy+3,size:6,borderWidth:.8,borderColor:muted}));
+     keys.forEach((label,k)=>{if(!generic||questions[idx].alternatives.some(a=>a.label===label&&a.content.trim()))p.drawCircle({x:x+40+k*20,y:yy+3,size:6,borderWidth:.8,borderColor:muted})});
     }
    }
    txt(p,'Identificação: ___________________________________________',M,75,normal,10,muted);
@@ -138,9 +142,9 @@ async function renderExamPdf(questions,meta,kind,deps){
   const label=isKey?'GABARITO COMENTADO':'CADERNO DE QUESTÕES';
   nextColumn(label,true);let group='';
   for(let i=0;i<questions.length;i++){
-   const q=questions[i],g=pmpeTopic(q)?.group||q.group||q.subject||'Questões';
+   const q=questions[i],g=groupFor(q);
    const isNewGroup=g!==group;
-   const num=i+1,rows=[{text:'QUESTÃO '+String(num).padStart(2,'0')+(isKey?'  •  '+q.answer:''),font:strong,size:10,color:green,h:17}];
+   const num=i+1,rows=[{text:'QUESTÃO '+String(num).padStart(2,'0')+(isKey?'  •  '+keyLabel(q):''),font:strong,size:10,color:green,h:17}];
    let im=null;
    if(isKey){
     const answer=q.alternatives.find(a=>a.label===q.answer);
@@ -148,7 +152,7 @@ async function renderExamPdf(questions,meta,kind,deps){
    }else{
     rows.push(...wrapRows(q.statement),{h:4});
     im=await image(q);if(im)rows.push({image:true,h:im.height+11});
-    for(const opt of q.alternatives)rows.push(...wrapRows(opt.label+') '+opt.content,normal,size,4),{h:3});
+    for(const opt of q.alternatives.filter(a=>a.content.trim()))rows.push(...wrapRows(opt.label+') '+opt.content,normal,size,4),{h:3});
    }
    if(isNewGroup){
     const headH=lines(g,strong,10.1,CW-13).length*13+19,questionH=rows.reduce((n,r)=>n+(r.h||lead),0)+12;
@@ -166,7 +170,7 @@ async function renderExamPdf(questions,meta,kind,deps){
    let yy=H-102;txt(p,'Respostas corretas',M,yy,strong,17,navy);yy-=30;
    const cell=(W-2*M)/5;
    for(let i=base;i<Math.min(base+100,questions.length);i++){
-    const j=i-base,x=M+(j%5)*cell,y0=yy-Math.floor(j/5)*29;rect(p,x+1,y0-9,cell-3,25,paper);txt(p,String(i+1).padStart(2,'0')+'  '+questions[i].answer,x+10,y0,strong,11,navy);
+    const j=i-base,x=M+(j%5)*cell,y0=yy-Math.floor(j/5)*29;rect(p,x+1,y0-9,cell-3,25,paper);txt(p,String(i+1).padStart(2,'0')+'  '+keyLabel(questions[i]),x+10,y0,strong,11,navy);
    }
   }
   await content(true);

@@ -31,7 +31,7 @@ function examPool(state,source='all',random=Math.random){
  for(const q of owned){const f=questionFingerprint(q);if(!f)continue;const prior=exact.get(f);if(prior&&questionAnswerIdentity(prior)!==questionAnswerIdentity(q))conflict.add(f);else if(!prior)exact.set(f,q)}
  const candidates=[],seen=new Set(),seenIds=new Set(),attempts=new Set((state.attempts||[]).map(a=>a.qid));
  function add(q,kind){
-  const info=examEligible(q);if(!info||seenIds.has(q.id))return;
+  const info=examEligible(q);if(!info||seenIds.has(q.id)||state.flags?.[q.id]?.qualityReport?.open)return;
   const f=questionFingerprint(q);if(f&&(seen.has(f)||conflict.has(f)))return;
   seenIds.add(q.id);if(f)seen.add(f);
   candidates.push({q,kind,...info,attempted:attempts.has(q.id),rank:random()});
@@ -65,6 +65,11 @@ function planPmpeExam(state,config={},random=Math.random){
  if(counts.length!==6||counts.some(n=>!Number.isInteger(n)||n<0||n>100)||!counts.some(Boolean)||counts.reduce((a,b)=>a+b,0)>180)return {ok:false,error:'Informe de 1 a 180 questões no total, até 100 por grupo.'};
  if(!['mixed',...EXAM_LEVELS].includes(difficulty)||!['edital','historic'].includes(profile)||!['all','personal','catalog'].includes(config.source||'all')||(difficulty==='mixed'&&(weights.length!==3||weights.some(n=>!Number.isFinite(n)||n<0)||!weights.some(Boolean))))return {ok:false,error:'Configuração inválida.'};
  const pool=examPool(state,config.source||'all',random),rows=[],selected=[],shortages=[],deviations=[];
+ const avoid=new Set(config.avoidIds||[]),weak=new Map();
+ if(config.adaptWeak){
+  const byId=new Map(state.questions.map(q=>[q.id,q])),history=attemptHistoryIndex(state.attempts);
+  for(const [qid,h] of history){const t=byId.has(qid)?pmpeTopic(byId.get(qid)):null;if(!t||!h.graded)continue;const a=weak.get(t.id)||{c:0,w:0};if(h.graded.correct)a.c++;else a.w++;weak.set(t.id,a)}
+ }
  PMPE_GROUPS.forEach(([group],g)=>{
   const total=counts[g],goals=examAllocate(total,difficulty==='mixed'?weights:EXAM_LEVELS.map(x=>+(x===difficulty)));
   const list=pool.filter(c=>c.t.group===group),capacity=EXAM_LEVELS.map(l=>list.filter(c=>c.level===l).length);
@@ -86,7 +91,8 @@ function planPmpeExam(state,config={},random=Math.random){
     const b=bucketOf(c),deficit=b<0?0:target[b]-used[b];
     const concept=c.q.subtopic?c.t.id+'|'+c.q.subtopic:null;
     const repeated=(c.q.practiceFactIds||[]).filter(f=>factsUsed.has(f)).length;
-    return (deficit>0?1000+deficit*15:0)-repeated*110+(concept&&!subtopics.has(concept)?80:0)-(topicUses.get(c.t.id)||0)*25+(config.preferNew!==false&&!c.attempted?15:0)+(c.kind==='personal'&&/\bAOCP\b/i.test(c.q.board||'')?4:0)+c.rank;
+    const history=weak.get(c.t.id),need=config.adaptWeak?(1-(history?((history.c+2)/(history.c+history.w+4)):.5))*100:0;
+    return (deficit>0?1000+deficit*15:0)+need-(avoid.has(c.q.id)?600:0)-repeated*110+(concept&&!subtopics.has(concept)?80:0)-(topicUses.get(c.t.id)||0)*25+(config.preferNew!==false&&!c.attempted?15:0)+(c.kind==='personal'&&/\bAOCP\b/i.test(c.q.board||'')?4:0)+c.rank;
    };
    let best=null,bestScore=-Infinity;
    for(const c of remaining){if(c.level!==EXAM_LEVELS[li]||(slot&&bucketOf(c)!==slot.b))continue;const value=score(c);if(value>bestScore){best=c;bestScore=value}}
