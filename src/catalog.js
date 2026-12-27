@@ -84,7 +84,9 @@ function expansionBuild(){
 }
 const PMPE_EXPANSION=expansionBuild();
 const PMPE_LEVEL_CATALOG=difficultyCatalogBuild();
-const PMPE_CATALOG=[...PMPE_INITIAL_CATALOG,...PMPE_EXPANSION,...PMPE_LEVEL_CATALOG];
+const PMPE_LEGAL_CATALOG=legalCatalogBuild();
+const PMPE_CLASSIFIED_CATALOG=[...PMPE_LEVEL_CATALOG,...PMPE_LEGAL_CATALOG];
+const PMPE_CATALOG=[...PMPE_INITIAL_CATALOG,...PMPE_EXPANSION,...PMPE_CLASSIFIED_CATALOG];
 function catalogCoverage(questions=S.questions){
  const counts=new Map(),available=new Map();
  for(const q of PMPE_CATALOG)available.set(q.topicId,(available.get(q.topicId)||0)+1);
@@ -107,15 +109,39 @@ function catalogModal(){
  const coverage=catalogCoverage(), groups=PMPE_GROUPS.map(([group])=>{
   const rows=coverage.filter(t=>t.group===group),pool=PMPE_CATALOG.filter(q=>q.group===group);
   const owned=rows.reduce((n,t)=>n+t.owned,0);
-  return '<section class="panel stack"><div class="row between wrap-row"><h3>'+esc(group)+'</h3>'+btn('Adicionar '+pool.length,'catalog-add','plus','sm primary','data-id="'+esc(group)+'"')+'</div><small>'+pool.length+' prontas · 30 fáceis / 30 médias / 30 difíceis · '+owned+' no seu banco (classificação reconhecida)</small><details><summary>Ver cobertura dos assuntos do edital</summary>'+rows.map(t=>'<div class="row between wrap-row" style="padding:8px 0;border-bottom:1px solid var(--line)"><span>'+esc(t.title)+'</span><span class="muted">'+t.owned+' no banco · '+t.available+' prontas</span>'+(t.available?btn('Adicionar','catalog-topic','plus','sm','data-id="'+t.id+'"'):'')+'</div>').join('')+'</details></section>';
+  const levels=EXAM_LEVELS.map(l=>pool.filter(q=>q.difficulty===l).length);
+  return '<section class="panel stack"><div class="row between wrap-row"><h3>'+esc(group)+'</h3>'+btn('Adicionar '+pool.length,'catalog-add','plus','sm primary','data-id="'+esc(group)+'"')+'</div><small>'+pool.length+' prontas · '+levels[0]+' fáceis / '+levels[1]+' médias / '+levels[2]+' difíceis · '+owned+' no seu banco (classificação reconhecida)</small><details><summary>Ver cobertura dos assuntos do edital</summary>'+rows.map(t=>'<div class="row between wrap-row" style="padding:8px 0;border-bottom:1px solid var(--line)"><span>'+esc(t.title)+'</span><span class="muted">'+t.owned+' no banco · '+t.available+' prontas</span>'+(t.available?btn('Adicionar','catalog-topic','plus','sm','data-id="'+t.id+'"'):'')+'</div>').join('')+'</details></section>';
  });
- modal('Banco pronto — PMPE Soldado','<div class="stack"><p class="muted">2.040 questões autorais comentadas: 300 iniciais, 1.200 por assunto e 540 novas por dificuldade (90 por grupo: 30 fáceis, 30 médias e 30 difíceis). Os níveis são estimativas pedagógicas, não estatísticas da banca. Não são provas oficiais.</p><div class="row wrap-row">'+btn('Adicionar todas as 2.040 questões','catalog-add','plus','primary','data-id="all"')+btn('Adicionar 1.200 por assunto','catalog-add','plus','','data-id="expansion"')+btn('Adicionar 540 por nível','catalog-add','plus','','data-id="levels"')+btn('Simulado PMPE','exam-open','timer','primary')+'<a class="btn" href="'+PMPE_EDITAL+'" target="_blank" rel="noopener noreferrer">Consultar edital</a><a class="btn" href="https://www.institutoaocp.org.br/concursos/status/finalizados" target="_blank" rel="noopener noreferrer">Provas anteriores — AOCP</a></div><small>Localize a PMPE nos concursos anteriores da AOCP e baixe os cadernos/gabaritos quando disponíveis; use Importar PDF. O catálogo funciona sem internet após o aplicativo carregar. Adicionar novamente não duplica nem sobrescreve questões.</small>'+groups.join('')+'</div>',true);
+ modal('Banco pronto — PMPE Soldado','<div class="stack"><p class="muted">6.240 questões autorais comentadas: 2.040 anteriores e 4.200 exercícios jurídicos (14 diplomas × 300). Os níveis são estimativas pedagógicas, não estatísticas da banca. Não são provas oficiais.</p><div class="row wrap-row">'+btn('Adicionar todas as 6.240 questões','catalog-add','plus','primary','data-id="all"')+btn('Adicionar 1.200 por assunto','catalog-add','plus','','data-id="expansion"')+btn('Adicionar 540 por nível','catalog-add','plus','','data-id="levels"')+btn('Simulado PMPE','exam-open','timer','primary')+'<a class="btn" href="'+PMPE_EDITAL+'" target="_blank" rel="noopener noreferrer">Consultar edital</a><a class="btn" href="https://www.institutoaocp.org.br/concursos/status/finalizados" target="_blank" rel="noopener noreferrer">Provas anteriores — AOCP</a></div><small>Localize a PMPE nos concursos anteriores da AOCP e baixe os cadernos/gabaritos quando disponíveis; use Importar PDF. O catálogo funciona sem internet após o aplicativo carregar. Adicionar novamente não duplica nem sobrescreve questões.</small>'+legalCatalogPanel()+groups.join('')+'</div>',true);
+}
+// Exact law and level selectors, not title substring matching.
+function catalogSelection(which,topic=false){
+ if(which==='legal')return {items:PMPE_LEGAL_CATALOG,name:'PMPE • Banco jurídico completo',key:'legal'};
+ if(which.startsWith('legal:')){
+  const parts=which.split(':'),pack=PMPE_LEGAL_RULES.find(p=>p[0]===parts[1]),level=parts.length===3?EXAM_LEVELS[Number(parts[2])]:null;
+  if(!pack||parts.length>3||(parts.length===3&&(!/^[0-2]$/.test(parts[2])||!level)))return {items:[]};
+  return {items:PMPE_LEGAL_CATALOG.filter(q=>q.legalPack===pack[0]&&(!level||q.difficulty===level)),name:'PMPE • '+pack[1]+(level?' • '+level:''),key:'legal-'+pack[0]+(level?'-'+parts[2]:'')};
+ }
+ const items=PMPE_CATALOG.filter(q=>which==='all'||(which==='levels'?q.catalogId.startsWith('sq-pmpe26-level-'):which==='expansion'?q.catalogId.startsWith('sq-pmpe26-extra-'):(topic?q.topicId===which:q.group===which)));
+ if(!items.length)return {items:[]};
+ const name='PMPE • '+(which==='all'?'Banco completo':which==='levels'?'Treino por dificuldade':which==='expansion'?'Banco complementar':topic?PMPE_TOPICS.find(t=>t.id===which).title:which);
+ // Preserve the historical notebook keys for the six group buttons, even after additions.
+ const original=PMPE_INITIAL_CATALOG.find(q=>q.group===which);
+ const key=topic?which:['all','expansion','levels'].includes(which)?which:original.catalogId.split('-')[2];
+ return {items,name,key};
+}
+function legalCatalogPanel(){
+ const owned=new Set(S.questions.flatMap(q=>[q.id,q.catalogId]).filter(Boolean));
+ return '<section class="panel stack"><div class="row between wrap-row"><h3>Bancos por lei e diploma jurídico</h3>'+btn('Adicionar 4.200','catalog-add','plus','sm primary','data-id="legal"')+'</div><small>100 fáceis, 100 médias e 100 difíceis por diploma. São 25 objetivos jurídicos por diploma, com quatro variações de exercício em cada nível. Gabarito comentado e artigo de referência; confira a legislação e a jurisprudência atualizadas. Lei Maria da Penha aparece uma só vez.</small><details open><summary>Selecionar lei e dificuldade</summary>'+PMPE_LEGAL_RULES.map(([pack,title])=>{
+  const items=PMPE_LEGAL_CATALOG.filter(q=>q.legalPack===pack),total=items.filter(q=>owned.has(q.id)).length;
+  return '<div class="stack" style="padding:12px 0;border-bottom:1px solid var(--line);gap:8px"><div class="row between wrap-row"><strong>'+esc(title)+'</strong><small>'+total+'/300 no banco · <a href="'+esc(items[0].sourceUrl)+'" target="_blank" rel="noopener noreferrer">Texto legal</a></small></div><div class="row wrap-row">'+btn('Todas (300)','catalog-add','plus','sm','data-id="legal:'+pack+'"')+EXAM_LEVELS.map((l,i)=>btn(l+' (100)','catalog-add','plus','sm','data-id="legal:'+pack+':'+i+'"')).join('')+'</div></div>';
+ }).join('')+'</details></section>';
 }
 async function catalogAdd(which,topic=false){
  if(catalogBusy||!dbOK||cloudSwitching||cloudBusy||cloudConflict.length)return toast('Aguarde a sincronização ou resolva o conflito antes de adicionar.');
- const items=PMPE_CATALOG.filter(q=>which==='all'||(which==='levels'?q.catalogId.startsWith('sq-pmpe26-level-'):which==='expansion'?q.catalogId.startsWith('sq-pmpe26-extra-'):(topic?q.topicId===which:q.group===which)));if(!items.length)return;
- const state=S,plan=catalogPlan(state,items),name='PMPE • '+(which==='all'?'Banco completo':which==='levels'?'Treino por dificuldade':which==='expansion'?'Banco complementar':topic?PMPE_TOPICS.find(t=>t.id===which).title:which);
- const key=topic?which:['all','expansion','levels'].includes(which)?which:items[0].catalogId.split('-')[2];
+ const selection=catalogSelection(which,topic);if(!selection.items.length)return;
+ const {items,name,key}=selection;
+ const state=S,plan=catalogPlan(state,items);
  const notebookId='sq-pmpe26-notebook-'+key,existing=nbBy(notebookId);
  catalogBusy=true;const prevQ=state.questions,prevN=state.notebooks;
  state.questions=[...state.questions,...plan.created];

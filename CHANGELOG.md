@@ -1,5 +1,13 @@
 # Histórico de versões
 
+## 0.17.0 — Bancos jurídicos por diploma
+
+- 4.200 exercícios autorais novos: 14 diplomas, 100 por cada dificuldade; 6.240 questões prontas ao todo.
+- Seleção individual de lei e nível, cadernos estáveis, fundamentação e classificação por dispositivo; não sobrescreve questões ou notas existentes.
+- Gerador PMPE inclui o novo catálogo por nível e usa IDs dos objetivos para diversidade.
+- Sem alteração na autenticação, no banco de nuvem, na importação de PDFs ou em dados pessoais.
+
+
 ## 0.16.0 — simulados PMPE / AOCP, níveis e exportação local
 
 - Gerador de 60 objetivas no padrão dos seis grupos do edital (10 por grupo), quantidades ajustáveis, fácil/média/difícil/mista, proporção configurável, cronômetro, variedade de temas e perfil aproximado do caderno de 2024. Cotas de dificuldade estritas; desvios temáticos explicitados. Gerar não altera dados pessoais.
