@@ -2,10 +2,10 @@
 // IndexedDB is the private local copy; cloud authentication still needs internet.
 const BASE=new URL('./',self.registration.scope);
 const PREFIX='studyquest-shell-'+encodeURIComponent(BASE.pathname)+'-';
-const CACHE=PREFIX+'v1.1.0';
+const CACHE=PREFIX+'v1.2.0';
 const OCR_CACHE='studyquest-ocr-'+encodeURIComponent(BASE.pathname)+'-v1';
 const OCR_FILES=['tesseract.min.js','worker.min.js','tesseract-core-lstm.js','tesseract-core-lstm.wasm','por.traineddata.gz'].map(x=>new URL('./assets/ocr-v1/'+x,BASE).href);
-const SHELL=['./','./index.html','./manifest.webmanifest','./icon.svg','./assets/icon-192.png','./assets/icon-512.png','./assets/sq-v1-1.css','./assets/sq-app-v1-1.js','./assets/sq-pdf-v05.js','./assets/cloud-config.js',...['pdf-lib.min.js','fontkit.min.js','regular.ttf','bold.ttf'].map(x=>'./assets/exam-v1/'+x)].map(x=>new URL(x,BASE).href);
+const SHELL=['./','./index.html','./manifest.webmanifest','./icon.svg','./assets/icon-192.png','./assets/icon-512.png','./assets/sq-v1-2.css','./assets/sq-app-v1-2.js','./assets/sq-pdf-v05.js','./assets/cloud-config.js',...['pdf-lib.min.js','fontkit.min.js','regular.ttf','bold.ttf'].map(x=>'./assets/exam-v1/'+x)].map(x=>new URL(x,BASE).href);
 self.addEventListener('install',event=>event.waitUntil((async()=>{const cache=await caches.open(CACHE);await cache.addAll(SHELL.map(url=>new Request(url,{cache:"reload"})));await self.skipWaiting()})()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{for(const key of await caches.keys())if(key.startsWith(PREFIX)&&key!==CACHE)await caches.delete(key);await clients.claim()})()));
 self.addEventListener('fetch',event=>{
