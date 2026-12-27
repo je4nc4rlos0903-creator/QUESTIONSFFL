@@ -1,5 +1,13 @@
 # Histórico de versões
 
+## 1.2.0 — Constituição por título no Estudo Reverso
+
+- Em **Estudo Reverso → CF/88**, escolha um dos nove títulos e um nível. Cada série de 100 pode ser feita inteira ou em cinco etapas de 20. Apenas os exercícios iniciados entram no banco pessoal. O painel mostra o progresso por série e permite reabrir o último gabarito.
+- São 2.700 variações autorais a partir de 225 pontos de comparação e 45 casos. Os níveis são pedagógicos. O fácil prioriza reconhecimento e lacunas, o médio combina três ou quatro itens e o difícil combina cinco com alternativas próximas. A correção comenta cada afirmação e indica o dispositivo. Os títulos VI a IX são complementares. A seleção não esgota todos os artigos e exclui o ADCT.
+- Referência consultada em 27/12/2026 — [CF/88 no Planalto](https://www.planalto.gov.br/ccivil_03/constituicao/constituicao.htm). Referências de formato do Instituto AOCP — Soldado PMPE 2024 (questões 41 e 42, classificação de princípios e aplicação prática) e Soldado PMGO 2022 (situações concretas e comando negativo). O conteúdo é local, sem atualização legislativa automática ou reprodução de questões oficiais.
+- Para validar, execute `python build.py --check`, `node tests/test-cf.mjs` e `python tests/test-cf-browser.py` com Playwright e Chromium. Os testes conferem a montagem e o gabarito segundo a matriz de regras. A revisão jurídica das regras é separada.
+- Sem migração de banco. Para reverter, finalize blocos abertos, exporte o backup e restaure o deploy 1.1 ou reverta o PR. Os registros anteriores permanecem e a tela específica depende da versão 1.2.
+
 ## 1.1.0 — Estudo Reverso e memória
 
 - No menu **Estudo Reverso**, selecione matéria, tópico e 10, 15 ou 20 questões. O cronômetro é opcional e mede tempo corrido desde a abertura, inclusive pausas. O banco pessoal e o catálogo fornecem itens válidos. O bloco pode ser menor quando faltam itens distintos. Confira o tópico ou artigo escolhido antes de iniciar.

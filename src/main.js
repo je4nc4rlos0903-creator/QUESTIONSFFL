@@ -1,11 +1,15 @@
 document.addEventListener('click',async event=>{const b=event.target.closest('[data-action]');if(!b||b.disabled)return;if(batchImport?.busy&&b.dataset.action!=='ocr-cancel')return;let a=b.dataset.action,i=b.dataset.id,index=Number(b.dataset.index);if(a==='nav'&&b.dataset.route==='flashcards'){filteredCards=null;learningFlash=null}if(a.startsWith('learn-')){await learningAction(a,b);return;}if(a.startsWith('cloud-')){await sqHandleAction(a);return;}if(a==='close-overlay'){if(event.target===b)closeModal();return}if(a.startsWith('nav-')){go(a.slice(4));return}
 switch(a){
+case'cf-jump':document.querySelector('.cf-shelf')?.scrollIntoView({block:'start'});break;
+case'cf-open':cfOpen(i);break;
+case'cf-start':await cfStart(i);break;
+case'cf-last':lastResults=S.results.slice().reverse().find(r=>r.cfBlock);if(lastResults)go('results');break;
 case'rev-filtered':syncErrorFilters();filteredCards={state:S,filters:{...errorFilters}};learningFlash=null;go('flashcards');break;
 case'rev-clear':filteredCards=null;learningFlash=null;render();break;
 case'rev-show':case'rev-next':case'rev-prev':case'rev-remember':case'rev-forgot':await recallAction(a);break;
 case'rev-due':await reverseStart(reversePending().sort((a,b)=>S.reviews[a.id].due.localeCompare(S.reviews[b.id].due)).slice(0,20),'Revisão de erros e chutes',true,true);break;
 case'rev-last':lastResults=S.results.slice().reverse().find(x=>x.reverse);go('results');break;
-case'rev-retry':{const r=lastResults||S.results.at(-1);if(r?.reverse)await reverseStart(r.answers.filter(x=>x.correct===false||x.guessed&&x.correct===true).map(x=>qBy(x.qid)),r.name,r.clock,true);break}
+case'rev-retry':{const r=lastResults||S.results.at(-1);if(r?.reverse)await reverseStart(r.answers.filter(x=>x.correct===false||x.guessed&&x.correct===true).map(x=>qBy(x.qid)),r.name,r.clock,true,r.cfBlock);break}
 case'rev-save':if($('#rev-note')&&await reverseNote($('#rev-note')))toast('Anotação salva no Caderno de Erros.');break;
 case'rev-check':if(deferredSession(S.session))checkSheet(S.session);break;
 case'rev-jump':if(deferredSession(S.session)){closeModal();S.session.answerSheet=false;navigateQuestion(index)}break;

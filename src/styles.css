@@ -52,3 +52,21 @@ svg.ico{width:19px;height:19px;vertical-align:middle;flex-shrink:0;fill:none;str
 
 /* v1.0: existing theme tokens, restrained study-specific additions. */
 .law-marked{border-color:var(--accent)!important;border-left:3px solid var(--accent)!important}.flash-card{max-width:850px;margin:auto}.flash-card p.pre{overflow-wrap:anywhere}.sidebar{overflow-y:auto}.sidebar-bottom{margin-top:auto}.page .table-wrap td{vertical-align:top}.page .table-wrap td small{white-space:normal}.page .stack>.stat{min-width:0}.page .flash-card .feedback p{white-space:pre-wrap}@media(max-width:640px){.flash-card{padding:14px}.page .grid.three .stat{padding:10px}.page .grid.three .stat .stat-val{font-size:21px}.page .table-wrap{max-width:100%;overflow-x:auto}}
+
+.cf-shelf{margin:18px 0;min-width:0}
+.cf-shelf summary,.cf-comments{cursor:pointer;overflow-wrap:anywhere}
+.cf-shelf summary{font-weight:600;padding:10px 0}
+.cf-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,272px),1fr));gap:12px}
+.cf-card{display:flex;flex-direction:column;gap:8px;background:var(--surface2);border-radius:14px;padding:16px;border:1px solid var(--border);min-width:0}
+.cf-card>small:first-child{font-weight:700;letter-spacing:.05em;color:var(--accent)}
+.cf-card h3{font-size:16px;line-height:1.35;margin:0}
+.cf-levels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:auto;padding-top:8px}
+.cf-level.btn{flex-direction:column;align-items:stretch;padding:10px 4px;font-size:13px;gap:5px;background:var(--surface)}
+.cf-level.btn:hover,.cf-level.btn:focus-visible{border-color:var(--accent)}
+.cf-level progress{width:90%;margin:auto;height:6px;accent-color:var(--accent)}
+.cf-level:nth-child(2) progress{accent-color:var(--blue)}
+.cf-level:nth-child(3) progress{accent-color:var(--warn)}
+.cf-comments{cursor:auto;display:grid;gap:9px;margin:12px 0;color:var(--text)}
+.cf-comments p{padding:10px 14px;margin:0;background:var(--surface);border-left:3px solid var(--border);border-radius:6px;line-height:1.6}
+.cf-comments p:first-child{border-color:var(--accent);font-weight:600}
+.cf-shelf details+details{border-top:1px solid var(--border)}

@@ -28,7 +28,7 @@ function reverseHome(){
  }
  const names=[...subjects].sort((a,b)=>a.localeCompare(b,'pt-BR'));
  const last=S.results.slice().reverse().find(x=>x.reverse);
- return pageHead('Estudo Reverso','Resolva primeiro. Consulte a explicação nos erros e acertos sem certeza.',btn('Caderno de erros','nav-errors','error'))+
+ return pageHead('Estudo Reverso','Resolva primeiro. Consulte a explicação nos erros e acertos sem certeza.',btn('CF/88 · 2.700 questões','cf-jump','book','primary')+btn('Caderno de erros','nav-errors','error'))+
  '<div class="grid two mobile-stack"><section class="panel stack"><h2>Novo bloco</h2>'+
  (S.session?'<p>Você tem uma sessão em andamento. Conclua antes de abrir outro bloco.</p>'+btn('Retomar sessão','resume','arrow','primary'):
  '<form id="rev-block" class="stack">'+select('Matéria','subject','',[['','Escolha a matéria'],...names],'required')+
@@ -37,7 +37,7 @@ function reverseHome(){
  '<label class="check-label"><input type="checkbox" name="clock"> Mostrar cronômetro</label><small>Inclui seu banco e o catálogo. Se houver menos itens válidos, o bloco será menor.</small><button class="btn primary" disabled type="submit">Iniciar Estudo Reverso</button></form>')+
  '</section><section class="panel stack"><h2>Revisões pendentes hoje</h2><strong style="font-size:30px">'+due.length+'</strong><small>Inclui atrasadas do Estudo Reverso. Erros e chutes voltam em 1 dia. A cada acerto seguro na revisão, o intervalo passa para 7, 14 e 30 dias.</small>'+
  btn('Revisar até 20 pendentes','rev-due','calendar','',due.length&&!S.session?'':'disabled')+
- (last?'<hr class="divider"><h3>Último bloco</h3><span>'+esc(last.name)+'</span>'+btn('Ver diagnóstico','rev-last','chart'):'')+'</section></div>'+recallSuggestion();
+ (last?'<hr class="divider"><h3>Último bloco</h3><span>'+esc(last.name)+'</span>'+btn('Ver diagnóstico','rev-last','chart'):'')+'</section></div>'+cfShelf()+recallSuggestion();
 }
 function reverseChange(t){
  const form=t.form;
@@ -61,11 +61,11 @@ function reverseSelect(data){
  }
  return reverseStart(first.concat(other).slice(0,[10,15,20].includes(+data.count)?+data.count:10),data.subject+' · '+data.topic,!!data.clock);
 }
-async function reverseStart(items,name,clock=false,review=false){
+async function reverseStart(items,name,clock=false,review=false,cfBlock=null){
  if(!learningCanWrite()||S.session||cloudBusy)return toast('Conclua a sessão ou sincronização em andamento.');
  const state=S,old=S.questions,plan=catalogPlan(S,items.filter(q=>q&&!learningExcluded(q,S)));
  if(!plan.ids.length)return toast('Sem questões válidas para esse bloco.');
- const session={id:id(),name,mode:'study',reverse:true,review,clock,qids:plan.ids,entries:{},startedAt:Date.now(),lastTick:Date.now(),index:0,limit:0};
+ const session={...(cfBlock?{cfBlock}:{}),id:id(),name,mode:'study',reverse:true,review,clock,qids:plan.ids,entries:{},startedAt:Date.now(),lastTick:Date.now(),index:0,limit:0};
  learningBusy=true;S.questions=old.concat(plan.created);S.session=session;
  let ok=false;try{ok=await save()}finally{learningBusy=false}
  if(S!==state||S.session!==session)return;
@@ -82,9 +82,9 @@ function reverseFeedback(q,e){
  const ref=q.sourceRef||q.legalProvision||'',url=safeSourceUrl(q.sourceUrl);
  const rev=S.reviews[q.id];
  return '<section class="feedback '+style+' stack"><h3>'+esc(reverseStatus(e))+'</h3><div>Gabarito <strong>'+esc(q.answer||'—')+'</strong> · '+reverseHighlight(answer||'')+'</div>'+
- (secure?'':rev&&e.correct!==null?'<h3>Fundamentação</h3>'+(ref?'<strong>'+esc(ref)+'</strong>':'')+
- '<div class="pre">'+reverseHighlight(q.explanation||'Sem comentário cadastrado. Confira a referência ou o material original.')+'</div>'+
- (url?'<a class="btn sm" target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">Consultar fonte</a>':'')+
+ (secure?(q.cfTitle?'<details><summary>Ver gabarito comentado</summary>'+cfComments(q)+'</details>':''):rev&&e.correct!==null?'<h3>Fundamentação</h3>'+(ref?'<strong>'+esc(ref)+'</strong>':'')+
+ (q.cfTitle?cfComments(q):'<div class="pre">'+reverseHighlight(q.explanation||'Sem comentário cadastrado. Confira a referência ou o material original.')+'</div>')+
+ (url&&!q.cfTitle?'<a class="btn sm" target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">Consultar fonte</a>':'')+
  (q.documentId?btn('Abrir PDF original','source','file','sm','data-id="'+esc(q.id)+'"'):'')+
  '<label class="field"><span>Anotar Pegadinha / Resumo</span><textarea id="rev-note" maxlength="600" rows="3">'+esc(e.reverseNote||'')+'</textarea></label>'+
  btn('Salvar no Caderno de Erros','rev-save','book','sm')+'<small>Item registrado automaticamente. Próxima revisão em '+dateLabel(rev.due)+'.</small>':'')+'</section>';
@@ -121,7 +121,7 @@ function reverseSummary(r){
  '<section class="panel stack"><h2>Acerto real · '+(graded.length?pct(safe,graded.length)+'%':'—')+'</h2><p>'+safe+' seguros em '+graded.length+' corrigidas · '+chutes+' acertos no chute · '+(retry.length-chutes)+' erros · '+(r.answers.length-graded.length)+' sem correção ou em branco</p>'+
  (graded.length?'<p class="callout">'+(low?'Você errou mais da metade deste tópico. Recomendamos uma revisão rápida de 15 minutos na teoria antes de fazer outro bloco.':'Avance para o próximo tópico ou repita apenas os erros e chutes.')+'</p>':'')+
  (retry.length?btn('Refazer erros e chutes ('+retry.length+')','rev-retry','arrow','primary'):'')+'</section>'+
- retry.map(a=>'<article class="panel stack" style="margin-top:12px">'+tag(reverseStatus(a),a.correct?'warn':'bad')+'<strong>'+esc(a.statement)+'</strong><div>Marcada '+esc(a.selected)+' · Gabarito '+esc(a.answer)+'</div><div class="pre">'+reverseHighlight(a.explanation)+'</div>'+(a.reverseNote?'<p>'+esc(a.reverseNote)+'</p>':'')+'</article>').join('');
+ (r.cfBlock?cfReview(r):retry.map(a=>'<article class="panel stack" style="margin-top:12px">'+tag(reverseStatus(a),a.correct?'warn':'bad')+'<strong>'+esc(a.statement)+'</strong><div>Marcada '+esc(a.selected)+' · Gabarito '+esc(a.answer)+'</div><div class="pre">'+reverseHighlight(a.explanation)+'</div>'+(a.reverseNote?'<p>'+esc(a.reverseNote)+'</p>':'')+'</article>').join(''));
 }
 // Recall after a successful attempt. Calendar days, independent of DST.
 function recallDays(a,b){return Math.round((Date.parse(b)-Date.parse(a))/86400000)}
