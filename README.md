@@ -1,5 +1,9 @@
 # StudyQuest — QUESTIONSFFL
 
+## 1.3.1 — Fontes legislativas
+
+O monitor federal compara os registros públicos de cada norma na [API do Senado](https://legis.senado.leg.br/dadosabertos/api-docs/swagger-ui/index.html), incluindo publicações e referências de mudanças. Uma diferença pede conferência e não equivale a uma alteração comprovada do texto. A DUDH e o estatuto estadual usam as páginas do UNICEF e do governo de Pernambuco. A comparação local de trechos continua independente. Se precisar reverter apenas o monitor, restaure o deploy 1.3.0.
+
 ## 1.3.0 — Mapa de domínio e questões por assunto
 
 - **Estudo Reverso → Outras matérias** reúne 54 assuntos e 162 séries de 100 variações, com etapas de 20 ou bloco completo. São 5.400 de Português, 2.400 de História de Pernambuco, 1.200 de Raciocínio Lógico, 2.100 de Informática e 5.100 de Direitos Humanos e Legislação Extravagante. As séries da CF/88 continuam separadas.
