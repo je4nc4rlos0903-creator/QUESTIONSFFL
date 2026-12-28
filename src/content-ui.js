@@ -141,12 +141,14 @@ async function verticalQuestions(mode){
  const a=CF_ARTS.get(verticalView.article);if(!a)return;const article=a[0],title=CF_ROMAN.indexOf(a[1].split(' ')[1]);
  const units=(verticalBlocks(a).get(verticalView.block)||[]).filter(u=>!mode.startsWith('device:')||u.id===mode.slice(7));
  const match=q=>{
-  if(!contentQuestionRefs(q).includes(article))return false;if(mode==='article')return true;
+  const articles=contentQuestionRefs(q);
+  if(!articles.includes(article)||title===1&&articles.some(r=>(r==='5')!==(article==='5')))return false;
+  if(mode==='article')return true;
   const refs=[...String(q.legalProvision||q.sourceRef||'').matchAll(/\bArt(?:igo|\.)?\s*(\d+)[º°]?(?:\s?[-–]\s?([A-Z]+))?\s*(?:,\s*)?([^•]*?)(?=•|\bArt(?:igo|\.)?\s*\d|$)/gi)].filter(m=>m[1]+(m[2]?'-'+m[2].toUpperCase():'')===article);
   return units.some(u=>refs.some(m=>compactRef(m[3])===compactRef(u.device)));
  };
  const owned=new Map(S.questions.map(q=>[q.id,q])),hist=attemptHistoryIndex(S.attempts),pool=new Map();
- for(const q of [...S.questions,...PMPE_LEGAL_CATALOG.filter(q=>q.legalPack==='cf'),...(title>=0?[0,1,2].flatMap(l=>cfBuild(title,l)):[])]){
+ for(const q of [...S.questions,...PMPE_LEGAL_CATALOG.filter(q=>q.legalPack==='cf'),...(title>=0?[0,1,2].flatMap(l=>cfArticlePool(title,l,article)):[])]){
   const item=owned.get(q.id)||q;if(match(item)&&(verticalView.scope==='all'||pmpeCfQuestionAllowed(item))&&!learningExcluded(item,S))pool.set(q.id,item);
  }
  const qs=[...pool.values()].sort((x,y)=>Number(!!hist.get(x.id)?.graded)-Number(!!hist.get(y.id)?.graded)).slice(0,20);
