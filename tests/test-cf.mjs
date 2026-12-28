@@ -20,7 +20,7 @@ for(let t=0;t<9;t++){
   facts.set(prefix+right+tail,true);facts.set(prefix+wrong+tail,false);
   if(!scenario)gaps.set(prefix+'_____'+tail,right);
  }
- rows.forEach(r=>register(r));for(const [idx,s] of CF_CASES[t])register(rows[idx],s);
+ rows.forEach(r=>register(r));for(const [idx,s] of CF_CASES[t])register(rows[idx],s);if(t===1)for(const [idx,s] of CF_FIFTH_CASES)register(rows[idx],s);
  for(let level=0;level<3;level++){
   const pack=cfBuild(t,level);assert.equal(pack.length,100);
   const state=initState();state.questions=catalogPlan(state,pack).created;

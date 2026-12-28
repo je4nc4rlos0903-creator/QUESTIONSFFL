@@ -20,11 +20,12 @@ for(let t=9;t<=10;t++){
   facts.set(prefix+right+tail,true);facts.set(prefix+wrong+tail,false);
   gaps.set(prefix+'_____'+tail,right);
  }
- rows.forEach(r=>register(r));for(const [idx,s] of CF_CASES[1])register(rows[idx],s);
+ rows.forEach(r=>register(r));for(const [idx,s] of [...CF_CASES[1],...CF_FIFTH_CASES])register(rows[idx],s);
  if(t===10)for(const row of RIGHTS_RULES){
   const [ref,a,b,why,c,d]=row.split('|'),base=[ref,a,b,why].join('|');
   register(base);register(base,c+'|'+d);
  }
+ if(t===10)for(const [i,s] of RIGHTS_ADVANCED)register(RIGHTS_RULES[i].split('|').slice(0,4).join('|'),s);
  for(let level=0;level<3;level++){
   const pack=cfTrack(t,level);
   assert.deepEqual(cfTrackIds(t,level),pack.map(q=>q.id));
