@@ -33,6 +33,22 @@ globalThis.unit=()=>{
  assert.ok(analyzePdfKey(multi,p.questions).complex.includes(1));assert.equal(analyzePdfKey(multi,p.questions).key[1],undefined);
  const compact=[line('Gabarito comentado',3,780),line('001 A 002 D 003 E',3,700,60)];
  assert.deepEqual(analyzePdfKey(compact,p.questions).key,{'1':'A','2':'D','3':'E'});
+ // A split answer grid, a repeated running title, wrapped answer and separate comments.
+ const tagged=input.filter(l=>l.page<3).map(l=>({...l,text:l.text.replace('001 Treino autoral INÉDITA','001 ADAPTADA • AOCP / Órgão • 2022 • Q123').replace(' Treino autoral INÉDITA',' INÉDITA')}));
+ const grid=[...tagged,line('Folha de respostas',3,770),line('001 A B C D E',3,700),
+  line('Gabarito rápido',4,760),line('001 B 002 C',4,730),line('003 D',4,730,420)];
+ const review=[line('CADERNO / DISCIPLINA GABARITO COMENTADO',5,810),line('001 B Opção',5,720),line('B',5,705,115),line('Justificativa completa.',5,689,115),line('002 C Opção C',5,660),line('Outra justificativa.',5,646,115)];
+ const combined=parseQuestions([...grid,...review]);
+ assert.ok(combined.cardWorkbook);
+ assert.equal(combined.questions[0].year,'2022');
+ assert.equal(combined.questions[0].explanation,'Justificativa completa.');
+ assert.equal(combined.questions[0]._keyPage,5);
+ for(const pack of [combined,parseQuestions(grid)])assert.deepEqual(pack.questions.map(q=>q.answer),['B','C','D']);
+ const changed=parseQuestions([...grid,...review.map(l=>({...l,text:l.text.replace('001 B','001 E')}))]);
+ assert.ok(changed.questions[0].keyIssue&&!changed.questions[0].answer);
+ assert.equal(changed.questions[1].answer,'C');
+ const more=parseQuestions([...grid.slice(0,-2),line('001 B',4,720),line('002 C',5,730),line('003 D',5,700),...review.map(l=>({...l,page:6}))]);
+ assert.equal(more.questions[2].answer,'D');
  const ordinary=input.map(l=>/Treino autoral/.test(l.text)?{...l,text:l.text.split(' ')[0]+'.'}:l);
  const standard=parseQuestions(ordinary,{},'x.pdf');assert.equal(standard.questions.length,3);assert.deepEqual(standard.questions.map(q=>q.answer),['B','C','D']);
  assert.equal(workbookSubjectHint([line('Estatuto do Desarmamento',1,720)],'outro.pdf').topic,'Estatuto do Desarmamento');

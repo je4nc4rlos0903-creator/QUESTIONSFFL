@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## 1.4.3 — Gabaritos rápidos e comentados
+
+- Em **Importar questões**, selecione novamente o PDF e use **Extrair questões**. Na revisão, **Ver gabarito** abre a página do comentário quando identificada. **Somente pendentes** destaca respostas ausentes ou divergentes. O leitor não modifica cadernos já salvos.
+- O leitor conserva as linhas de gabaritos rápidos em várias colunas, reconhece etiquetas de questões inéditas e adaptadas, cruza a grade com o gabarito comentado e separa a alternativa impressa da justificativa mesmo com quebras de linha. Reconhece as seções de direitos sociais, nacionalidade e direitos políticos quando indicadas no cabeçalho de Direito Constitucional.
+- Testes sintéticos em `node tests/test-review-table.mjs` e `node tests/test-pdf-formats.mjs`. No caderno digital de 75 questões, a conferência independente recuperou 75 gabaritos, 375 alternativas e 75 comentários. Os testes verificam fidelidade ao PDF. O conteúdo jurídico é o da fonte importada. Layouts inéditos e imagens digitalizadas ainda podem exigir revisão.
+- Sem alteração no banco, autenticação ou sincronização. Para voltar à 1.4.2, reverta o merge da versão 1.4.3 e republique sem limpar o armazenamento.
+
 ## 1.4.2 — Título II em duas séries no Estudo Reverso
 
 - Em **Estudo Reverso → Constituição Federal de 1988**, escolha **Art. 5º** ou **Arts. 6º a 16**. Cada série oferece 100 exercícios por nível, em cinco etapas de 20 ou numa sessão de 100.

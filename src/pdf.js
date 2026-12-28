@@ -63,6 +63,8 @@ let left=anchors.filter(x=>x<width*.35),right=anchors.filter(x=>x>width*.47&&x<w
  }
 const layout=pdfColumnGutter(rows,width,anchors,split);split=layout.split;
 const gutter=layout.gutter;
+// Keep every pair on the same baseline in compact multi-column keys.
+if(split&&rows.some(r=>quickHeading.test(joinItems(r.items))))split=false;
 let groups=split?[rows.map(r=>({...r,items:r.items.filter(t=>t.x<gutter)})),rows.map(r=>({...r,items:r.items.filter(t=>t.x>=gutter)}))]:[rows];
 let result=[];for(let group of groups){for(let r of group){if(!r.items.length)continue;let text=joinItems(r.items);if(text){
  let x=Math.min(...r.items.map(t=>t.x)),prev=result.at(-1);
@@ -131,7 +133,7 @@ function flagOcrDraft(questions,extracted,keyMode=false){
  }
 }
 
-const keyHeader=/^(?:gabaritos?(?:\s+(?:(?:oficia(?:l|is)|prelimina(?:r|res)|definitivos?|comentados?|fin(?:al|ais)|provis[óo]rios?)(?:\s+(?:oficia(?:l|is)|prelimina(?:r|res)|definitivos?|comentados?|fin(?:al|ais)))?|de\s+respostas|(?:e|com)\s+fundamentos?(?:\s+constitucional)?))?|respostas(?:\s+(?:corretas|oficiais))?)\s*[:\-–]?\s*$/i;
+const keyHeader=/^(?:gabarito\s+r[áa]pido|gabaritos?(?:\s+(?:(?:oficia(?:l|is)|prelimina(?:r|res)|definitivos?|comentados?|fin(?:al|ais)|provis[óo]rios?)(?:\s+(?:oficia(?:l|is)|prelimina(?:r|res)|definitivos?|comentados?|fin(?:al|ais)))?|de\s+respostas|(?:e|com)\s+fundamentos?(?:\s+constitucional)?))?|respostas(?:\s+(?:corretas|oficiais))?)\s*[:\-–]?\s*$/i;
 const keyHeaderLoose=/^\s*(?:gabaritos?|respostas corretas)(?:\s|[:\-–]|$)/i;
 const answerSheet=/^(?:folha|cart[ãa]o|grade)\s+(?:de\s+)?respostas\s*$/i;
 const sectionTitle=/^quest[õo]es\s+(?:adaptadas|in[ée]ditas|autorais|objetivas|comentadas)\s*$/i;
@@ -272,7 +274,7 @@ function parseQuestionsStandard(lines,metadata={},filename=''){
  const blankPages=new Set(clean.filter(l=>answerSheet.test(l.text)).map(l=>l.page));
  const maxPage=clean.reduce((m,l)=>Math.max(m,l.page),1);
  for(let line of clean){
-   if((keyHeader.test(line.text)||cardReviewTitle.test(line.text))||(/^gabarito\s*[:\-]/i.test(line.text)&&line.page>=maxPage-1)){inKey=true;keyLines.push(line.text);keyGeometry.push(line);continue}
+   if((keyHeader.test(line.text)||reviewHeading(line))||(/^gabarito\s*[:\-]/i.test(line.text)&&line.page>=maxPage-1)){inKey=true;keyLines.push(line.text);keyGeometry.push(line);continue}
    if(inKey){keyLines.push(line.text);keyGeometry.push(line);continue}
    if(blankPages.has(line.page)||line.sectionHeading)continue;
    bodyLines.push(line);
@@ -309,7 +311,7 @@ function parseQuestionsStandard(lines,metadata={},filename=''){
    if(active){const alt=current.alternatives.find(a=>a.label===active);if(alt)alt.content+=(alt.content?'\n':'')+s}else current.statement+=(current.statement?'\n':'')+s;
  }
  finish();
- let report=keyGeometry.some(l=>cardReviewTitle.test(l.text))?analyzePdfKey(keyGeometry,questions,proofVariant(lines)):analyzeKeyText(keyLines.join('\n'),{variant:proofVariant(lines),allowComments:keyLines.some(l=>/fundamento|comentado/i.test(l))}),key=report.key,references=keyReferences(keyLines);
+ let report=keyGeometry.some(reviewHeading)?analyzePdfKey(keyGeometry,questions,proofVariant(lines)):analyzeKeyText(keyLines.join('\n'),{variant:proofVariant(lines),allowComments:keyLines.some(l=>/fundamento|comentado/i.test(l))}),key=report.key,references=keyReferences(keyLines);
  for(let q of questions){q.answer=useKey(q,key[q.number]);if(q.answer&&report.pages?.[q.number])q._keyPage=report.pages[q.number];if(q.answer&&!q.explanation){if(report.comments?.[q.number])q.explanation=report.comments[q.number];else if(references[q.number])q.explanation='Fundamento indicado no gabarito do PDF: '+references[q.number];}assignClassification(q,q.sourceSection,docInfo,fileHint);}
  initialKeyIssues(questions,report);return {questions,key,bodyLines,docInfo,fileHint,keyReport:report}
 }
@@ -455,6 +457,12 @@ function parseLongQuestions(lines,metadata={},filename=''){
 // table: the answer letter is vertically centred, while the printed answer
 // and comment are aligned in the text column. Use geometry, not reading order.
 function cardWorkbookHeader(text){
+ const printed=text.match(/^(\d{1,4})\s+(?:quest[ãa]o\s+)?adaptad[ao]\s*[•·|–—-]\s*(.+)$/i);
+ if(printed){
+  const [origin,...tags]=printed[2].split(/\s*[•·|]\s*/),[exam,institution]=origin.split(/\s*\/\s*/);
+  return {n:+printed[1],info:{board:boardFrom(exam)||exam,institution:institution||'',year:tags.find(t=>/^(19|20)\d{2}$/.test(t))||'',sourceRef:'Adaptada — '+printed[2]}};
+ }
+ if(/^\d{1,4}\s+(?:quest[ãa]o\s+)?in[ée]dita$/i.test(text))return metadataHeader(text);
  const author=text.match(/^(\d{1,4})\s+(?:treino|quest[ãa]o)\s+autoral\s+in[ée]dit[ao]$/i);
  if(author)return {n:+author[1],info:{board:'Autoral'}};
  const header=text.match(/^(\d{1,4})\s+(.+?)\s*›?\s+adaptada$/i);
@@ -464,6 +472,11 @@ function cardWorkbookHeader(text){
  const board=boardFrom(m[1]);if(!board)return null;
  return {n:+header[1],info:{board,institution:m[2].trim(),year:m[3],sourceRef:'Adaptada'+(m[4]?' — '+m[4].trim():'')}};
 }
+// A running header can combine the course name and the key label on one line.
+function reviewHeading(l){
+ return cardReviewTitle.test(l.text)||(l.y>l.height*.9&&/\sGABARITO COMENTADO(?:S)?\s*$/u.test(l.text)&&!navFooter.test(l.text));
+}
+const quickHeading=/^gabarito\s+r[áa]pido\s*[:.–-]?$/i;
 const cardReviewTitle=/^gabarito\s+(?:e revis[ãa]o(?: r[áa]pida)?|com revis[ãa]o(?: r[áa]pida)?(?: e fundamentos?(?: legal| legais)?)?|comentado(?:s)?(?: e fundamentos?(?: legal| legais)?)?)\s*[:.]?$/i;
 // A table may have only number + letter on the baseline, or number + letter
 // + a printed answer in the *same* row. The latter is not a compact key.
@@ -472,7 +485,7 @@ const cardReviewTitle=/^gabarito\s+(?:e revis[ãa]o(?: r[áa]pida)?|com revis[ã
 function cardWorkbookKey(pages,questions){
  const found=new Map(),ambiguous=new Set(),complex=new Set();
  for(const ls of pages){
-  const title=ls.find(l=>cardReviewTitle.test(l.text));
+  const title=ls.find(reviewHeading);
   if(!title)continue;
   const anchors=ls.flatMap(l=>{
    if(!Number.isFinite(l.y)||!Number.isFinite(l.x)||l.y>=title.y||navFooter.test(l.text))return [];
@@ -492,12 +505,10 @@ function cardWorkbookKey(pages,questions){
   // artifact at the page margin. Require a plausible text column for tails.
   const groups=anchors.map(a=>anchors.filter(b=>Math.abs(b.x-a.x)<8));
   const rows=groups.sort((a,b)=>b.length-a.length||a[0].x-b[0].x)[0];
-  const spacings=rows.slice(1).map((a,i)=>rows[i].y-a.y).filter(d=>d>12).sort((a,b)=>a-b);
-  const spacing=spacings.length?spacings[Math.floor(spacings.length/2)]:0;
   for(let i=0;i<rows.length;i++){
    const a=rows[i],next=rows[i+1],q=questions.get(a.n);
-   const top=a.y+(a.tail?0:8),bottom=Math.max(next?next.y+8:0,spacing?a.y-spacing+8:0);
-   const cell=ls.filter(l=>l.x>a.x+20&&l.y<=top&&l.y>bottom&&!navFooter.test(l.text)&&!cardReviewTitle.test(l.text)).sort((x,y)=>y.y-x.y);
+   const top=a.y+(a.tail?0:8),bottom=next?next.y+(next.tail?0:8):0;
+   const cell=ls.filter(l=>l.x>a.x+20&&l.y>l.height*.045&&l.y<=top&&l.y>bottom&&!navFooter.test(l.text)&&!cardReviewTitle.test(l.text)).sort((x,y)=>y.y-x.y);
    // A numbered line with trailing prose is accepted in an actual table:
    // another aligned numbered row, or an indented comment below it.
    if(a.tail&&rows.length<2&&!cell.length)continue;
@@ -506,7 +517,8 @@ function cardWorkbookKey(pages,questions){
    let explanation=full||a.tail;
    // For inline rows the trailing title may be truncated; the full comment
    // is in the right column below it. Never invent the missing ending.
-   if(!a.tail&&answer&&full.startsWith(answer+' '))explanation=full.slice(answer.length).trim();
+   const combined=[a.tail,full].filter(Boolean).join(' ');
+   if(answer&&combined.startsWith(answer+' '))explanation=combined.slice(answer.length).trim();
    if(found.has(a.n)&&found.get(a.n).answer!==a.answer)ambiguous.add(a.n);
    else if(!found.has(a.n))found.set(a.n,{answer:a.answer,explanation,page:a.page});
   }
@@ -523,6 +535,13 @@ function pdfReviewTableReport(lines,questions){
 }
 // Use the same structured review reader for a separate answer-key PDF.
 // Other key formats and version selection continue through the text parser.
+function includeQuickPages(lines,keyPages){
+ if(lines.some(l=>quickHeading.test(l.text))){
+  const continuations=new Map(),sheets=new Set(lines.filter(l=>answerSheet.test(l.text)).map(l=>l.page));
+  for(const l of lines)if(/^(?:\d{1,5}\s+[A-EX]\s*)+$/i.test(l.text))continuations.set(l.page,(continuations.get(l.page)||0)+1);
+  for(const [page,count] of continuations)if(!sheets.has(page)&&count>=2&&keyPages.has(page-1))keyPages.add(page);
+ }
+}
 function analyzePdfKey(lines,questions,variant=null){
  const text=lines.map(l=>l.text).join('\n'),expected=questions.map(q=>q.number);
  const base=analyzeKeyText(text,{variant,expected});
@@ -532,7 +551,8 @@ function analyzePdfKey(lines,questions,variant=null){
  if(!table.entries.size&&!table.conflicts.length&&!table.complex.length)return base;
  // Once an explicit review table is detected, do not read incidental pairs
  // from its summary, cover or blank answer sheet as contradictory keys.
- const keyPages=new Set(lines.filter(l=>cardReviewTitle.test(l.text)||keyHeader.test(l.text)).map(l=>l.page));
+ const keyPages=new Set(lines.filter(l=>reviewHeading(l)||keyHeader.test(l.text)).map(l=>l.page));
+ includeQuickPages(lines,keyPages);
  const inside=analyzeKeyText(lines.filter(l=>keyPages.has(l.page)).map(l=>l.text).join('\n'),{variant,expected});
  const key={...inside.key},conflicts=new Set([...inside.conflicts,...table.conflicts]),complex=new Set([...inside.complex,...table.complex]);
  for(const [n,v] of Object.entries(table.key)){if(key[n]&&key[n]!==v)conflicts.add(+n);else key[n]=v}
@@ -544,8 +564,8 @@ function parseCardWorkbook(lines,metadata={},filename=''){
  // simply a filename or a number mentioned in a table of contents.
  const pages=new Map();
  for(const l of lines){if(!pages.has(l.page))pages.set(l.page,[]);pages.get(l.page).push(l)}
- if(!lines.some(l=>cardReviewTitle.test(l.text)))return null;
- const headings=lines.filter(l=>cardReviewTitle.test(l.text)||answerSheet.test(l.text));
+ if(!lines.some(l=>reviewHeading(l)||quickHeading.test(l.text)))return null;
+ const headings=lines.filter(l=>reviewHeading(l)||quickHeading.test(l.text)||answerSheet.test(l.text));
  const stop=Math.min(...headings.map(l=>l.page));
  if(!Number.isFinite(stop)||stop<=1)return null;
  const candidates=lines.filter(l=>l.page<stop&&cardWorkbookHeader(l.text));
@@ -555,12 +575,24 @@ function parseCardWorkbook(lines,metadata={},filename=''){
  // The cover describes a collection, not the original institution of every
  // adapted exercise. Do not assign PMPE/AOCP as provenance of authorial items.
  const clean=cleanPdfLines(lines),questions=[];
+ const sections=new Map(),skip=new Set();
+ for(const [page,ls] of pages){
+  const first=ls.findIndex(l=>cardWorkbookHeader(l.text));if(first<0)continue;
+  const top=ls.slice(0,first).filter(l=>l.y>l.height*.86);
+  const label=top.find(l=>/^(Direitos sociais|Nacionalidade|Direitos pol[íi]ticos)$/i.test(l.text));
+  if(label&&top.some(l=>/direito constitucional/i.test(l.text))){
+   sections.set(page,{subject:'Direito Constitucional',topic:'Direitos e garantias fundamentais',subtopic:label.text,label:label.text});
+   for(const l of top)if(l===label||/^Arts?\.\s*\d.*quest[õo]es$/i.test(l.text)||/direito constitucional/i.test(l.text))skip.add(l);
+  }
+ }
  let current=null,active=null;
  for(const l of clean){
   if(l.page>=stop)break;
+  if(skip.has(l))continue;
   const head=cardWorkbookHeader(l.text);
   if(head){
-   current=qBase({...head.info,...metadata,number:head.n,statement:'',type:'MC',page:l.page,endPage:l.page,sourceSection:hint,confidence:'low'});
+   const section=sections.get(l.page)||hint;
+   current=qBase({...head.info,...metadata,number:head.n,statement:'',type:'MC',page:l.page,endPage:l.page,sourceSection:section,confidence:'low'});
    questions.push(current);active=null;continue;
   }
   if(!current)continue;
@@ -573,15 +605,21 @@ function parseCardWorkbook(lines,metadata={},filename=''){
  }
  // Strong positive evidence only; other PDF formats retain the previous parser.
  if(questions.length!==candidates.length||questions.filter(q=>q.statement.trim()&&q.alternatives.filter(a=>a.content.trim()).length>=4).length<questions.length*.75)return null;
- const {entries,conflicts,complex}=cardWorkbookKey([...pages.values()],new Map(questions.map(q=>[q.number,q]))),key=Object.fromEntries([...entries].map(([n,row])=>[n,row.answer]));
- // Do not select a partial card parser for a format with many unrecognized
- // headers. Minor gaps remain visible in the ordinary import diagnostics.
- if(entries.size>questions.length*1.1)return null;
+ // Read the entire quick-key page even when a column split moved its title.
+ const keyPages=new Set(headings.filter(l=>!answerSheet.test(l.text)).map(l=>l.page));
+ // Some exports continue the compact table without repeating its title.
+ includeQuickPages(lines,keyPages);
+ const report=analyzePdfKey(lines.filter(l=>keyPages.has(l.page)),questions,proofVariant(lines));
+ const {key,conflicts,complex}=report;
  for(const q of questions){
-  const row=entries.get(q.number);
-  if(row){q.answer=useKey(q,row.answer);if(q.answer){q.explanation=row.explanation;q._keyPage=row.page;}}
+  q.answer=useKey(q,key[q.number]);
+  if(q.answer){q.explanation=report.comments?.[q.number]||'';q._keyPage=report.pages?.[q.number];}
+  const section=sections.get(q.page);
+  if(section&&(!q.subject||q.subject===section.subject)&&(!q.topic||q.topic===section.topic)){
+   q.topic=section.topic;q.subtopic ||= section.subtopic;
+  }
   q.confidence=q.statement.trim()&&q.alternatives.filter(a=>a.content.trim()).length===5&&q.answer?'high':'low';
-  assignClassification(q,hint,{},fileHint);
+  assignClassification(q,q.sourceSection,{},fileHint);
  }
  initialKeyIssues(questions,{key,conflicts,complex});return {questions,key,keyReport:{key,conflicts,complex},bodyLines:clean.filter(l=>l.page<stop),docInfo,fileHint,cardWorkbook:true};
 }
