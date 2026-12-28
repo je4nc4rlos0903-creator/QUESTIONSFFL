@@ -1,6 +1,6 @@
 /* Non-destructive quality triage. Similarity is a hint, never a merge or proof
    of a wrong answer. No network or automatic legal/semantic claims. */
-const SQ1_QUALITY_LABELS={invalid:'Estrutura inválida',key:'Gabarito ausente ou inconsistente',ambiguous:'Alternativas repetidas',conflict:'Gabaritos divergentes',duplicate:'Repetição exata',similar:'Texto semelhante',source:'Fonte / extração para conferir',classification:'Classificação incompleta',difficulty:'Dificuldade para reavaliar',report:'Sinalização pessoal'};
+const SQ1_QUALITY_LABELS={law:'Mudança legislativa a conferir',invalid:'Estrutura inválida',key:'Gabarito ausente ou inconsistente',ambiguous:'Alternativas repetidas',conflict:'Gabaritos divergentes',duplicate:'Repetição exata',similar:'Texto semelhante',source:'Fonte / extração para conferir',classification:'Classificação incompleta',difficulty:'Dificuldade para reavaliar',report:'Sinalização pessoal'};
 function qualityOptionIdentity(s){return String(s||'').normalize('NFC').replace(/\s+/g,' ').trim().toLocaleLowerCase('pt-BR')}
 function qualityShingles(q){
  // Deliberately skip media-dependent stems and known templated rule drills:
@@ -28,6 +28,9 @@ function qualityAudit(state=S,includeCatalog=false){
   if(!q.answer)record(q,'key','Sem resposta confirmada.');
   else if(q.answer!=='X'&&!opts.some(a=>a.label===q.answer))record(q,'key','O gabarito não corresponde a uma alternativa preenchida.');
   if(opts.length>1&&new Set(opts.map(a=>qualityOptionIdentity(a.content))).size<opts.length)record(q,'ambiguous','Há alternativas textualmente idênticas; confira se uma imagem ou fórmula está faltando.');
+  if(state.profile?.learning?.watch&&(state.profile.learning.watch[learningLegalPack(q)]?.changed||state.profile.learning.watch['texto-'+learningLegalPack(q)]?.changed))record(q,'law','Mudança no texto da fonte. Confira esta questão e seus flashcards antes de memorizar.');
+  const stated=String(q.explanation||'').match(/^\s*gabarito\s*[:–-]?\s*([A-E])\b/i);
+  if(stated&&q.answer&&stated[1].toUpperCase()!==q.answer)record(q,'key','A letra do comentário diverge do gabarito.');
   if(q.keyIssue)record(q,'key',String(q.keyIssue));
   if(q.ocrIssue||q.requiresStatement||q.confidence==='low'&&!q.reviewed)record(q,'source','A extração tem sinalização de incerteza. Confira o PDF original.');
   if(q.sourceUrl&&!safeSourceUrl(q.sourceUrl))record(q,'source','Link de origem inválido.');

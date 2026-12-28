@@ -1,5 +1,15 @@
 document.addEventListener('click',async event=>{const b=event.target.closest('[data-action]');if(!b||b.disabled)return;if(batchImport?.busy&&b.dataset.action!=='ocr-cancel')return;let a=b.dataset.action,i=b.dataset.id,index=Number(b.dataset.index);if(a==='nav'&&b.dataset.route==='flashcards'){filteredCards=null;learningFlash=null}if(a.startsWith('learn-')){await learningAction(a,b);return;}if(a.startsWith('cloud-')){await sqHandleAction(a);return;}if(a==='close-overlay'){if(event.target===b)closeModal();return}if(a.startsWith('nav-')){go(a.slice(4));return}
 switch(a){
+case'series-jump':$('#series')?.scrollIntoView({block:'start'});break;
+case'series-open':seriesOpen(i);break;
+case'series-start':await seriesStart(i);break;
+case'series-last':lastResults=S.results.slice().reverse().find(r=>r.seriesBlock);if(lastResults)go('results');break;
+case'adaptive':await adaptiveStart(i);break;
+case'master-quality':go('quality');break;
+case'measure-local':await measureLocal();break;
+case'usage-save':await usageSave();break;
+case'watch-text':await watchLaw(i,false,true);break;
+case'watch-law':case'watch-ack':await watchLaw(i,a==='watch-ack');break;
 case'cf-jump':document.querySelector('.cf-shelf')?.scrollIntoView({block:'start'});break;
 case'cf-open':cfOpen(i);break;
 case'cf-start':await cfStart(i);break;

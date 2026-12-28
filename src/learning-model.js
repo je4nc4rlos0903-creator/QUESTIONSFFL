@@ -106,7 +106,7 @@ function learningErrorCards(state=S){
  const hist=attemptHistoryIndex(state.attempts);
  return state.questions.filter(q=>isErrorPending(q.id,hist,state.flags)&&learningValid(q)).sort((a,b)=>Number(!!state.reviews[b.id]?.due&&state.reviews[b.id].due<=day())-Number(!!state.reviews[a.id]?.due&&state.reviews[a.id].due<=day())||(hist.get(b.id)?.wrong||0)-(hist.get(a.id)?.wrong||0)||a.id.localeCompare(b.id));
 }
-function learningLegalPack(q){if(q.legalPack&&PMPE_LEGAL_RULES.some(p=>p[0]===q.legalPack))return q.legalPack;const t=pmpeTopic(q);return t?.id.startsWith('dc')?'cf':PMPE_LEGAL_RULES.find(p=>p[2]===t?.id)?.[0]||''}
+function learningLegalPack(q){if(q.cfTitle)return 'cf';if(q.legalPack&&PMPE_LEGAL_RULES.some(p=>p[0]===q.legalPack))return q.legalPack;const t=pmpeTopic(q);return t?.id.startsWith('dc')?'cf':PMPE_LEGAL_RULES.find(p=>p[2]===t?.id)?.[0]||''}
 function learningLegalMatches(q,pack,provision=''){
  if(learningLegalPack(q)!==pack)return false;if(!provision)return true;
  if(q.legalProvision===provision)return true;
