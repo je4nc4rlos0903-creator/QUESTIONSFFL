@@ -33,7 +33,7 @@ async function measureLocal(){
 }
 function lawPanel(pack){
  const key=pack[0],check=learningPrefs().watch?.[key],manual=learningPrefs().watch?.['texto-'+key];
- return '<section class="panel stack"><h3>Monitor legislativo · '+esc(pack[1])+'</h3><p>Compare o texto da fonte com a primeira consulta. Uma mudança pode ser editorial. Confira os itens vinculados antes de atualizar a referência.</p>'+
+ return '<section class="panel stack"><h3>Monitor legislativo · '+esc(pack[1])+'</h3><p>Compare a fonte com a primeira consulta. Para as normas federais, o site verifica registros de alterações e publicações no Senado. Para a DUDH e o estatuto estadual, compara o texto da página. Mudanças podem ser editoriais. Confira os itens vinculados antes de atualizar a referência.</p>'+
  (check?'<small>Última consulta · '+esc(dateLabel(String(check.at)))+' · '+(check.changed?'Mudança detectada. Veja Qualidade.':check.baseAt===check.at?'Referência inicial salva.':'Sem diferença detectada desde a referência.')+'</small>':'')+
  '<div class="row wrap-row">'+seriesButton('Verificar fonte agora','watch-law',key)+
  (check?.changed?btn('Ver itens sinalizados','master-quality','flag')+seriesButton('Conferi a alteração','watch-ack',key) :'')+'</div>'+
