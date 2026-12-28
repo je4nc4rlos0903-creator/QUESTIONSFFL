@@ -79,12 +79,11 @@ function reverseHighlight(value){
 function reverseFeedback(q,e){
  const secure=e.correct===true&&!e.guessed,style=secure?'good':e.correct?'warn':'bad';
  const answer=q.alternatives.find(a=>a.label===q.answer)?.content;
- const ref=q.sourceRef||q.legalProvision||'',url=safeSourceUrl(q.sourceUrl);
+ const ref=q.sourceRef||q.legalProvision||'';
  const rev=S.reviews[q.id];
  return '<section class="feedback '+style+' stack"><h3>'+esc(reverseStatus(e))+'</h3><div>Gabarito <strong>'+esc(q.answer||'—')+'</strong> · '+reverseHighlight(answer||'')+'</div>'+
- (secure?((q.cfTitle||q.seriesTopic)?'<details><summary>Ver gabarito comentado</summary>'+cfComments(q)+'</details>':''):rev&&e.correct!==null?'<h3>Fundamentação</h3>'+(ref?'<strong>'+esc(ref)+'</strong>':'')+
- ((q.cfTitle||q.seriesTopic)?cfComments(q):'<div class="pre">'+reverseHighlight(q.explanation||'Sem comentário cadastrado. Confira a referência ou o material original.')+'</div>')+
- (url&&!(q.cfTitle||q.seriesTopic)?'<a class="btn sm" target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">Consultar fonte</a>':'')+
+ (secure?'<details><summary>Ver gabarito comentado</summary>'+cfComments(q,e.selected)+'</details>':rev&&e.correct!==null?'<h3>Fundamentação</h3>'+(ref?'<strong>'+esc(ref)+'</strong>':'')+
+ cfComments(q,e.selected)+
  (q.documentId?btn('Abrir PDF original','source','file','sm','data-id="'+esc(q.id)+'"'):'')+
  '<label class="field"><span>Anotar Pegadinha / Resumo</span><textarea id="rev-note" maxlength="600" rows="3">'+esc(e.reverseNote||'')+'</textarea></label>'+
  btn('Salvar no Caderno de Erros','rev-save','book','sm')+'<small>Item registrado automaticamente. Próxima revisão em '+dateLabel(rev.due)+'.</small>':'')+'</section>';
@@ -121,7 +120,7 @@ function reverseSummary(r){
  '<section class="panel stack"><h2>Acerto real · '+(graded.length?pct(safe,graded.length)+'%':'—')+'</h2><p>'+safe+' seguros em '+graded.length+' corrigidas · '+chutes+' acertos no chute · '+(retry.length-chutes)+' erros · '+(r.answers.length-graded.length)+' sem correção ou em branco</p>'+
  (graded.length?'<p class="callout">'+(low?'Você errou mais da metade deste tópico. Recomendamos uma revisão rápida de 15 minutos na teoria antes de fazer outro bloco.':'Avance para o próximo tópico ou repita apenas os erros e chutes.')+'</p>':'')+
  (retry.length?btn('Refazer erros e chutes ('+retry.length+')','rev-retry','arrow','primary'):'')+'</section>'+
- (r.seriesBlock?.startsWith('serie-auto-')?seriesButton('Próximo treino adaptativo','adaptive',r.seriesBlock.slice(11),'primary'):'')+((r.cfBlock||r.seriesBlock)?cfReview(r):retry.map(a=>'<article class="panel stack" style="margin-top:12px">'+tag(reverseStatus(a),a.correct?'warn':'bad')+'<strong>'+esc(a.statement)+'</strong><div>Marcada '+esc(a.selected)+' · Gabarito '+esc(a.answer)+'</div><div class="pre">'+reverseHighlight(a.explanation)+'</div>'+(a.reverseNote?'<p>'+esc(a.reverseNote)+'</p>':'')+'</article>').join(''));
+ (r.seriesBlock?.startsWith('serie-auto-')?seriesButton('Próximo treino adaptativo','adaptive',r.seriesBlock.slice(11),'primary'):'')+((r.cfBlock||r.seriesBlock)?cfReview(r):retry.map(a=>'<article class="panel stack" style="margin-top:12px">'+tag(reverseStatus(a),a.correct?'warn':'bad')+'<strong>'+esc(a.statement)+'</strong><div>Marcada '+esc(a.selected)+' · Gabarito '+esc(a.answer)+'</div><div class="pre">'+reverseHighlight(a.explanation)+'</div>'+guideMarkup(a)+(a.reverseNote?'<p>'+esc(a.reverseNote)+'</p>':'')+'</article>').join(''));
 }
 // Recall after a successful attempt. Calendar days, independent of DST.
 function recallDays(a,b){return Math.round((Date.parse(b)-Date.parse(a))/86400000)}
@@ -165,7 +164,7 @@ function recallPage(){
  (q?lawWarning(q)+'<section class="panel stack flash-card" style="margin-top:14px"><div class="row between wrap-row">'+tag(q.difficulty||'Sem nível')+'<small>'+(list.indexOf(item)+1)+' de '+list.length+' · Acertou há '+item.age+' dia(s) · Revisão em '+dateLabel(item.due)+'</small></div><h3>'+esc(topic(q))+'</h3><div class="pre">'+esc(q.statement)+'</div>'+
  (safeImg(q.image)?'<img class="question-image" src="'+q.image+'" alt="Imagem da questão">':'')+
  q.alternatives.filter(a=>a.content.trim()).map(a=>'<div>'+esc(a.label+') '+a.content)+'</div>').join('')+
- (v.shown?'<div class="feedback good"><strong>Gabarito '+esc(q.answer)+'</strong><p>'+esc(q.explanation||q.alternatives.find(a=>a.label===q.answer)?.content)+'</p></div><div class="row wrap-row">'+btn('Não lembrei','rev-forgot','back')+btn('Lembrei','rev-remember','check','primary')+'</div>':btn('Mostrar resposta','rev-show','check','primary'))+
+ (v.shown?'<div class="feedback good"><strong>Gabarito '+esc(q.answer)+'</strong><p>'+esc(q.explanation||q.alternatives.find(a=>a.label===q.answer)?.content)+'</p>'+guideMarkup(q)+'</div><div class="row wrap-row">'+btn('Não lembrei','rev-forgot','back')+btn('Lembrei','rev-remember','check','primary')+'</div>':btn('Mostrar resposta','rev-show','check','primary'))+
  '<div class="row between">'+btn('Anterior','rev-prev','back','sm',list.indexOf(item)?'':'disabled')+btn('Próximo','rev-next','arrow','sm',list.at(-1)===item?'disabled':'')+'</div></section>':'<div class="panel" style="margin-top:14px">Nenhum acerto nesta seleção. Escolha “Todos” para incluir cartões futuros.</div>');
 }
 async function recallAction(action){

@@ -65,6 +65,7 @@ with sync_playwright() as p:
     page.locator('#learning-law-note textarea[name=note]').fill('Nota de teste')
     page.locator('#learning-law-note button[type=submit]').click()
     page.wait_for_function("learningPrefs().laws.cf.notes['0']==='Nota de teste'")
+    page.locator("#learning-law-note").wait_for(state="detached")
     # Generic PDF, not just the original AOCP generator.
     page.evaluate("go('notebooks');learningPdfModal(S.notebooks[0].id)")
     page.locator('#learning-pdf input[name=count]').fill('8')
