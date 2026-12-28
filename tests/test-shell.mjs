@@ -35,7 +35,7 @@ await event('activate');assert.ok(claimed);assert.deepEqual(deleted,[prefix+'v0.
 function request(path,mode='cors',method='GET'){return {url:new URL(path,base).href,mode,method}}
 offline=true;
 assert.equal((await event('fetch',{request:request('./','navigate')})).url,base+'index.html');
-assert.equal((await event('fetch',{request:request('assets/sq-app-v1-2.js')})).url,base+'assets/sq-app-v1-2.js');
+assert.equal((await event('fetch',{request:request('assets/sq-app-v1-3.js')})).url,base+'assets/sq-app-v1-3.js');
 assert.equal((await event('fetch',{request:request('assets/exam-v1/regular.ttf')})).url,base+'assets/exam-v1/regular.ttf');
 assert.equal(await event('fetch',{request:request('private.pdf')}),undefined);
 assert.equal(await event('fetch',{request:request('private.pdf','navigate')}),undefined);

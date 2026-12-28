@@ -70,3 +70,10 @@ svg.ico{width:19px;height:19px;vertical-align:middle;flex-shrink:0;fill:none;str
 .cf-comments p{padding:10px 14px;margin:0;background:var(--surface);border-left:3px solid var(--border);border-radius:6px;line-height:1.6}
 .cf-comments p:first-child{border-color:var(--accent);font-weight:600}
 .cf-shelf details+details{border-top:1px solid var(--border)}
+#series, .cf-shelf {scroll-margin-top:84px}
+#series details>summary,.panel.stack>summary{cursor:pointer;font-weight:650;padding:10px 0}
+#series .cf-grid{margin-top:10px}
+.master-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding:16px 0}
+.master-line{display:grid;gap:7px;min-width:0;flex:1 1 240px;overflow-wrap:anywhere}
+.master-line progress{width:100%;height:9px;accent-color:var(--accent)}
+.master-row .field{min-width:0;flex:1 1 120px}

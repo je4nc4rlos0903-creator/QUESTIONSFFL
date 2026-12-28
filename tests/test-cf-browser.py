@@ -23,7 +23,7 @@ with sync_playwright() as p:
     page.on('pageerror',lambda e:print('JS',e,flush=True))
     page.set_viewport_size({'width':390,'height':844})
     page.evaluate("go('reverse')")
-    assert page.locator('.cf-card').count()==9 and page.locator('.cf-level').count()==27
+    assert page.locator('.cf-shelf .cf-card').count()==9 and page.locator('.cf-shelf .cf-level').count()==27
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
     page.locator('[data-action=cf-jump]').click()
     page.screenshot(path='/tmp/cf-mobile.png')
