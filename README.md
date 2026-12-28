@@ -1,5 +1,13 @@
 # StudyQuest — QUESTIONSFFL
 
+## 1.4.6 — Constitucional e Organização dos Poderes
+
+- Em **Estudo Reverso → CF/88 → Organização dos Poderes**, o primeiro bloco mantém as posições 1 a 100. O segundo adiciona 101 a 200 em cada nível, com cinco etapas de 20 e contagem independente.
+- O bloco adicional usa como referência as questões 48 a 50 da [prova de Soldado PMPE de 2024](https://arquivos.qconcursos.com/prova/arquivo_prova/155091/instituto-aocp-2024-pm-pe-soldado-da-policia-militar-prova.pdf) e os arts. 49, 60, 83, 92, 98, 101 e 104 da [CF](https://www2.camara.leg.br/legin/fed/consti/1988/constituicao-1988-5-outubro-1988-322142-normaatualizada-pl.html). A seleção segue os temas do edital e não prevê incidência futura.
+- São 2.100 enunciados autorais no recorte constitucional e 16.200 nas outras séries do Estudo Reverso. Os casos combinam regras reutilizáveis, lacunas, avaliações e mudanças nos fatos. Fácil prioriza aplicação direta, médio se aproxima da banca com casos e ressalvas e difícil exige analisar mais condições. Os níveis são estimativas pedagógicas.
+- As séries preservam IDs e histórico. Ao abrir um novo bloco, só o texto padrão reconhecido pode ser atualizado. São protegidos os itens alterados pelo estudante e os vinculados a simulados salvos. Resultados anteriores conservam os gabaritos registrados. Novas seleções do catálogo jurídico e do catálogo por nível de Constitucional também receberam variações.
+- Validação com `node tests/test-variation.mjs` e `python tests/test-cf-browser.py`. Sem SQL ou serviço adicional. Para reverter a aplicação, restaure o deploy 1.4.5 ou reverta o merge. Isso não desfaz treinos gravados no dispositivo ou na nuvem.
+
 ## 1.4.5 — Treino por nível no estilo AOCP
 
 - Em **Estudo Reverso**, escolha **Médio** ou **Difícil** nas séries por assunto ou na Constituição. Em **Simulado PMPE**, use o catálogo para selecionar exclusivamente o banco autoral atual. O banco pessoal pode incluir exercícios de edições anteriores.

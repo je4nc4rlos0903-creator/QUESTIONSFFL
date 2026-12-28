@@ -139,7 +139,7 @@ function seriesButton(label,action,key,style='sm'){
 function seriesShelf(){
  const history=attemptHistoryIndex(S.attempts);
  const last=S.results.slice().reverse().find(x=>x.seriesBlock);
- return '<section id="series" class="panel stack"><small>Estudo Reverso · PMPE</small><h2>Treinos por assunto</h2><p>54 assuntos · 16.200 variações autorais. Combine conceitos, resolva problemas e julgue afirmações. Médio · aplicação e interpretação no estilo AOCP. Difícil · condições simultâneas e alternativas próximas, um pouco acima da referência. A nova edição tem progresso próprio nesses dois níveis. As questões anteriores continuam no banco pessoal.</p>'+
+ return '<section id="series" class="panel stack"><small>Estudo Reverso · PMPE</small><h2>Treinos por assunto</h2><p>54 assuntos · 16.200 variações autorais. Combine conceitos, resolva problemas e julgue afirmações. Médio · aplicação e interpretação no estilo AOCP. Difícil · condições simultâneas e alternativas próximas, um pouco acima da referência. O progresso anterior é mantido ao iniciar os exercícios reformulados.</p>'+
  PMPE_GROUPS.filter(g=>!g[2][0][0].startsWith('dc')).map(([group])=>{
   const topics=SERIES_TOPICS.filter(t=>t.group===group);
   return '<details><summary>'+esc(group)+' · '+topics.length+' assuntos</summary><div class="cf-grid">'+topics.map(t=>
@@ -161,9 +161,9 @@ function seriesOpen(key){
 }
 function seriesStart(key){
  if(!/^[a-z]{2}\d\d-[012]-[0-5]$/.test(key))return;
- const [topic,l,i]=key.split('-'),items=seriesBuild(topic,+l),all=i==='5'?items:items.slice(i*20,i*20+20);
+ const [topic,l,i]=key.split('-'),items=variedSeries(topic,+l),all=i==='5'?items:items.slice(i*20,i*20+20);
  const owned=new Map(S.questions.map(q=>[q.id,q]));
- const qs=all.map(q=>owned.get(q.id)||q).filter(q=>!learningExcluded(q,S));
+ const qs=all.map(q=>exerciseForOwner(owned.get(q.id),q)).filter(q=>!learningExcluded(q,S));
  if(!qs.length)return toast('Não há itens válidos nesta faixa.');
  if(qs.length!==all.length&&!confirm('Há itens sinalizados. Resolver os '+qs.length+' disponíveis?'))return;
  return reverseStart(qs,qs[0].topic+' · '+SERIES_LEVELS[l]+' · '+(i==='5'?'1–100':(i*20+1)+'–'+(i*20+20)),!!$('#series-clock')?.checked,false,'serie-'+key);

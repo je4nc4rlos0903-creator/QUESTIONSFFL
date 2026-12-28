@@ -86,7 +86,7 @@ function cfBuild(t,l,track=t,legacy=false){
 }
 function cfShelf(){
  const hist=attemptHistoryIndex(S.attempts),owned=new Set(S.questions.map(q=>q.id)),latest=S.results.slice().reverse().find(r=>r.cfBlock);
- const card=t=>'<article class="cf-card"><small>TÍTULO '+CF_ROMAN[t>=9?1:t]+' · '+(t>=9?cfTrackName(t):'Arts. '+(t===1?'5º–16':t===2?'18–33 e 37–42':CF_RANGES[t]))+'</small><h3>'+esc(cfTrackTopic(t))+'</h3>'+
+ const card=t=>'<article class="cf-card"><small>TÍTULO '+CF_ROMAN[t===11?3:t>=9?1:t]+' · '+(t===3?'Bloco 1 · 1 a 100':t>=9?cfTrackName(t):'Arts. '+(t===1?'5º–16':t===2?'18–33 e 37–42':CF_RANGES[t]))+'</small><h3>'+esc(cfTrackTopic(t))+'</h3>'+
  '<div class="cf-levels">'+EXAM_LEVELS.map((level,l)=>{
   let done=0;for(const k of cfTrackIds(t,l)){if(owned.has(k)&&hist.get(k)?.graded)done++}
   return '<button class="btn cf-level" data-action="cf-open" data-id="'+t+'-'+l+'"><span>'+['Fácil','Médio','Difícil'][l]+'</span><small>'+done+'/100</small><progress value="'+done+'" max="100"></progress></button>';
@@ -94,28 +94,28 @@ function cfShelf(){
  return '<section class="panel stack cf-shelf"><div class="row between wrap-row"><div><small>Direito Constitucional · PMPE</small><h2>Constituição Federal de 1988</h2></div><a class="btn sm" href="'+CF_URL+'" target="_blank" rel="noopener noreferrer">Consultar Planalto ↗</a></div>'+
  '<p>Escolha um título e um nível. Cada série tem 100 exercícios em cinco etapas de 20. O progresso conta questões corrigidas, inclusive erros.</p>'+
  '<p><strong>Foco PMPE · edital 001/2026:</strong> títulos I a V, com exercícios já existentes nos temas do programa. Os arts. 127–135 (Funções Essenciais à Justiça) também fazem parte do programa. As séries complementares ficam separadas.</p>'+
- '<div class="cf-grid">'+[0,9,10,2,3,4].map(card).join('')+'</div>'+
+ '<div class="cf-grid">'+[0,9,10,2,3,11,4].map(card).join('')+'</div>'+
  '<details class="panel stack"><summary>Biblioteca complementar · títulos VI a IX (1.200 questões)</summary><p>Estudo opcional, não entra na rotina nem no mapa PMPE.</p><div class="cf-grid">'+[5,6,7,8].map(card).join('')+'</div></details>'+
  '<details><summary>Título II · série anterior e progresso</summary><p>Estes blocos antigos misturam artigos. O progresso desta edição foi preservado. O nível fácil compartilha as questões exclusivas do art. 5º com a série atual.</p>'+card(1)+'</details>'+
  (latest?btn('Rever último gabarito da CF/88','cf-last','book'):'')+
- '<details><summary>Origem e critérios de dificuldade</summary><p>Treinos autorais inspirados nas provas de Soldado da PMPE (2024) e da PMGO (2022), organizadas pelo Instituto AOCP. Nos arts. 6º a 16, cada nível combina 60 regras com situações de aplicação. Os conceitos são revisitados com alternativas diferentes. Não são questões oficiais. Os níveis são estimativas.</p><p>Fácil · reconhecimento e lacunas. Médio · casos e aplicação de regras no estilo AOCP. Difícil · cinco itens, exceções e alternativas próximas, com exigência um pouco maior. A nova edição tem progresso próprio nos dois níveis. Os treinos anteriores permanecem no banco pessoal. Os títulos VI a IX ampliam o programa cadastrado. O ADCT não faz parte destes nove títulos.</p></details></section>';
+ '<details><summary>Origem e critérios de dificuldade</summary><p>Treinos autorais inspirados nas provas de Soldado da PMPE (2024) e da PMGO (2022), organizadas pelo Instituto AOCP. Nos arts. 6º a 16, cada nível combina 60 regras com situações de aplicação. Os conceitos são revisitados com alternativas diferentes. Não são questões oficiais. Os níveis são estimativas.</p><p>Fácil · reconhecimento e lacunas. Médio · casos e aplicação de regras no estilo AOCP. Difícil · cinco itens, exceções e alternativas próximas, com exigência um pouco maior. As novas versões mantêm o histórico de cada posição. O segundo bloco de Poderes tem contador próprio. Os títulos VI a IX ampliam o programa cadastrado. O ADCT não faz parte destes nove títulos.</p></details></section>';
 }
 function cfOpen(key){
- if(!/^(?:[0-9]|10)-[012]$/.test(key))return;
+ if(!/^(?:[0-9]|1[01])-[012]$/.test(key))return;
  const [t,l]=key.split('-').map(Number),trackIds=cfTrackIds(t,l),hist=attemptHistoryIndex(S.attempts);
  const steps=Array.from({length:5},(_,i)=>{
   const ids=trackIds.slice(i*20,i*20+20),graded=ids.map(k=>hist.get(k)?.graded).filter(Boolean);
-  return '<div class="row between wrap-row"><div style="flex:1;min-width:0">'+(t===10?'<small style="display:block">'+esc(RIGHTS_STEPS[i])+'</small>':'')+'<strong>Questões '+(20*i+1)+' a '+(20*i+20)+'</strong><small style="display:block">'+graded.length+' corrigidas · '+graded.filter(a=>a.correct&&!a.guessed).length+' acertos seguros</small></div>'+btn(graded.length===20?'Refazer':'Iniciar','cf-start','arrow','sm','data-id="'+key+'-'+i+'"')+'</div>';
+  return '<div class="row between wrap-row"><div style="flex:1;min-width:0">'+(t===10||t===11?'<small style="display:block">'+esc((t===11?POWER_STEPS:RIGHTS_STEPS)[i])+'</small>':'')+'<strong>Questões '+((t===11?100:0)+20*i+1)+' a '+((t===11?100:0)+20*i+20)+'</strong><small style="display:block">'+graded.length+' corrigidas · '+graded.filter(a=>a.correct&&!a.guessed).length+' acertos seguros</small></div>'+btn(graded.length===20?'Refazer':'Iniciar','cf-start','arrow','sm','data-id="'+key+'-'+i+'"')+'</div>';
  });
  modal(cfTrackName(t)+' · '+EXAM_LEVELS[l],'<div class="stack"><h3>'+esc(cfTrackTopic(t))+'</h3>'+(S.session?'<p>Conclua a sessão ativa antes de iniciar outra.</p>'+btn('Retomar','resume','arrow','primary'):'<label class="check-label"><input type="checkbox" id="cf-clock"> Mostrar cronômetro</label>'+steps.join('')+btn('Resolver as 100 questões','cf-start','book','primary','data-id="'+key+'-5"')+'<small>Iniciar repete a faixa inteira. Só as questões escolhidas entram no banco pessoal. Sinalizações e edições pessoais são preservadas.</small>')+'</div>');
 }
 async function cfStart(key){
- if(!/^(?:[0-9]|10)-[012]-[0-5]$/.test(key)||S.session)return;
- const [t,l,b]=key.split('-').map(Number),all=cfTrack(t,l),slice=b===5?all:all.slice(b*20,b*20+20);
+ if(!/^(?:[0-9]|1[01])-[012]-[0-5]$/.test(key)||S.session)return;
+ const [t,l,b]=key.split('-').map(Number),all=variedCfTrack(t,l),slice=b===5?all:all.slice(b*20,b*20+20);
  const personal=new Map(S.questions.map(q=>[q.id,q]));
- const items=slice.map(q=>personal.get(q.id)||q).filter(q=>!learningExcluded(q,S)&&(t>=5&&t<=8||pmpeCfQuestionAllowed(q)));
+ const items=slice.map(q=>exerciseForOwner(personal.get(q.id),q)).filter(q=>!learningExcluded(q,S)&&(t>=5&&t<=8||pmpeCfQuestionAllowed(q)));
  if(items.length<slice.length&&!confirm('Há itens sinalizados ou incompletos. Iniciar com '+items.length+' disponíveis?'))return;
- const name='CF/88 · '+cfTrackName(t)+' · '+EXAM_LEVELS[l]+' · '+(b===5?'1–100':(b*20+1)+'–'+(b*20+20));
+ const name='CF/88 · '+cfTrackName(t)+' · '+EXAM_LEVELS[l]+' · '+(b===5?(t===11?'101–200':'1–100'):((t===11?100:0)+b*20+1)+'–'+((t===11?100:0)+b*20+20));
  return reverseStart(items,name,!!$('#cf-clock')?.checked,false,key);
 }
 function cfComments(q,selected){

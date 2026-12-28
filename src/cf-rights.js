@@ -74,9 +74,9 @@ function rightsEntry(i,applied,level){
  const calculation=advanced&&i===12?' Metade de R$ 24 é R$ 12. Some esse adicional aos R$ 24 da hora normal.':advanced&&i===13?' Um terço de R$ 3.600 corresponde a R$ 1.200, que se soma à remuneração normal.':'';
  return cfRule([ref,a,b,why+calculation].join('|'),advanced?RIGHTS_ADVANCED.get(i):applied?c+'|'+d:null);
 }
-function cfTrackId(t,l,n){return t===9?'cf88-art5-'+(l?'aocp2-':'')+l+'-'+(n+1):t===10?'cf88-art6a16-'+(l?'aocp2-':'')+l+'-'+(n+1):cfId(t,l,n,t===1)}
-const cfTrackName=t=>t===9?'Art. 5º':t===10?'Arts. 6º a 16':'Título '+CF_ROMAN[t];
-const cfTrackTopic=t=>t===9?'Direitos e deveres individuais e coletivos':t===10?'Direitos sociais, nacionalidade e direitos políticos':CF_NAMES[t];
+function cfTrackId(t,l,n){return t===11?'cf88-4-extra-'+l+'-'+String(n+1).padStart(3,'0'):t===9?'cf88-art5-'+(l?'aocp2-':'')+l+'-'+(n+1):t===10?'cf88-art6a16-'+(l?'aocp2-':'')+l+'-'+(n+1):cfId(t,l,n,t===1)}
+const cfTrackName=t=>t===11?'Poderes · Bloco 2':t===3?'Poderes · Bloco 1':t===9?'Art. 5º':t===10?'Arts. 6º a 16':'Título '+CF_ROMAN[t];
+const cfTrackTopic=t=>t===11?'Organização dos Poderes · 101 a 200':t===9?'Direitos e deveres individuais e coletivos':t===10?'Direitos sociais, nacionalidade e direitos políticos':CF_NAMES[t];
 const fifthCache=new Map();
 function cfTrack(t,l){
  if(t===10)return cfBuild(1,l,10);
@@ -90,6 +90,10 @@ function cfTrack(t,l){
 }
 function cfTrackIds(t,l){return t===9?cfTrack(t,l).map(q=>q.id):Array.from({length:100},(_,i)=>cfTrackId(t,l,i))}
 function cfArticlePool(title,level,article){
+ if(typeof variedCfTrack==='function'){
+  if(title===3)return variedCfTrack(3,level).concat(variedCfTrack(11,level));
+  return variedCfTrack(title===1?(article==='5'?9:10):title,level);
+ }
  if(title!==1)return cfBuild(title,level);
  return cfTrack(article==='5'?9:10,level);
 }

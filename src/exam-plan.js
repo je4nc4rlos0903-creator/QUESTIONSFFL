@@ -39,7 +39,10 @@ function examPool(state,source='all',random=Math.random){
  if(source!=='catalog')for(const q of owned)add(q,'personal');
  if(source!=='personal')for(const item of PMPE_CLASSIFIED_CATALOG){
   const owner=byId.get(item.id)||byRef.get(item.catalogId)||exact.get(questionFingerprint(item));
-  if(owner){if(questionAnswerIdentity(owner)===questionAnswerIdentity(item))add(owner,'personal');}
+  if(owner){
+   const prior=typeof previousCatalog!=='undefined'&&previousCatalog.get(item);
+   if(questionAnswerIdentity(owner)===questionAnswerIdentity(item)||prior&&owner.id===prior.id&&owner.statement===prior.statement&&owner.answer===prior.answer&&JSON.stringify(owner.alternatives)===JSON.stringify(prior.alternatives))add(owner,'personal');
+  }
   else add(item,'catalog');
  }
  return candidates;

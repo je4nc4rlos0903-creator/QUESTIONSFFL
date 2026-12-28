@@ -28,7 +28,7 @@ function reverseHome(){
  }
  const names=[...subjects].sort((a,b)=>a.localeCompare(b,'pt-BR'));
  const last=S.results.slice().reverse().find(x=>x.reverse);
- return pageHead('Estudo Reverso','Resolva primeiro. Consulte a explicação nos erros e acertos sem certeza.',btn('Lei Seca Verticalizada','content-vertical','file')+btn('Método de estudo','content-guide','calendar')+btn('Outras matérias · 16.200','series-jump','book','primary')+btn('CF/88 · 1.800 do edital','cf-jump','book','primary')+btn('Caderno de erros','nav-errors','error'))+
+ return pageHead('Estudo Reverso','Resolva primeiro. Consulte a explicação nos erros e acertos sem certeza.',btn('Lei Seca Verticalizada','content-vertical','file')+btn('Método de estudo','content-guide','calendar')+btn('Outras matérias · 16.200','series-jump','book','primary')+btn('CF/88 · 2.100 do edital','cf-jump','book','primary')+btn('Caderno de erros','nav-errors','error'))+
  '<div class="grid two mobile-stack"><section class="panel stack"><h2>Novo bloco</h2>'+
  (S.session?'<p>Você tem uma sessão em andamento. Conclua antes de abrir outro bloco.</p>'+btn('Retomar sessão','resume','arrow','primary'):
  '<form id="rev-block" class="stack">'+select('Matéria','subject','',[['','Escolha a matéria'],...names],'required')+
@@ -66,7 +66,10 @@ async function reverseStart(items,name,clock=false,review=false,cfBlock=null){
  const state=S,old=S.questions,plan=catalogPlan(S,items.filter(q=>q&&!learningExcluded(q,S)));
  if(!plan.ids.length)return toast('Sem questões válidas para esse bloco.');
  const session={...(cfBlock?.startsWith("serie-")?{seriesBlock:cfBlock}:cfBlock?{cfBlock}:{}),id:id(),name,mode:'study',reverse:true,review,clock,qids:plan.ids,entries:{},startedAt:Date.now(),lastTick:Date.now(),index:0,limit:0};
- learningBusy=true;S.questions=old.concat(plan.created);S.session=session;
+ const revisions=new Map(items.filter(q=>q&&typeof oldWordings!=='undefined'&&oldWordings.has(q)).map(q=>[q.id,q]));
+ if(revisions.size)for(const book of S.notebooks||[])if(book.exam)for(const k of book.qids||[])revisions.delete(k);
+ const next=revisions.size?old.map(q=>revisions.has(q.id)?exerciseForOwner(q,revisions.get(q.id)):q):old;
+ learningBusy=true;S.questions=next.concat(plan.created);S.session=session;
  let ok=false;try{ok=await save()}finally{learningBusy=false}
  if(S!==state||S.session!==session)return;
  if(!ok){S.questions=old;S.session=null;return toast('Falha ao salvar o bloco.')}
