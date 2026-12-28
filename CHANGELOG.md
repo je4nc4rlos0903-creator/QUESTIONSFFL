@@ -1,5 +1,13 @@
 # Histórico de versões
 
+## 1.4.2 — Título II em duas séries no Estudo Reverso
+
+- Em **Estudo Reverso → Constituição Federal de 1988**, escolha **Art. 5º** ou **Arts. 6º a 16**. Cada série oferece 100 exercícios por nível, em cinco etapas de 20 ou numa sessão de 100.
+- Os 300 exercícios dos arts. 6º a 16 combinam 60 regras e casos de aplicação. Há cinco alternativas, comandos de correta e incorreta, lacunas, análise de assertivas e sequências V/F. O comentário indica o dispositivo e explica a correção. São exercícios autorais inspirados no Instituto AOCP (Soldado PMPE 2024), com dificuldade estimada e conceitos recorrentes. Consulte o [texto constitucional](https://www.planalto.gov.br/ccivil_03/constituicao/constituicao.htm) para conferir atualizações.
+- As questões exclusivas do art. 5º conservam seus IDs e o progresso anterior. A série mista continua disponível em **Título II · série anterior e progresso**. O treino adaptativo do tópico amplo pode alternar as duas séries. Nenhuma migração ou alteração no Supabase.
+- Validação com `node tests/test-cf-rights.mjs`, `node tests/test-cf.mjs` e `python tests/test-cf-browser.py`. A reconstrução automática dos gabaritos verifica a coerência interna, sem revisão jurídica independente.
+- Para reverter, faça o revert do merge da versão 1.4.2 e publique novamente o build 1.4.1. Preserve o armazenamento local e o histórico.
+
 ## 1.4.1 — Foco constitucional no edital de Soldado PMPE
 
 - Referência: [Edital 001/2026, Anexo II — Soldado QPMG, DOE/PE de 29/09/2026](https://www.agrobase.com.br/concursos/wp-content/uploads/sites/4/2026/12/PMPE-Edital.pdf#page=13). Recorte pedagógico por assunto, não intervalo oficial de artigos. Inclui títulos I–V até o art. 144, Funções Essenciais à Justiça (127–135) e jurisprudência relacionada. Arts. 17 (partidos), 34–36 (intervenção) e 43 (regiões) não são explicitados no programa e ficam na biblioteca; arts. 144-A/B foram acrescentados pela [EC 142/2026 de 03/12/2026](https://www2.camara.leg.br/legin/fed/emecon/2026/emendaconstitucional-142-3-dezembro-2026-800376-norma-pl.html), após a abertura, e ficam como consulta sujeita a confirmação da banca. O recorte não certifica o conteúdo de provas futuras nem resolve a questão temporal das emendas.

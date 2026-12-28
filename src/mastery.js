@@ -61,7 +61,8 @@ function adaptiveStart(topic){
  const row=masteryMap().rows.find(r=>r.id===topic);if(!row)return;
  const hist=attemptHistoryIndex(S.attempts),owned=new Map(S.questions.map(q=>[q.id,q]));
  const pool=learningPool(S,'pmpe').filter(x=>x.topic===topic).map(x=>x.q);
- const build=l=>topic.startsWith('dc')?(topic==='dc06'?[]:cfBuild(+topic.slice(2)-1,l)):seriesBuild(topic,l);
+ const rights=topic==='dc02'?cfTrack(10,row.level):[];
+ const build=l=>topic.startsWith('dc')?(topic==='dc06'?[]:topic==='dc02'?cfTrack(9,l).flatMap((q,i)=>[q,rights[i]]):cfBuild(+topic.slice(2)-1,l)):seriesBuild(topic,l);
  const ranked=new Map();
  for(const item of [...build(row.level),...pool]){
   const q=owned.get(item.id)||item;
