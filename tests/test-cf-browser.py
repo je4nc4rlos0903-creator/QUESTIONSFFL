@@ -23,10 +23,10 @@ with sync_playwright() as p:
     page.on('pageerror',lambda e:print('JS',e,flush=True))
     page.set_viewport_size({'width':390,'height':844})
     page.evaluate("go('reverse')")
-    assert page.locator('.cf-shelf .cf-card').count()==11 and page.locator('.cf-shelf .cf-level').count()==33
-    assert page.locator('.cf-shelf .cf-level:visible').count()==18
+    assert page.locator('.cf-shelf .cf-card').count()==12 and page.locator('.cf-shelf .cf-level').count()==36
+    assert page.locator('.cf-shelf .cf-level:visible').count()==21
     page.locator('.cf-shelf summary').filter(has_text='Biblioteca complementar').click()
-    assert page.locator('.cf-shelf .cf-level:visible').count()==30
+    assert page.locator('.cf-shelf .cf-level:visible').count()==33
     page.locator('.cf-shelf summary').filter(has_text='Biblioteca complementar').click()
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
     page.locator('[data-action=cf-jump]').click()
@@ -67,18 +67,31 @@ with sync_playwright() as p:
     assert page.evaluate('S.session.qids.length===100 && S.questions.length===100 && S.attempts.length===2')
     action('finish')
     page.set_viewport_size({'width':390,'height':844})
-    for track in (9,10):
+    for track in (9,10,11):
         page.evaluate("go('reverse')")
         page.locator(f'[data-action=cf-open][data-id="{track}-1"]').click()
         page.locator(f'[data-action=cf-start][data-id="{track}-1-0"]').click()
         page.wait_for_selector('#rev-guess')
-        assert page.evaluate("S.session.qids.length===20 && S.session.qids.every(k=>cfReferenceArticles(S.questions.find(q=>q.id===k).sourceRef).every(a=>"+("a==='5'" if track==9 else "a>=6&&a<=16")+"))")
+        assert page.evaluate("S.session.qids.length===20 && S.session.qids.every(k=>cfReferenceArticles(S.questions.find(q=>q.id===k).sourceRef).every(a=>"+("a==='5'" if track==9 else "a>=6&&a<=16" if track==10 else "a>=44&&a<=135")+"))")
         page.locator('[data-action=select-alt][data-label='+page.evaluate('activeQ().answer')+']').click()
         action('confirm-answer')
         page.wait_for_selector('.feedback summary')
         action('finish')
         page.evaluate("go('reverse')")
         assert '1/100' in page.inner_text(f'[data-action=cf-open][data-id="{track}-1"]')
+    # Reopen an old block with one unedited exercise and one user edit.
+    page.evaluate("""() => {
+      const legacy=cfTrack(4,2);
+      Object.assign(qBy(legacy[0].id),legacy[0]);
+      Object.assign(qBy(legacy[1].id),legacy[1],{statement:'Minha correção pessoal'});
+      window.snapshot146=()=>JSON.stringify([S.attempts,S.reviews,S.flags,S.results,S.notebooks,S.notes,S.questions.map(q=>q.id)]);
+      window.before146=snapshot146();
+      go('reverse');
+    }""")
+    page.locator('[data-action=cf-open][data-id="4-2"]').click()
+    page.locator('[data-action=cf-start][data-id="4-2-0"]').click()
+    page.wait_for_selector('#rev-guess')
+    assert page.evaluate("snapshot146()===before146 && activeQ().statement===variedCfTrack(4,2)[0].statement && qBy(S.session.qids[1]).statement==='Minha correção pessoal'")
     assert not errs,errs
     b.close()
-print('PASS 33 séries, 20/100, feedback detalhado, revisão offline, progresso, celular e desktop.')
+print('PASS 36 séries, 20/100, feedback detalhado, revisão offline, progresso, celular e desktop.')

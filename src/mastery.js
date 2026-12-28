@@ -61,13 +61,14 @@ function adaptiveStart(topic){
  const row=masteryMap().rows.find(r=>r.id===topic);if(!row)return;
  const hist=attemptHistoryIndex(S.attempts),owned=new Map(S.questions.map(q=>[q.id,q]));
  const pool=learningPool(S,'pmpe').filter(x=>x.topic===topic).map(x=>x.q);
- const rights=topic==='dc02'?cfTrack(10,row.level):[];
- const build=l=>topic.startsWith('dc')?(topic==='dc06'?[]:topic==='dc02'?cfTrack(9,l).flatMap((q,i)=>[q,rights[i]]):cfBuild(+topic.slice(2)-1,l)):seriesBuild(topic,l);
+ const rights=topic==='dc02'?variedCfTrack(10,row.level):[];
+ const extras=topic==='dc04'?variedCfTrack(11,row.level):[];
+ const build=l=>topic.startsWith('dc')?(topic==='dc06'?[]:topic==='dc02'?variedCfTrack(9,l).flatMap((q,i)=>[q,rights[i]]):topic==='dc04'?variedCfTrack(3,l).flatMap((q,i)=>[q,extras[i]]):variedCfTrack(+topic.slice(2)-1,l)):variedSeries(topic,l);
  const ranked=new Map();
  for(const item of [...build(row.level),...pool]){
-  const q=owned.get(item.id)||item;
+  const q=exerciseForOwner(owned.get(item.id),item);
   if(!pmpeCfQuestionAllowed(q)||learningExcluded(q,S)||(typeof lawWarning==='function'&&(S.profile?.learning?.watch?.[learningLegalPack(q)]?.changed||S.profile?.learning?.watch?.['texto-'+learningLegalPack(q)]?.changed)))continue;
-  ranked.set(q.id,q);
+  if(!ranked.has(q.id))ranked.set(q.id,q);
  }
  const rank=q=>Math.abs((EXAM_LEVELS.indexOf(q.difficulty)<0?1:EXAM_LEVELS.indexOf(q.difficulty))-row.level)+(hist.get(q.id)?.graded?5:0);
  const qs=[...ranked.values()].sort((a,b)=>rank(a)-rank(b)).slice(0,10);

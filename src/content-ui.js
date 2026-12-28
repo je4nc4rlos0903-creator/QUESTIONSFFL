@@ -149,7 +149,7 @@ async function verticalQuestions(mode){
  };
  const owned=new Map(S.questions.map(q=>[q.id,q])),hist=attemptHistoryIndex(S.attempts),pool=new Map();
  for(const q of [...S.questions,...PMPE_LEGAL_CATALOG.filter(q=>q.legalPack==='cf'),...(title>=0?[0,1,2].flatMap(l=>cfArticlePool(title,l,article)):[])]){
-  const item=owned.get(q.id)||q;if(match(item)&&(verticalView.scope==='all'||pmpeCfQuestionAllowed(item))&&!learningExcluded(item,S))pool.set(q.id,item);
+  const item=exerciseForOwner(owned.get(q.id),q);if(match(item)&&(verticalView.scope==='all'||pmpeCfQuestionAllowed(item))&&!learningExcluded(item,S))pool.set(q.id,item);
  }
  const qs=[...pool.values()].sort((x,y)=>Number(!!hist.get(x.id)?.graded)-Number(!!hist.get(y.id)?.graded)).slice(0,20);
  if(!qs.length)return toast('Nenhuma questão com referência a este '+(mode==='article'?'artigo':'dispositivo ou bloco')+'. Estude pelos cartões ou importe questões com a referência.');
