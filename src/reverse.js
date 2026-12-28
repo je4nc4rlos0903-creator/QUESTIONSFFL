@@ -15,11 +15,11 @@ function reverseTopics(q){
  return [...labels];
 }
 function reversePool(){
- const personal=learningPool(S,'personal'),owned=new Set(S.questions.map(q=>q.id));
+ const personal=learningPool(S,'personal').filter(c=>pmpeRecommended(c.q)),owned=new Set(S.questions.map(q=>q.id));
  return [...personal,...learningPool(S,'pmpe').filter(c=>!c.owned&&!owned.has(c.q.id))].map(c=>c.q);
 }
 function reversePending(state=S,today=day()){
- return state.questions.filter(q=>state.reviews[q.id]?.reverse&&state.reviews[q.id].due<=today&&!learningExcluded(q,state));
+ return state.questions.filter(q=>state.reviews[q.id]?.reverse&&state.reviews[q.id].due<=today&&pmpeRecommended(q,state)&&!learningExcluded(q,state));
 }
 function reverseHome(){
  const due=reversePending(),subjects=new Set();
@@ -28,13 +28,13 @@ function reverseHome(){
  }
  const names=[...subjects].sort((a,b)=>a.localeCompare(b,'pt-BR'));
  const last=S.results.slice().reverse().find(x=>x.reverse);
- return pageHead('Estudo Reverso','Resolva primeiro. Consulte a explicação nos erros e acertos sem certeza.',btn('Lei Seca Verticalizada','content-vertical','file')+btn('Método de estudo','content-guide','calendar')+btn('Outras matérias · 16.200','series-jump','book','primary')+btn('CF/88 · 2.700 questões','cf-jump','book','primary')+btn('Caderno de erros','nav-errors','error'))+
+ return pageHead('Estudo Reverso','Resolva primeiro. Consulte a explicação nos erros e acertos sem certeza.',btn('Lei Seca Verticalizada','content-vertical','file')+btn('Método de estudo','content-guide','calendar')+btn('Outras matérias · 16.200','series-jump','book','primary')+btn('CF/88 · 1.500 do edital','cf-jump','book','primary')+btn('Caderno de erros','nav-errors','error'))+
  '<div class="grid two mobile-stack"><section class="panel stack"><h2>Novo bloco</h2>'+
  (S.session?'<p>Você tem uma sessão em andamento. Conclua antes de abrir outro bloco.</p>'+btn('Retomar sessão','resume','arrow','primary'):
  '<form id="rev-block" class="stack">'+select('Matéria','subject','',[['','Escolha a matéria'],...names],'required')+
  '<div id="rev-topics">'+select('Tópico','topic','',[['','Escolha a matéria primeiro']],'required disabled')+'</div>'+
  select('Questões por bloco','count','10',['10','15','20'])+
- '<label class="check-label"><input type="checkbox" name="clock"> Mostrar cronômetro</label><small>Inclui seu banco e o catálogo. Se houver menos itens válidos, o bloco será menor.</small><button class="btn primary" disabled type="submit">Iniciar Estudo Reverso</button></form>')+
+ '<label class="check-label"><input type="checkbox" name="clock"> Mostrar cronômetro</label><small>Inclui seu banco e o catálogo. No foco PMPE, a CF fica limitada ao recorte do edital; conteúdo complementar permanece no banco e na biblioteca. Se houver menos itens válidos, o bloco será menor.</small><button class="btn primary" disabled type="submit">Iniciar Estudo Reverso</button></form>')+
  '</section><section class="panel stack"><h2>Revisões pendentes hoje</h2><strong style="font-size:30px">'+due.length+'</strong><small>Inclui atrasadas do Estudo Reverso. Erros e chutes voltam em 1 dia. A cada acerto seguro na revisão, o intervalo passa para 7, 14 e 30 dias.</small>'+
  btn('Revisar até 20 pendentes','rev-due','calendar','',due.length&&!S.session?'':'disabled')+
  (last?'<hr class="divider"><h3>Último bloco</h3><span>'+esc(last.name)+'</span>'+btn('Ver diagnóstico','rev-last','chart'):'')+'</section></div>'+seriesShelf()+cfShelf()+recallSuggestion();
@@ -129,7 +129,7 @@ function recallList(state=S,today=day()){
  const hist=attemptHistoryIndex(state.attempts),out=[];
  for(const q of state.questions){
   const last=hist.get(q.id)?.graded;
-  if(!last?.correct||isErrorPending(q.id,hist,state.flags)||learningExcluded(q,state))continue;
+  if(!pmpeRecommended(q,state)||!last?.correct||isErrorPending(q.id,hist,state.flags)||learningExcluded(q,state))continue;
   const at=attemptDay(last.at);if(!at||at>today)continue;
   const gap=({'Fácil':14,'Média':7,'Médio':7,'Difícil':3})[q.difficulty]||7;
   const r=state.reviews[q.id],due=r?.due||learningDateAdd(at,gap);
@@ -138,7 +138,7 @@ function recallList(state=S,today=day()){
  return out.sort((a,b)=>b.late-a.late||b.age-a.age);
 }
 function stateUpcomingReverse(){
- return S.questions.filter(q=>S.reviews[q.id]?.reverse&&S.reviews[q.id].due>day()&&!learningExcluded(q,S)).sort((a,b)=>S.reviews[a.id].due.localeCompare(S.reviews[b.id].due))[0];
+ return S.questions.filter(q=>S.reviews[q.id]?.reverse&&S.reviews[q.id].due>day()&&pmpeRecommended(q)&&!learningExcluded(q,S)).sort((a,b)=>S.reviews[a.id].due.localeCompare(S.reviews[b.id].due))[0];
 }
 function recallSuggestion(){
  const pending=reversePending(),list=recallList(),errors=pending.sort((a,b)=>S.reviews[a.id].due.localeCompare(S.reviews[b.id].due));

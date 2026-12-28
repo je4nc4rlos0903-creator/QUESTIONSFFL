@@ -80,7 +80,7 @@ case'errors-clear':errorFilters={};errorPage=0;render();break;
 case'errors-prev':errorPage--;render();break;
 case'errors-next':errorPage++;render();break;
 case'errors-save':saveErrorsModal();break;
-case'start-reviews':startDialog(S.questions.filter(q=>reviewDue(q.id)).map(q=>q.id),'Revisões pendentes','study',true);break;
+case'start-reviews':startDialog(S.questions.filter(q=>pmpeRecommended(q)&&reviewDue(q.id)).map(q=>q.id),'Revisões pendentes','study',true);break;
 case'review-one':startDialog([i],'Revisão','study',true);break;
 case'remove-review':delete S.reviews[i];save();render();break;
 case'resume':go('study');break;

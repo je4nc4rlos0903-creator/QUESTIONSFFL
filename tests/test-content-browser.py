@@ -30,12 +30,21 @@ with sync_playwright() as p:
     assert page.evaluate("CF_ARTS.size===283 && CONTENT_CARDS.length===3546")
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
     assert 'Art. 5' in page.inner_text('#vertical-study')
+    assert page.locator('select[name="vertical-title"] option').count()==5
+    assert page.locator('select[name="vertical-scope"]').input_value()=='pmpe'
+    page.locator('select[name="vertical-scope"]').select_option('all')
+    assert page.locator('select[name="vertical-title"] option').count()==9
+    page.locator('select[name="vertical-title"]').select_option(label=page.evaluate("CF_ARTS.get('145')[1]"))
+    assert 'Consulta complementar' in page.inner_text('main')
+    page.locator('select[name="vertical-scope"]').select_option('pmpe')
+    assert page.evaluate("verticalView.article==='5'")
+    assert page.locator('select[name="vertical-title"] option').count()==5
     page.screenshot(path='/tmp/sq14-mobile.png')
     action('vertical-read-block')
     page.wait_for_function("Object.keys(contentReads()).length===4")
     action('vertical-cards')
     page.wait_for_selector('#content-active')
-    assert page.evaluate("contentView.article==='5' && contentView.queue.length===4")
+    assert page.evaluate("contentView.article==='5' && contentView.queue.length===4 && contentView.scope==='pmpe'")
     assert not page.locator('.content-active .feedback').count()
     action('content-reveal')
     assert page.locator('.content-active .feedback').count()==1
@@ -74,6 +83,22 @@ with sync_playwright() as p:
     action('content-grade','again')
     page.wait_for_function("Object.keys(contentRecords()).length===2")
     assert page.evaluate("S.attempts.length===0")
+    # The complementary card remains accessible offline, but cannot enter the PMPE queue.
+    page.evaluate("contentOpen('Direito Constitucional')")
+    assert page.locator('select[name="content-topic"] option[value="cf-extra"]').count()==0
+    page.locator('select[name="content-scope"]').select_option('all')
+    page.locator('select[name="content-topic"]').select_option('cf-extra')
+    page.locator('select[name="content-article"]').select_option('145')
+    action('content-start','new')
+    page.wait_for_selector('#content-active')
+    assert page.evaluate("CONTENT_BY_ID.get(contentView.queue[0]).article==='145'")
+    action('content-reveal')
+    action('content-grade','again')
+    page.wait_for_function("Object.keys(contentRecords()).length===3")
+    page.locator('select[name="content-scope"]').select_option('pmpe')
+    assert page.evaluate("contentFiltered().every(c=>!c.article||pmpeCfArticle(c.article))")
+    assert page.locator('select[name="content-article"] option[value="145"]').count()==0
+    assert page.evaluate("Object.keys(contentRecords()).length===3 && contentStatus(PMPE_CONTENT_CARDS).studied===2")
     assert not errs,errs
     b.close()
     print('PASS conteúdo, artigo, leitura, guia, revisão, questões por artigo, mobile e offline')

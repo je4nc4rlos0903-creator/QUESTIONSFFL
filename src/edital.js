@@ -77,8 +77,55 @@ const PMPE_GROUPS=[
  ]]
 ];
 const PMPE_TOPICS=PMPE_GROUPS.flatMap(([group,subject,rows])=>rows.map(([id,title,pattern,override])=>({id,title,group,subject:override||subject,pattern})));
+// Anexo II, Soldado QPMG (29/09/2026): recorte temático, não um intervalo oficial.
+// Partidos, intervenção e regiões não são explicitados; manter como consulta.
+// 144-A e 144-B foram acrescentados em 03/12/2026, após a abertura.
+function pmpeCfArticle(article){
+ const a=String(article||'').trim().toUpperCase(),n=parseInt(a,10);
+ return /^\d+(?:-[A-Z]+)?$/.test(a)&&n>=1&&n<=144&&!([17,34,35,36,43].includes(n))&&a!=='144-A'&&a!=='144-B';
+}
+function pmpeCfArticleTopic(article){
+ if(!pmpeCfArticle(article))return '';
+ const n=parseInt(article,10);return n<=4?'dc01':n<=16?'dc02':n<=42?'dc03':n<=135?'dc04':'dc05';
+}
+function cfReferenceArticles(value){
+ const refs=new Set(),number=String.raw`(\d{1,3})(?!\d)[º°]?(?:\s*[-–]\s*([a-z]{1,3})(?![\p{L}]))?`;
+ const prefix=String.raw`\b(?:arts?\.?|artigos?)\s*`;
+ // Capture explicit references, ranges and plural lists, not paragraph/ordinal numbers.
+ const re=new RegExp(prefix+number,'giu'),text=String(value||'');
+ function add(n,suffix){if(+n>0)refs.add(String(+n)+(suffix?'-'+suffix.toUpperCase():''))}
+ for(const m of text.matchAll(re)){
+  add(m[1],m[2]);
+  let rest=text.slice(m.index+m[0].length);
+  const range=rest.match(new RegExp(String.raw`^\s*(?:a(?:té|te|o)?|[-–—])\s*`+number,'iu'));
+  if(range){const lo=+m[1],hi=+range[1];if(hi>=lo&&hi-lo<=300)for(let n=lo+1;n<hi;n++)add(n);add(range[1],range[2]);rest=rest.slice(range[0].length)}
+  if(/^arts\.?|^artigos/i.test(m[0])){
+   let next;while((next=rest.match(new RegExp(String.raw`^\s*(?:,|;|e)\s*`+number,'iu')))){add(next[1],next[2]);rest=rest.slice(next[0].length)}
+  }
+ }
+ return [...refs];
+}
+function isConstitutionQuestion(q){
+ return !!q&&(subjectCanonical(q.subject)==='Direito Constitucional'||q.subject==='Direito Constitucional'||q.legalPack==='cf'||!!q.cfTitle||/^cf88-/.test(q.catalogId||q.id||''));
+}
+function pmpeCfQuestionAllowed(q){
+ if(!isConstitutionQuestion(q))return true;
+ const title=Number(q.cfTitle||String(q.catalogId||q.id||'').match(/^cf88-(\d+)-/)?.[1]||0);
+ if(title>5)return false;
+ // Respect explicit topic labels even when a question has no article metadata.
+ const labels=[q.topic,q.subtopic].map(cleanClass);
+ const extra=/^(?:cf\s*\/\s*88\s*[·:—-]?\s*)?(?:titulo\s+(?:vi|vii|viii|ix)\b|tributacao\b|sistema tributario\b|orcamento\b|ordem (?:economica|social)\b|disposicoes constitucionais gerais\b|adct\b|partidos politicos\b|intervencao (?:federal|estadual)\b|regioes(?: administrativas)?\b)/;
+ if(labels.some(v=>extra.test(v)))return false;
+ const stem=cleanClass(q.statement).replace(/^(?:sobre|quanto a|quanto aos|quanto as|em relacao (?:a|ao|aos|as)|acerca (?:de|da|do|dos|das))\s+/, '');
+ if(extra.test(stem))return false;
+ // All cited devices must fit; mixed questions are kept in the general bank.
+ const ref=[q.legalProvision,q.sourceRef,q.topic,q.subtopic,q.statement].filter(Boolean).join(' • ');
+ return cfReferenceArticles(ref).every(pmpeCfArticle);
+}
+function pmpeRecommended(q,state=S){return state.profile?.learning?.scope==='personal'||(!isConstitutionQuestion(q)||!!pmpeTopic(q))}
 function pmpeTopic(q){
- const subject=subjectCanonical(q.subject)||q.subject;
+ if(!pmpeCfQuestionAllowed(q))return null;
+ const subject=isConstitutionQuestion(q)?'Direito Constitucional':subjectCanonical(q.subject)||q.subject;
  const matching=PMPE_TOPICS.filter(t=>t.subject===subject||(t.id==='rl04'&&subject==='Matemática')||(t.id.startsWith('dh')&&['Direitos Humanos','Legislação Específica'].includes(subject)));
  // Prefer an exact parent label; a drill's theme may mention a second law or subject.
  const exactParent=matching.filter(t=>cleanClass(t.title)===cleanClass(q.topic));if(exactParent.length===1)return exactParent[0];
@@ -86,6 +133,10 @@ function pmpeTopic(q){
   const label=cleanClass(v);if(!label)continue;
   const exact=matching.filter(t=>cleanClass(t.title)===label);if(exact.length===1)return exact[0];
   const found=matching.filter(t=>t.pattern.test(label));if(found.length===1)return found[0];
+ }
+ if(subject==='Direito Constitucional'){
+  const refs=cfReferenceArticles([q.legalProvision,q.sourceRef,q.subtopic,q.topic,q.statement].filter(Boolean).join(' • ')),ids=[...new Set(refs.map(pmpeCfArticleTopic).filter(Boolean))];
+  if(ids.length===1)return matching.find(t=>t.id===ids[0])||null;
  }
  return null;
 }

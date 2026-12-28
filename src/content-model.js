@@ -3,7 +3,7 @@ const CF_ARTS=new Map(CF_TEXT.articles.map(a=>[a[0],a]));
 const CONTENT_INTERVALS=[1,7,14,30,60];
 const cfProvision=(article,device)=>'Art. '+article+' · '+device;
 function cfTopicId(article){
- const n=parseInt(article,10);return n<=4?'dc01':n<=17?'dc02':n<=43?'dc03':n<=135?'dc04':n<=144?'dc05':'cf-extra';
+ return pmpeCfArticleTopic(article)||'cf-extra';
 }
 function romanNumber(s){
  const vals={I:1,V:5,X:10,L:50,C:100,D:500,M:1000};
@@ -83,6 +83,9 @@ function contentBuild(){
  return out;
 }
 const CONTENT_CARDS=contentBuild(),CONTENT_BY_ID=new Map(CONTENT_CARDS.map(c=>[c.id,c]));
+const PMPE_CONTENT_CARDS=CONTENT_CARDS.filter(c=>c.topicId!=='cf-extra');
+function scopedContentCards(scope='pmpe'){return scope==='all'?CONTENT_CARDS:PMPE_CONTENT_CARDS}
+function scopedCfArticles(scope='pmpe'){return scope==='all'?CF_TEXT.articles:CF_TEXT.articles.filter(a=>pmpeCfArticle(a[0]))}
 function contentRecords(state=S){return state.profile?.learning?.contentCards||{}}
 function contentReads(state=S){return state.profile?.learning?.contentRead||{}}
 function contentGrade(old,grade,today=day()){
@@ -109,7 +112,7 @@ function contentQueue(cards,mode,count,state=S,today=day()){
 const CF_UPDATED_ARTS=new Set(CF_TEXT.articles.filter(a=>a[5].some(u=>/Emenda Constitucional nº 14[0-9], de 2026/i.test(u[1]))).map(a=>a[0]));
 function contentQuestionRefs(q){
  if(learningLegalPack(q)!=='cf')return [];
- return [...new Set([...String(q.legalProvision||q.sourceRef||'').matchAll(/\bArt(?:igo|\.)?\s*(\d+)[º°]?(?:\s?[-–]\s?([A-Z]+))?/gi)].map(m=>m[1]+(m[2]?'-'+m[2].toUpperCase():'')))];
+ return cfReferenceArticles([q.legalProvision,q.sourceRef].filter(Boolean).join(' • '));
 }
 function contentRecentLaw(q){
  return contentQuestionRefs(q).some(a=>CF_UPDATED_ARTS.has(a));

@@ -24,9 +24,9 @@ function masteryMap(state=S){
  const groups=new Map(PMPE_GROUPS.map(g=>[g[0],[]]));
  const attempts=state.attempts.filter(a=>typeof a.correct==='boolean').slice().sort((a,b)=>Date.parse(a.at)-Date.parse(b.at));
  for(const a of attempts){
-  const q=byId.get(a.qid);if(!q||learningExcluded(q,state))continue;
+  const q=byId.get(a.qid);if(!q||learningExcluded(q,state)||!pmpeCfQuestionAllowed(q))continue;
   const record={...a,level:EXAM_LEVELS.includes(q.difficulty)?EXAM_LEVELS.indexOf(q.difficulty):1};
-  const t=q.cfTitle?PMPE_TOPICS.find(x=>x.id==='dc0'+q.cfTitle):pmpeTopic(q);
+  const t=pmpeTopic(q);
   if(t){topics.get(t.id).push(record);groups.get(t.group).push(record)}
   const law=q.cfTitle?'cf':learningLegalPack(q);if(!law)continue;
   const parts=String(q.legalProvision||q.sourceRef||'').match(/\bart(?:igo|\.)?\s*\d+[º°]?(?:-[a-z])?(?:,\s*(?:§\s*\d+[º°]?|[IVXLCDM]+\b|caput|parágrafo único))*/gi)||[];
@@ -65,7 +65,7 @@ function adaptiveStart(topic){
  const ranked=new Map();
  for(const item of [...build(row.level),...pool]){
   const q=owned.get(item.id)||item;
-  if(learningExcluded(q,S)||(typeof lawWarning==='function'&&(S.profile?.learning?.watch?.[learningLegalPack(q)]?.changed||S.profile?.learning?.watch?.['texto-'+learningLegalPack(q)]?.changed)))continue;
+  if(!pmpeCfQuestionAllowed(q)||learningExcluded(q,S)||(typeof lawWarning==='function'&&(S.profile?.learning?.watch?.[learningLegalPack(q)]?.changed||S.profile?.learning?.watch?.['texto-'+learningLegalPack(q)]?.changed)))continue;
   ranked.set(q.id,q);
  }
  const rank=q=>Math.abs((EXAM_LEVELS.indexOf(q.difficulty)<0?1:EXAM_LEVELS.indexOf(q.difficulty))-row.level)+(hist.get(q.id)?.graded?5:0);

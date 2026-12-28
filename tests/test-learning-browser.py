@@ -56,6 +56,8 @@ with sync_playwright() as p:
     page.get_by_role('heading',name='Biblioteca de legislação').wait_for()
     page.locator('[data-action=learn-law-mark]').first.click()
     page.wait_for_function("learningPrefs().laws.cf?.marks?.length===1")
+    # State updates optimistically; wait until the mark is saved and the form is rendered again.
+    page.locator(".law-marked").first.wait_for()
     page.locator('#learning-law-text textarea[name=text]').fill('Teste privado de texto offline.')
     page.locator('#learning-law-text button[type=submit]').click()
     page.wait_for_function("learningPrefs().laws.cf.text==='Teste privado de texto offline.'")
