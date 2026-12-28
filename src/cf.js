@@ -71,13 +71,16 @@ function cfBuild(t,l){
 }
 function cfShelf(){
  const hist=attemptHistoryIndex(S.attempts),owned=new Set(S.questions.map(q=>q.id)),latest=S.results.slice().reverse().find(r=>r.cfBlock);
- return '<section class="panel stack cf-shelf"><div class="row between wrap-row"><div><small>Direito Constitucional · PMPE</small><h2>Constituição Federal de 1988</h2></div><a class="btn sm" href="'+CF_URL+'" target="_blank" rel="noopener noreferrer">Consultar Planalto ↗</a></div>'+
- '<p>Escolha um título e um nível. Cada série tem 100 exercícios em cinco etapas de 20. O progresso conta questões corrigidas, inclusive erros.</p>'+
- '<div class="cf-grid">'+CF_NAMES.map((name,t)=>'<article class="cf-card"><small>TÍTULO '+CF_ROMAN[t]+' · Arts. '+CF_RANGES[t]+'</small><h3>'+esc(name)+'</h3>'+(t>4?'<small>Complementar ao plano PMPE</small>':'')+
+ const card=(name,t)=>'<article class="cf-card"><small>TÍTULO '+CF_ROMAN[t]+' · Arts. '+(t===1?'5º–16':t===2?'18–33 e 37–42':CF_RANGES[t])+'</small><h3>'+esc(name)+'</h3>'+
  '<div class="cf-levels">'+EXAM_LEVELS.map((level,l)=>{
   let done=0;for(let n=0;n<100;n++){const k=cfId(t,l,n);if(owned.has(k)&&hist.get(k)?.graded)done++}
   return '<button class="btn cf-level" data-action="cf-open" data-id="'+t+'-'+l+'"><span>'+['Fácil','Médio','Difícil'][l]+'</span><small>'+done+'/100</small><progress value="'+done+'" max="100"></progress></button>';
- }).join('')+'</div></article>').join('')+'</div>'+
+ }).join('')+'</div></article>';
+ return '<section class="panel stack cf-shelf"><div class="row between wrap-row"><div><small>Direito Constitucional · PMPE</small><h2>Constituição Federal de 1988</h2></div><a class="btn sm" href="'+CF_URL+'" target="_blank" rel="noopener noreferrer">Consultar Planalto ↗</a></div>'+
+ '<p>Escolha um título e um nível. Cada série tem 100 exercícios em cinco etapas de 20. O progresso conta questões corrigidas, inclusive erros.</p>'+
+ '<p><strong>Foco PMPE · edital 001/2026:</strong> títulos I a V, com exercícios já existentes nos temas do programa. Os arts. 127–135 (Funções Essenciais à Justiça) também fazem parte do programa. As séries complementares ficam separadas.</p>'+
+ '<div class="cf-grid">'+CF_NAMES.slice(0,5).map(card).join('')+'</div>'+
+ '<details class="panel stack"><summary>Biblioteca complementar · títulos VI a IX (1.200 questões)</summary><p>Estudo opcional, não entra na rotina nem no mapa PMPE.</p><div class="cf-grid">'+CF_NAMES.slice(5).map((name,i)=>card(name,i+5)).join('')+'</div></details>'+
  (latest?btn('Rever último gabarito da CF/88','cf-last','book'):'')+
  '<details><summary>Origem e critérios de dificuldade</summary><p>Treinos autorais inspirados nas provas de Soldado da PMPE (2024) e da PMGO (2022), organizadas pelo Instituto AOCP. As séries combinam 25 contrastes e cinco situações por título. Os conceitos reaparecem em formatos diferentes. Não são questões oficiais. Os níveis são estimativas.</p><p>Fácil · reconhecimento e lacunas. Médio · três ou quatro assertivas. Difícil · cinco assertivas e alternativas próximas, incluindo casos aplicados. Os títulos VI a IX ampliam o programa cadastrado. O ADCT não faz parte destes nove títulos.</p></details></section>';
 }
@@ -94,7 +97,7 @@ async function cfStart(key){
  if(!/^[0-8]-[012]-[0-5]$/.test(key)||S.session)return;
  const [t,l,b]=key.split('-').map(Number),all=cfBuild(t,l),slice=b===5?all:all.slice(b*20,b*20+20);
  const personal=new Map(S.questions.map(q=>[q.id,q]));
- const items=slice.map(q=>personal.get(q.id)||q).filter(q=>!learningExcluded(q,S));
+ const items=slice.map(q=>personal.get(q.id)||q).filter(q=>!learningExcluded(q,S)&&(t>4||pmpeCfQuestionAllowed(q)));
  if(items.length<slice.length&&!confirm('Há itens sinalizados ou incompletos. Iniciar com '+items.length+' disponíveis?'))return;
  const name='CF/88 · Título '+CF_ROMAN[t]+' · '+EXAM_LEVELS[l]+' · '+(b===5?'1–100':(b*20+1)+'–'+(b*20+20));
  return reverseStart(items,name,!!$('#cf-clock')?.checked,false,key);

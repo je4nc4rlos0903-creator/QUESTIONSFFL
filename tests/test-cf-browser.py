@@ -24,6 +24,10 @@ with sync_playwright() as p:
     page.set_viewport_size({'width':390,'height':844})
     page.evaluate("go('reverse')")
     assert page.locator('.cf-shelf .cf-card').count()==9 and page.locator('.cf-shelf .cf-level').count()==27
+    assert page.locator('.cf-shelf .cf-level:visible').count()==15
+    page.locator('.cf-shelf summary').filter(has_text='Biblioteca complementar').click()
+    assert page.locator('.cf-shelf .cf-level:visible').count()==27
+    page.locator('.cf-shelf summary').filter(has_text='Biblioteca complementar').click()
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
     page.locator('[data-action=cf-jump]').click()
     page.screenshot(path='/tmp/cf-mobile.png')

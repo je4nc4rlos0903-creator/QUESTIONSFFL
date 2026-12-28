@@ -30,9 +30,9 @@ function learningPool(state=S,scope=learningPrefs(state).scope){
   if(fp)seen.add(fp);result.push({q,topic,owned:true});
  }
  if(scope==='pmpe')for(const q of PMPE_CATALOG){
-  if(ids.has(q.id)||refs.has(q.catalogId)||learningExcluded(q,state))continue;
+  const topic=learningTopic(q,scope);if(!topic||ids.has(q.id)||refs.has(q.catalogId)||learningExcluded(q,state))continue;
   const fp=questionFingerprint(q);if(fp&&(fingerprints.has(fp)||seen.has(fp)))continue;
-  if(fp)seen.add(fp);result.push({q,topic:q.topicId,owned:false});
+  if(fp)seen.add(fp);result.push({q,topic,owned:false});
  }
  return result;
 }
@@ -88,9 +88,9 @@ function learningRecommendation(state=S,options={}){
  return {chosen,counts,progress,scope,requested:Number(options.count??30)};
 }
 function learningDaily(state=S,asOf=day()){
- const prefs=learningPrefs(state),recent=state.attempts.filter(a=>Number.isFinite(a.time)&&a.time>=15&&a.time<=600).slice(-60).map(a=>a.time).sort((a,b)=>a-b);
+ const prefs=learningPrefs(state),byId=new Map(state.questions.map(q=>[q.id,q])),scopedAttempts=state.attempts.filter(a=>byId.has(a.qid)&&learningTopic(byId.get(a.qid),prefs.scope)),recent=scopedAttempts.filter(a=>Number.isFinite(a.time)&&a.time>=15&&a.time<=600).slice(-60).map(a=>a.time).sort((a,b)=>a-b);
  const median=recent.length>=10?recent[Math.floor(recent.length/2)]:120,unit=Math.max(1,Math.ceil(median*1.3/60));
- const already=state.attempts.filter(a=>attemptDay(a.at)===asOf).length;
+ const already=scopedAttempts.filter(a=>attemptDay(a.at)===asOf).length;
  const target=Math.min(180,Math.max(1,Math.floor(prefs.minutes/unit))),todayActive=prefs.days.includes(new Date(asOf+'T12:00:00').getDay())&&(!prefs.examDate||asOf<=prefs.examDate);
  const pool=learningPool(state,prefs.scope),count=todayActive?Math.max(0,target-already):0;
  const plan=learningRecommendation(state,{scope:prefs.scope,date:asOf,count,pool});
@@ -106,7 +106,7 @@ function learningErrorCards(state=S){
  const hist=attemptHistoryIndex(state.attempts);
  return state.questions.filter(q=>isErrorPending(q.id,hist,state.flags)&&learningValid(q)).sort((a,b)=>Number(!!state.reviews[b.id]?.due&&state.reviews[b.id].due<=day())-Number(!!state.reviews[a.id]?.due&&state.reviews[a.id].due<=day())||(hist.get(b.id)?.wrong||0)-(hist.get(a.id)?.wrong||0)||a.id.localeCompare(b.id));
 }
-function learningLegalPack(q){if(q.cfTitle)return 'cf';if(q.legalPack&&PMPE_LEGAL_RULES.some(p=>p[0]===q.legalPack))return q.legalPack;const t=pmpeTopic(q);return t?.id.startsWith('dc')?'cf':PMPE_LEGAL_RULES.find(p=>p[2]===t?.id)?.[0]||''}
+function learningLegalPack(q){if(isConstitutionQuestion(q))return 'cf';if(q.legalPack&&PMPE_LEGAL_RULES.some(p=>p[0]===q.legalPack))return q.legalPack;const t=pmpeTopic(q);return t?.id.startsWith('dc')?'cf':PMPE_LEGAL_RULES.find(p=>p[2]===t?.id)?.[0]||''}
 function learningLegalMatches(q,pack,provision=''){
  if(learningLegalPack(q)!==pack)return false;if(!provision)return true;
  if(q.legalProvision===provision)return true;
