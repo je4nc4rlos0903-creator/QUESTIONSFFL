@@ -1,5 +1,13 @@
 # Histórico de versões
 
+## 1.4.5 — Treino por nível no estilo AOCP
+
+- Em **Estudo Reverso**, escolha **Médio** ou **Difícil** nas séries por assunto ou na Constituição. Em **Simulado PMPE**, use o catálogo para selecionar exclusivamente o banco autoral atual. O banco pessoal pode incluir exercícios de edições anteriores.
+- Médio trabalha interpretação, aplicação de regras e associação de situações. Difícil combina ressalvas, comandos negativos, assertivas e alternativas próximas. Em Raciocínio Lógico, há problemas com restrições sucessivas e probabilidade condicionada.
+- A referência é o [caderno de Soldado PMPE, Instituto AOCP, 2024](https://arquivos.qconcursos.com/prova/arquivo_prova/155091/instituto-aocp-2024-pm-pe-soldado-da-policia-militar-prova.pdf), em especial os formatos de reescrita, equivalência, análise de casos e exceções. A dificuldade é uma estimativa pedagógica. O nível difícil visa superar levemente a referência. Os exercícios são variações autorais de regras, casos e conceitos, sem calibração estatística da banca.
+- 7.980 variações por nível no conjunto de séries e catálogo classificado. Os 15.960 itens revisados têm IDs e contagem próprios. Cadernos pessoais, notas, edições, PDFs e tentativas anteriores permanecem associados aos itens antigos. Adicionar a nova edição de um catálogo já salvo pode ampliar o caderno. Fácil e arquivo misto do Título II preservados.
+- Testes em `tests/test-aocp-edition.mjs`, `test-series.mjs`, `test-cf.mjs`, `test-cf-rights.mjs`, `test-legal-catalog.mjs` e `test-exam.mjs`. Sem migração. Para reverter, desfaça o merge e republique a versão 1.4.4 sem limpar o armazenamento.
+
 ## 1.4.4 — Entenda a questão
 
 - A correção exibe até três conceitos detectados no enunciado, na resposta ou no comentário, com exemplos e distinções. O repertório local de 116 entradas cobre termos de Direito, Português, Informática, História de Pernambuco e Raciocínio Lógico. Os complementos são material de estudo e ficam separados da explicação da fonte.

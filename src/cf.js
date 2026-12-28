@@ -14,26 +14,35 @@ function cfShuffle(items,rng){
  for(let i=items.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[items[i],items[j]]=[items[j],items[i]]}
  return items;
 }
-function cfId(t,l,n){return 'cf88-'+(t+1)+'-'+l+'-'+String(n+1).padStart(3,'0')}
-function cfBuild(t,l,track=t){
+// Changed content gets an independent ID. Previous attempts remain attached to the original questions.
+function cfId(t,l,n,legacy=false){return 'cf88-'+(t+1)+'-'+(l&&!legacy?'aocp2-':'')+l+'-'+String(n+1).padStart(3,'0')}
+function cfBuild(t,l,track=t,legacy=false){
  const rights=track===10;
  const rows=track===9?FIFTH_ONLY:CF_RULES[t].trim().split('\n'),cases=CF_CASES[t],rng=learningSeed('CF88-v1:'+(rights?10:t)+':'+l);
  const slots=cfShuffle(Array.from({length:100},(_,i)=>i%5),rng);
- const bank=[],seen=new Set();
+ const bank=[],seen=new Set(),applied=new Map(t===1&&!legacy?[...cases,...CF_FIFTH_CASES]:cases);
  for(let n=0;n<100;n++){
-  const variant=n%4,base=Math.floor(n/4),pos=slots[n],id=track===t?cfId(t,l,n):cfTrackId(track,l,n);
+  const variant=n%4,base=Math.floor(n/4),pos=slots[n],id=track===t?cfId(t,l,n,legacy):cfTrackId(track,l,n);
   const direct=(l===0||rights&&l===1)&&variant<2,gaps=l===0&&!direct,negative=variant%2===1;
   const step=Math.floor(n/20),offset=step*12;
   const size=direct?5:l===2?5:gaps||variant<2?3:4;
-  const scenario=(l===2&&variant<2||l===1&&variant===3)&&base%5===variant?cases[(Math.floor(base/5)+variant)%cases.length]:null;
-  const focus=rights?offset+(n%20)%12:scenario?scenario[0]:base;
+
+  // The archived mixed series must reproduce the exact pre-1.4.5 items.
+  const oldCase=legacy&&(l===2&&variant<2||l===1&&variant===3)&&base%5===variant?cases[(Math.floor(base/5)+variant)%cases.length]:null;
+  const focus=rights?offset+(n%20)%12:oldCase?oldCase[0]:base;
   let indices;
   do{
    const rest=cfShuffle((rights?Array.from({length:12},(_,i)=>offset+i):rows.map((_,i)=>i)).filter(i=>i!==focus),rng);
    indices=[focus,...rest.slice(0,size-1)];
+   if(l&&!rights&&!legacy){
+    // Include a case without displacing the rotation through all 25 provisions.
+    const caseId=cases[n%cases.length][0];
+    if(!indices.some(i=>applied.has(i)))indices[1]=caseId;
+    cfShuffle(indices,rng);
+   }
   }while(seen.has([...indices].sort().join(',')));
   seen.add([...indices].sort().join(','));
-  const rules=indices.map((i,j)=>rights?rightsEntry(i,l===2||l===1&&j===0||l===0&&n%20>=12&&j===0):cfRule(rows[i],j===0&&scenario?scenario[1]:null));
+  const rules=indices.map((i,j)=>rights?rightsEntry(i,l===2||l===1&&j<2||l===0&&n%20>=12&&j===0,l):cfRule(rows[i],legacy?(j===0&&oldCase?oldCase[1]:null):l?applied.get(i):null));
   const labels=CF_ROMAN.slice(0,size);
   let statement,choices,notes,mode;
   const limit=(1<<size)-1,mask=gaps?limit:1+Math.floor(rng()*(limit-1));
@@ -42,6 +51,7 @@ function cfBuild(t,l,track=t){
   if(direct){
    mode=negative?'Incorreta':'Correta';
    statement=rights?'Considerando a Constituição Federal e o tema “'+RIGHTS_STEPS[step].split(' · ')[0]+'”, assinale a alternativa '+mode.toUpperCase()+'.':'À luz da CF/88, quanto ao Título '+CF_ROMAN[t]+' ('+CF_NAMES[t]+'), assinale a alternativa '+mode.toUpperCase()+'.';
+   if(l)statement='Em uma atividade de formação sobre '+RIGHTS_STEPS[step].split(' · ')[0].toLowerCase()+', foram apresentadas as conclusões abaixo. À luz da Constituição Federal, assinale a única alternativa '+mode.toUpperCase()+'.';
    cfShuffle(rules,rng);
    statement+=' Considere os dispositivos '+[...new Set(rules.map(r=>r.ref))].join(' • ')+'.';
    choices=rules.map((r,j)=>((j===pos)!==negative)?r.yes:r.no);
@@ -57,11 +67,14 @@ function cfBuild(t,l,track=t){
    };
    const alternatives=cfShuffle(Array.from({length:limit+1},(_,i)=>i).filter(i=>i!==mask),rng);
    const near=alternatives.filter(m=>((m^mask)&((m^mask)-1))===0).slice(0,l===2?3:2);
-   const distractors=near.concat(alternatives.filter(m=>!near.includes(m)).slice(0,4-near.length));
+   const distractors=l&&!legacy?examDistractors(mask,size,l,rng):near.concat(alternatives.filter(m=>!near.includes(m)).slice(0,4-near.length));
    cfShuffle(distractors,rng);distractors.splice(pos,0,mask);
    choices=distractors.map(describe);
    const command=gaps?'Assinale a alternativa que preenche corretamente as lacunas, na ordem apresentada.':vf?'Julgue os itens e assinale a sequência correta de verdadeiro (V) ou falso (F).':'Assinale a alternativa que identifica as assertivas '+mode.toUpperCase()+'.';
-   statement='À luz da Constituição Federal de 1988, analise os itens a seguir.\n\n'+rules.map((r,j)=>labels[j]+'. '+(gaps?r.gap:bit(mask,j)?r.yes:r.no)).join('\n\n')+'\n\n'+command;
+   const intro=!l||legacy?'À luz da Constituição Federal de 1988, analise os itens a seguir.':rights?
+    ['','Considere as situações e as proposições relativas a '+RIGHTS_STEPS[step].split(' · ')[0].toLowerCase()+'. Julgue cada conclusão conforme a Constituição Federal.','À luz da Constituição Federal, examine os casos independentes a seguir. Para cada um, verifique se a consequência jurídica indicada decorre dos fatos narrados.'][l]:
+    (l===1?'Considerando as disposições constitucionais sobre ':'No que concerne a ')+CF_NAMES[t].toLowerCase()+(l===1?', analise as afirmativas e a solução proposta para cada caso hipotético.':', examine a conformidade das assertivas com a Constituição Federal, inclusive quanto às ressalvas aplicáveis às situações descritas.');
+   statement=intro+'\n\n'+rules.map((r,j)=>labels[j]+'. '+(gaps?r.gap:bit(mask,j)?r.yes:r.no)).join('\n\n')+'\n\n'+command;
    notes=rules.map((r,j)=>labels[j]+' · '+(gaps?'Preencha com “'+r.pair[1]+'”. '+r.ref+' · '+r.yes+' '+r.why:comment(r,bit(mask,j))));
    notes.push('Por que as outras opções falham? '+distractors.map((m,i)=>i===pos?'':keys[i]+' diverge '+(gaps?'na lacuna ':'no item ')+labels.find((_,j)=>bit(mask,j)!==bit(m,j))).filter(Boolean).join(' • ')+'.');
   }
@@ -83,9 +96,9 @@ function cfShelf(){
  '<p><strong>Foco PMPE · edital 001/2026:</strong> títulos I a V, com exercícios já existentes nos temas do programa. Os arts. 127–135 (Funções Essenciais à Justiça) também fazem parte do programa. As séries complementares ficam separadas.</p>'+
  '<div class="cf-grid">'+[0,9,10,2,3,4].map(card).join('')+'</div>'+
  '<details class="panel stack"><summary>Biblioteca complementar · títulos VI a IX (1.200 questões)</summary><p>Estudo opcional, não entra na rotina nem no mapa PMPE.</p><div class="cf-grid">'+[5,6,7,8].map(card).join('')+'</div></details>'+
- '<details><summary>Título II · série anterior e progresso</summary><p>Estes blocos antigos misturam artigos. As questões exclusivas do art. 5º mantêm o progresso também na nova série.</p>'+card(1)+'</details>'+
+ '<details><summary>Título II · série anterior e progresso</summary><p>Estes blocos antigos misturam artigos. O progresso desta edição foi preservado. O nível fácil compartilha as questões exclusivas do art. 5º com a série atual.</p>'+card(1)+'</details>'+
  (latest?btn('Rever último gabarito da CF/88','cf-last','book'):'')+
- '<details><summary>Origem e critérios de dificuldade</summary><p>Treinos autorais inspirados nas provas de Soldado da PMPE (2024) e da PMGO (2022), organizadas pelo Instituto AOCP. Nos arts. 6º a 16, cada nível combina 60 regras com situações de aplicação. Os conceitos são revisitados com alternativas diferentes. Não são questões oficiais. Os níveis são estimativas.</p><p>Fácil · reconhecimento e lacunas. Médio · aplicação e análise de assertivas. Difícil · cinco assertivas e alternativas próximas, incluindo casos aplicados. Os títulos VI a IX ampliam o programa cadastrado. O ADCT não faz parte destes nove títulos.</p></details></section>';
+ '<details><summary>Origem e critérios de dificuldade</summary><p>Treinos autorais inspirados nas provas de Soldado da PMPE (2024) e da PMGO (2022), organizadas pelo Instituto AOCP. Nos arts. 6º a 16, cada nível combina 60 regras com situações de aplicação. Os conceitos são revisitados com alternativas diferentes. Não são questões oficiais. Os níveis são estimativas.</p><p>Fácil · reconhecimento e lacunas. Médio · casos e aplicação de regras no estilo AOCP. Difícil · cinco itens, exceções e alternativas próximas, com exigência um pouco maior. A nova edição tem progresso próprio nos dois níveis. Os treinos anteriores permanecem no banco pessoal. Os títulos VI a IX ampliam o programa cadastrado. O ADCT não faz parte destes nove títulos.</p></details></section>';
 }
 function cfOpen(key){
  if(!/^(?:[0-9]|10)-[012]$/.test(key))return;

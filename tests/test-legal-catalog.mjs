@@ -32,10 +32,12 @@ for(const [pack,title,topic,source,raw] of PMPE_LEGAL_RULES){
    const index=Number(q.id.split('-').at(-1))-1,variant=Number(q.id.split('-').at(-2));
    const r=rows[index],answer=q.alternatives.find(a=>a.label===q.answer).content;
    if(l===0){assert.equal(answer,[r[2],r[3],r[1],r[1]+' — '+r[2]][variant]);}
-   if(l===1){assert.equal(answer,[r[2],r[1],r[2],'Caso I: '+r[2]+' Caso II: '+rows[(index+7)%25][2]][variant]);}
+   if(l===1){assert.equal(answer,[r[2],r[1],r[2],'Caso I: '+r[2]+' Caso II: '+rows[(index+2)%25][2]][variant]);}
    if(l===2){
     const actual=q.statement.split('\\n').slice(1,-1),indices=q.practiceFactIds.map(f=>Number(f.split('-').at(-1))-1),roman=['I','II','III','IV','V'].slice(0,actual.length);
-    const truth=actual.map((line,k)=>{const content=line.slice(roman[k].length+2),row=rows[indices[k]];assert.ok([row[2],row[3]].includes(content),q.id);return content===row[2]});
+    const truth=actual.map((line,k)=>{const row=rows[indices[k]],body=line.slice(roman[k].length+2);
+     if(k<2)assert.ok(body.startsWith(row[4]),q.id);
+     const content=k<2?body.slice(body.indexOf('interpretação: “')+'interpretação: “'.length,-1):body;assert.ok([row[2],row[3]].includes(content),q.id);return content===row[2]});
     const selected=roman.filter((_,k)=>variant===2?!truth[k]:truth[k]);
     const expected=variant===1||variant===3?truth.map(x=>x?'V':'F').join(' – '):selected.length===0?'Nenhuma.':selected.length===roman.length?'Todas.':'Apenas '+selected.join(', ')+'.';
     assert.equal(answer,expected,q.id);

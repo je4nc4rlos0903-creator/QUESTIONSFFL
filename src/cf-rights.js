@@ -68,17 +68,19 @@ const FIFTH_ONLY=CF_RULES[1].split('\n').slice(0,22).concat([
  '5º, LXXI|Se a falta de norma regulamentadora inviabilizar o exercício de liberdade constitucional, cabe [mandado de injunção|ação popular].|A falta da norma precisa impedir o exercício do direito.',
  '5º, LXXIII|A legitimidade para propor ação popular a fim de anular ato lesivo ao patrimônio público é atribuída a [qualquer cidadão|qualquer pessoa jurídica].|A exigência de cidadania diferencia essa ação de outras formas de tutela coletiva.'
 ]);
-function rightsEntry(i,applied){
+function rightsEntry(i,applied,level){
  const [ref,a,b,why,c,d]=RIGHTS_RULES[i].split('|');
- return cfRule([ref,a,b,why].join('|'),applied?c+'|'+d:null);
+ const advanced=level&&applied&&RIGHTS_ADVANCED.has(i)&&(level===2||i%2===0);
+ const calculation=advanced&&i===12?' Metade de R$ 24 é R$ 12. Some esse adicional aos R$ 24 da hora normal.':advanced&&i===13?' Um terço de R$ 3.600 corresponde a R$ 1.200, que se soma à remuneração normal.':'';
+ return cfRule([ref,a,b,why+calculation].join('|'),advanced?RIGHTS_ADVANCED.get(i):applied?c+'|'+d:null);
 }
-function cfTrackId(t,l,n){return t===9?'cf88-art5-'+l+'-'+(n+1):t===10?'cf88-art6a16-'+l+'-'+(n+1):cfId(t,l,n)}
+function cfTrackId(t,l,n){return t===9?'cf88-art5-'+(l?'aocp2-':'')+l+'-'+(n+1):t===10?'cf88-art6a16-'+(l?'aocp2-':'')+l+'-'+(n+1):cfId(t,l,n,t===1)}
 const cfTrackName=t=>t===9?'Art. 5º':t===10?'Arts. 6º a 16':'Título '+CF_ROMAN[t];
 const cfTrackTopic=t=>t===9?'Direitos e deveres individuais e coletivos':t===10?'Direitos sociais, nacionalidade e direitos políticos':CF_NAMES[t];
 const fifthCache=new Map();
 function cfTrack(t,l){
  if(t===10)return cfBuild(1,l,10);
- if(t!==9)return cfBuild(t,l);
+ if(t!==9)return cfBuild(t,l,t,t===1);
  if(!fifthCache.has(l)){
   const original=cfBuild(1,l);
   const pack=cfBuild(1,l,9).map((q,i)=>original[i].practiceFactIds.every(k=>Number(k.split('-').at(-1))<22)?original[i]:q);
@@ -91,3 +93,22 @@ function cfArticlePool(title,level,article){
  if(title!==1)return cfBuild(title,level);
  return cfTrack(article==='5'?9:10,level);
 }
+
+// Contrastes adicionais de aplicação. A edição fácil continua usando a matriz original.
+const RIGHTS_ADVANCED=new Map([
+ [2,'Uma brasileira em situação de vulnerabilidade social teve seu pedido indeferido exclusivamente porque não mantinha vínculo formal de emprego. Considerado apenas o texto do art. 6º, esse vínculo [não consta como requisito expresso|é pressuposto constitucional expresso] da renda básica familiar.'],
+ [12,'Um empregado cuja hora normal vale R$ 24 prestou serviço extraordinário. Aplicado apenas o adicional mínimo constitucional, a remuneração total por hora extraordinária será de [R$ 36|R$ 12].'],
+ [13,'Para calcular as férias anuais de empregada com salário normal de R$ 3.600, o setor de pessoal considerou apenas o acréscimo mínimo constitucional. Antes dos descontos, salário e acréscimo totalizam [R$ 4.800|R$ 4.500].'],
+ [17,'Um trabalhador ajuizou ação de cobrança de créditos trabalhistas três anos após a extinção do contrato. Ausentes causas de suspensão ou interrupção, o fato de parte dos créditos ter menos de cinco anos [não afasta|afasta] o impedimento decorrente do prazo bienal.'],
+ [20,'Ao examinar o registro de entidade sindical, um agente público exigiu, adicionalmente, autorização política prévia para sua fundação. A ressalva constitucional relativa ao registro [não legitima|legitima] essa exigência adicional.'],
+ [30,'Após a contratação de um empregado, o quadro da empresa passou de 199 para 200 empregados. Considerado exclusivamente o requisito numérico do art. 11, a garantia de eleição de representante [ainda não incide|passou a incidir] com essa contratação.'],
+ [34,'Filha de brasileira que não estava a serviço do Brasil nasceu no exterior e foi registrada em repartição brasileira competente. Para o reconhecimento da nacionalidade originária por essa via, exigir também residência no Brasil e opção após a maioridade [confunde vias alternativas|observa requisitos cumulativos].'],
+ [37,'Um estrangeiro sem condenação penal requereu a nacionalidade no dia em que completou exatamente quinze anos de residência ininterrupta no Brasil. Nessa data, o requisito temporal da naturalização extraordinária [ainda não estava preenchido|já estava preenchido].'],
+ [38,'Um português com residência permanente no Brasil solicita equiparação de direitos. Comprovada a inexistência de reciprocidade em favor de brasileiros, a residência permanente, isoladamente, [é insuficiente|é suficiente] para a equiparação prevista na Constituição.'],
+ [42,'Uma brasileira dirigiu pedido expresso de perda da nacionalidade à autoridade competente. Comprovou-se, contudo, que o deferimento a deixaria sem nacionalidade alguma. Nessa circunstância, [incide a ressalva relativa à apatridia|prevalece o pedido independentemente da apatridia].'],
+ [52,'Um prefeito pretende disputar uma vaga na Câmara dos Deputados. Se renunciar ao mandato cinco meses antes do pleito, ainda que não exerça outra função pública, [terá descumprido|terá observado] a antecedência constitucional exigida.'],
+ [53,'Um policial militar alistável, com nove anos e oito meses de serviço, pretende candidatar-se a vereador. Pelo critério temporal do art. 14, § 8º, aplica-se a regra de [afastamento da atividade|agregação reservada aos militares com mais de dez anos de serviço].'],
+ [54,'Um policial militar alistável, com doze anos de serviço, foi agregado pela autoridade superior e eleito deputado estadual. Entre a diplomação e a posse, ele [já terá passado à inatividade|permanecerá agregado até assumir o mandato].'],
+ [55,'Após a proclamação do resultado, surgiu prova de fraude apta a instruir ação de impugnação de mandato eletivo. O prazo constitucional de quinze dias é contado [da diplomação|da proclamação do resultado].'],
+ [59,'Uma lei que altera o processo eleitoral foi publicada oito meses antes de determinada eleição. Embora a lei já esteja em vigor, suas disposições [não regem esse pleito|regem esse pleito porque a campanha ainda não havia começado].']
+]);
