@@ -28,7 +28,7 @@ function reverseHome(){
  }
  const names=[...subjects].sort((a,b)=>a.localeCompare(b,'pt-BR'));
  const last=S.results.slice().reverse().find(x=>x.reverse);
- return pageHead('Estudo Reverso','Resolva primeiro. Consulte a explicação nos erros e acertos sem certeza.',btn('Outras matérias · 16.200','series-jump','book','primary')+btn('CF/88 · 2.700 questões','cf-jump','book','primary')+btn('Caderno de erros','nav-errors','error'))+
+ return pageHead('Estudo Reverso','Resolva primeiro. Consulte a explicação nos erros e acertos sem certeza.',btn('Lei Seca Verticalizada','content-vertical','file')+btn('Método de estudo','content-guide','calendar')+btn('Outras matérias · 16.200','series-jump','book','primary')+btn('CF/88 · 2.700 questões','cf-jump','book','primary')+btn('Caderno de erros','nav-errors','error'))+
  '<div class="grid two mobile-stack"><section class="panel stack"><h2>Novo bloco</h2>'+
  (S.session?'<p>Você tem uma sessão em andamento. Conclua antes de abrir outro bloco.</p>'+btn('Retomar sessão','resume','arrow','primary'):
  '<form id="rev-block" class="stack">'+select('Matéria','subject','',[['','Escolha a matéria'],...names],'required')+
@@ -109,7 +109,7 @@ function reverseQuestion(s,q){
  }).join('');
  return pageHead('Estudo Reverso',s.name,btn('Sair e salvar','leave-session','back')+btn('Concluir bloco','finish','check'))+
  '<article class="panel question-card stack"><div class="row between">'+tag('Questão '+(i+1)+' de '+s.qids.length)+(s.clock?'<span class="timer" id="timer">00:00:00</span>':'')+'</div>'+
- '<div class="question-statement">'+(e.confirmed&&(!e.correct||e.guessed)?reverseHighlight(q.statement):esc(q.statement))+'</div>'+
+ (typeof lawWarning==='function'?lawWarning(q):'')+'<div class="question-statement">'+(e.confirmed&&(!e.correct||e.guessed)?reverseHighlight(q.statement):esc(q.statement))+'</div>'+
  (safeImg(q.image)?'<img class="question-image" src="'+q.image+'" alt="Imagem da questão">':'')+options+
  (e.confirmed?reverseFeedback(q,e):'<label class="check-label"><input id="rev-guess" type="checkbox" '+(e.guessed?'checked':'')+'> Acertei no chute / Sem certeza</label>'+btn('Confirmar resposta','confirm-answer','check','primary',e.selected?'':'disabled'))+
  '<div class="row between wrap-row">'+btn('Anterior','q-prev','back','',i?'':'disabled')+(i===s.qids.length-1?btn('Ver resultado','finish','check','primary'):btn('Próxima','q-next','arrow','primary'))+'</div></article>';
@@ -158,7 +158,7 @@ function recallPage(){
  const item=list.find(x=>x.q.id===v.qid)||list[0],q=item?.q;
  if(v.qid!==q?.id){v.qid=q?.id;v.shown=false}
  const levels=[...new Set(all.map(x=>x.q.difficulty).filter(Boolean))],topics=[...new Set(all.map(x=>topic(x.q)))].sort();
- return pageHead('Flashcards de acertos','Ordenados pelo vencimento. A autoavaliação não altera sua nota.',btn('Erros e dúvidas','nav-flashcards','book'))+
+ return pageHead('Flashcards de acertos','Ordenados pelo vencimento. A autoavaliação não altera sua nota.',btn('Erros e dúvidas','nav-flashcards','book')+btn('Flashcards de conteúdo','content-home','book'))+
  '<section class="panel stack"><div class="filters">'+select('Dificuldade','level',v.level,[['','Todos os níveis'],...levels],'data-recall="level"')+
  select('Tempo desde o acerto','age',v.age,[['due','Para revisar hoje'],['0','Todos'],...([1,3,7,14,30].map(d=>[String(d),d+' dias ou mais']))],'data-recall="age"')+
  select('Matéria e assunto','topic',v.topic,[['','Todos os assuntos'],...topics],'data-recall="topic"')+'</div><small>Primeira revisão sugerida após 3 dias para difíceis, 7 para médias ou sem nível e 14 para fáceis. Agendamentos existentes têm prioridade.</small></section>'+

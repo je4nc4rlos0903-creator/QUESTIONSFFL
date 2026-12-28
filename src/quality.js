@@ -29,6 +29,7 @@ function qualityAudit(state=S,includeCatalog=false){
   else if(q.answer!=='X'&&!opts.some(a=>a.label===q.answer))record(q,'key','O gabarito não corresponde a uma alternativa preenchida.');
   if(opts.length>1&&new Set(opts.map(a=>qualityOptionIdentity(a.content))).size<opts.length)record(q,'ambiguous','Há alternativas textualmente idênticas; confira se uma imagem ou fórmula está faltando.');
   if(state.profile?.learning?.watch&&(state.profile.learning.watch[learningLegalPack(q)]?.changed||state.profile.learning.watch['texto-'+learningLegalPack(q)]?.changed))record(q,'law','Mudança na fonte. Confira esta questão e seus flashcards antes de memorizar.');
+  if(typeof contentRecentLaw==='function'&&contentRecentLaw(q))record(q,'law','A fonte constitucional consultada registra emenda de 2026 neste artigo. Confira o recorte e a resposta.');
   const stated=String(q.explanation||'').match(/^\s*gabarito\s*[:–-]?\s*([A-E])\b/i);
   if(stated&&q.answer&&stated[1].toUpperCase()!==q.answer)record(q,'key','A letra do comentário diverge do gabarito.');
   if(q.keyIssue)record(q,'key',String(q.keyIssue));

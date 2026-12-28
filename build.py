@@ -6,10 +6,10 @@ import re
 ROOT = Path(__file__).resolve().parent
 SRC = ROOT / "src"
 ASSETS = ROOT / "assets"
-RELEASE = "v1-3-1"
-VERSION = "1.3.1"
+RELEASE = "v1-4"
+VERSION = "1.4.0"
 ORDER = ["data.js", "classify.js", "edital.js", "classification-review.js", "ocr.js", "pdf.js", "smart-import.js", "batch-import.js", "cloud-model.js",
-         "cloud.js", "study-plan.js", "catalog-data.js", "catalog-expansion.js", "catalog-difficulty-data.js", "catalog-difficulty.js", "catalog-legal-data.js", "catalog-legal.js", "catalog.js", "exam-plan.js", "exam-pdf.js", "exam-ui.js", "ui.js", "study.js", "learning-model.js", "quality.js", "learning-ui.js", "reverse.js", "cf-rules.js", "cf.js", "series.js", "mastery.js", "monitor.js", "main.js"]
+         "cloud.js", "study-plan.js", "catalog-data.js", "catalog-expansion.js", "catalog-difficulty-data.js", "catalog-difficulty.js", "catalog-legal-data.js", "catalog-legal.js", "catalog.js", "exam-plan.js", "exam-pdf.js", "exam-ui.js", "ui.js", "study.js", "learning-model.js", "quality.js", "learning-ui.js", "reverse.js", "cf-rules.js", "cf.js", "series.js", "mastery.js", "monitor.js", "content-model.js", "content-ui.js", "main.js"]
 
 def outputs():
     html = (SRC / "index.html").read_text(encoding="utf-8")
@@ -19,7 +19,8 @@ def outputs():
                         '<meta name="theme-color" content="#111a16">')
     html = html.replace('<script>/*__VENDOR__*/</script>',
                         '<script src="./assets/sq-pdf-v05.js"></script>\n'
-                        '<script src="./assets/cloud-config.js"></script>')
+                        '<script src="./assets/cloud-config.js"></script>\n'
+                        '<script src="./assets/cf-text-v1.js"></script>')
     html = html.replace('<script>/*__CODE__*/</script>',
                         f'<script src="./assets/sq-app-{RELEASE}.js"></script>')
     sw = (SRC / "sw.js").read_text(encoding="utf-8")

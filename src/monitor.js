@@ -43,10 +43,11 @@ function lawPanel(pack){
  (manual?.changed?seriesButton('Conferi o trecho','watch-ack','texto-'+key):'')+'</details></section>';
 }
 function lawWarning(q){
+ const recent=typeof contentRecentLaw==='function'&&contentRecentLaw(q)?'<p class="callout">Dispositivo com alteração constitucional de 2026 na fonte consultada. Confira a vigência e o gabarito antes de memorizar.</p>':'';
  const watch=S.profile?.learning?.watch;
- if(!watch)return '';
+ if(!watch)return recent;
  const key=learningLegalPack(q);
- return watch[key]?.changed||watch['texto-'+key]?.changed?'<p class="callout">A fonte mudou. Confira o gabarito em Legislação antes de memorizar.</p>':'';
+ return recent+(watch[key]?.changed||watch['texto-'+key]?.changed?'<p class="callout">A fonte mudou. Confira o gabarito em Legislação antes de memorizar.</p>':'');
 }
 async function watchLaw(key,ack,manual=false){
  const source=key.replace(/^texto-/,'');
