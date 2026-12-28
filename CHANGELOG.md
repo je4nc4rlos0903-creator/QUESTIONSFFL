@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## 1.4.4 — Entenda a questão
+
+- A correção exibe até três conceitos detectados no enunciado, na resposta ou no comentário, com exemplos e distinções. O repertório local de 116 entradas cobre termos de Direito, Português, Informática, História de Pernambuco e Raciocínio Lógico. Os complementos são material de estudo e ficam separados da explicação da fonte.
+- A revisão aponta divergências em sequências compatíveis e ajuda a conferir associações, lacunas e comandos negativos. No Estudo Reverso, após acerto seguro, abra **Ver gabarito comentado**. Os flashcards de questões mostram o complemento após revelar a resposta. A exportação inclui os conceitos apenas no gabarito comentado.
+- Funciona offline, inclusive para cadernos existentes. Não altera PDFs originais, notas, gabaritos, banco de dados ou sincronização. A correspondência por termos pode deixar de reconhecer sinônimos ou selecionar um sentido inadequado. O sistema não deduz gabaritos ausentes.
+- Verifique com `node tests/test-commentary.mjs`, `node tests/test-exam.mjs` e os testes de navegador. Para reverter, desfaça o merge desta versão e republique a 1.4.3 sem limpar o armazenamento.
+
 ## 1.4.3 — Gabaritos rápidos e comentados
 
 - Em **Importar questões**, selecione novamente o PDF e use **Extrair questões**. Na revisão, **Ver gabarito** abre a página do comentário quando identificada. **Somente pendentes** destaca respostas ausentes ou divergentes. O leitor não modifica cadernos já salvos.

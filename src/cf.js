@@ -105,9 +105,9 @@ async function cfStart(key){
  const name='CF/88 · '+cfTrackName(t)+' · '+EXAM_LEVELS[l]+' · '+(b===5?'1–100':(b*20+1)+'–'+(b*20+20));
  return reverseStart(items,name,!!$('#cf-clock')?.checked,false,key);
 }
-function cfComments(q){
+function cfComments(q,selected){
  const url=q.cfTitle?CF_URL:safeSourceUrl(q.sourceUrl,true);
- return '<div class="cf-comments">'+String(q.explanation||'Sem comentário cadastrado.').split('\n\n').map(x=>'<p>'+reverseHighlight(x)+'</p>').join('')+'</div>'+(url?'<a class="btn sm" target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">Consultar fonte ↗</a>':'');
+ return guideMarkup(q,selected)+'<div class="cf-comments">'+String(q.explanation||'Sem comentário cadastrado.').split('\n\n').map(x=>'<p>'+reverseHighlight(x)+'</p>').join('')+'</div>'+(url?'<a class="btn sm" target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">Consultar fonte ↗</a>':'');
 }
 function cfReview(r){
  return '<section class="panel stack cf-shelf"><h2>Gabarito comentado</h2>'+r.answers.map((a,i)=>'<details><summary>'+(i+1)+' · '+esc(a.selected?reverseStatus(a):'Em branco')+' · Marcada '+esc(a.selected||'—')+' · Gabarito '+esc(a.answer||'—')+'</summary><p class="pre">'+esc(a.statement)+'</p>'+(a.cfChoices||[]).map(x=>'<p>'+esc(x.label+') '+x.content)+'</p>').join('')+cfComments(a)+'</details>').join('')+'</section>';

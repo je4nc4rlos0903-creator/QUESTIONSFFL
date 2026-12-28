@@ -149,6 +149,7 @@ async function renderExamPdf(questions,meta,kind,deps){
    if(isKey){
     const answer=q.alternatives.find(a=>a.label===q.answer);
     rows.push(...wrapRows('Resposta: '+(answer?.content||'—'),strong,9.3),{h:5},...wrapRows(q.explanation||'Comentário não disponível nesta questão.'));
+    for(const [term,description] of answerGuide(q,null))rows.push({h:4},...wrapRows(term,strong,9.3),...wrapRows(description));
    }else{
     rows.push(...wrapRows(q.statement),{h:4});
     im=await image(q);if(im)rows.push({image:true,h:im.height+11});

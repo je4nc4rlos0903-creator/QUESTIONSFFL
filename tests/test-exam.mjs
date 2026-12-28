@@ -6,7 +6,7 @@ ctx.deps={regular:new Uint8Array(fs.readFileSync(new URL('assets/exam-v1/regular
 vm.runInContext(fs.readFileSync(new URL('assets/exam-v1/pdf-lib.min.js',root),'utf8'),ctx);
 vm.runInContext(fs.readFileSync(new URL('assets/exam-v1/fontkit.min.js',root),'utf8'),ctx);
 vm.runInContext('deps.lib=PDFLib; deps.kit=fontkit',ctx);
-const names=['data','classify','edital','classification-review','pdf','smart-import','catalog-data','catalog-expansion','catalog-difficulty-data','catalog-difficulty','catalog-legal-data','catalog-legal','catalog','exam-plan','exam-pdf'];
+const names=['data','classify','edital','classification-review','pdf','smart-import','catalog-data','catalog-expansion','catalog-difficulty-data','catalog-difficulty','catalog-legal-data','catalog-legal','catalog','exam-plan','commentary','exam-pdf'];
 vm.runInContext(names.map(n=>fs.readFileSync(new URL('src/'+n+'.js',root),'utf8')).join('\n')+`
 assert.equal(PMPE_LEVEL_CATALOG.length,540);
 const unique=new Set(PMPE_LEVEL_CATALOG.map(q=>q.statement));assert.equal(unique.size,540);
@@ -33,6 +33,7 @@ baseline.questions.push({...structuredClone(owned),id:'divergent',answer:keys[(k
 assert.ok(!examPool(baseline,'all',random).some(c=>c.q.id==='personal-unique'));
 const plan=planPmpeExam(initState(),{profile:'historic',difficulty:'Difícil',minutes:240},random);
 globalThis.plan=plan;
+plan.questions[0]={...plan.questions[0],statement:'Quando ocorre a diplomação dos eleitos?'};
 globalThis.render=async kind=>renderExamPdf(plan.questions,{name:'Simulado PMPE',code:'SQ-TESTE',difficulty:'Difícil',profile:'historic',minutes:240,includeSheet:true},kind,deps);
 console.log('PASS: 540 questões únicas, 90 por grupo, 30 por nível e distribuição A-E; 96 simulações, cotas, customização, insuficiência, deduplicação e ausência de mutação.');
 `,ctx);
@@ -40,6 +41,7 @@ for(const kind of ['exam','sheet','key']){
  const path=join(dir,kind+'.pdf');fs.writeFileSync(path,await ctx.render(kind));
  const txt=execFileSync('pdftotext',['-layout',path,'-'],{encoding:'utf8'});
  assert.ok(txt.includes('StudyQuest'),kind);
+ assert.equal(txt.includes('Diplomação'),kind==='key');
  if(kind==='exam'){assert.ok(txt.includes('CADERNO DE QUESTÕES'));assert.ok(txt.includes('CARTÃO-RESPOSTA'));assert.ok(!txt.includes('GABARITO COMENTADO'));assert.equal([...txt.matchAll(/QUESTÃO\s+\d+/g)].length,60);assert.ok(txt.includes('PORTUGU')||txt.includes('Língua Portuguesa'));}
  if(kind==='key'){assert.ok(txt.includes('GABARITO COMENTADO'));assert.equal([...txt.matchAll(/QUESTÃO\s+\d+/g)].length,60);for(let i=0;i<60;i++)assert.match(txt,new RegExp('QUESTÃO\\s+'+String(i+1).padStart(2,'0')+'\\s+•\\s+'+ctx.plan.questions[i].answer));}
  if(kind==='sheet'){assert.ok(txt.includes('CARTÃO-RESPOSTA'));assert.ok(!txt.includes('QUESTÃO 01'));}
