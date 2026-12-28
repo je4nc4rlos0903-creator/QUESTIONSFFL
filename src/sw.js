@@ -5,7 +5,7 @@ const PREFIX='studyquest-shell-'+encodeURIComponent(BASE.pathname)+'-';
 const CACHE=PREFIX+'v__VERSION__';
 const OCR_CACHE='studyquest-ocr-'+encodeURIComponent(BASE.pathname)+'-v1';
 const OCR_FILES=['tesseract.min.js','worker.min.js','tesseract-core-lstm.js','tesseract-core-lstm.wasm','por.traineddata.gz'].map(x=>new URL('./assets/ocr-v1/'+x,BASE).href);
-const SHELL=['./','./index.html','./manifest.webmanifest','./icon.svg','./assets/icon-192.png','./assets/icon-512.png','./assets/sq-__RELEASE__.css','./assets/sq-app-__RELEASE__.js','./assets/sq-pdf-v05.js','./assets/cloud-config.js',...['pdf-lib.min.js','fontkit.min.js','regular.ttf','bold.ttf'].map(x=>'./assets/exam-v1/'+x)].map(x=>new URL(x,BASE).href);
+const SHELL=['./','./index.html','./manifest.webmanifest','./icon.svg','./assets/icon-192.png','./assets/icon-512.png','./assets/sq-__RELEASE__.css','./assets/sq-app-__RELEASE__.js','./assets/sq-pdf-v05.js','./assets/cloud-config.js','./assets/cf-text-v1.js',...['pdf-lib.min.js','fontkit.min.js','regular.ttf','bold.ttf'].map(x=>'./assets/exam-v1/'+x)].map(x=>new URL(x,BASE).href);
 self.addEventListener('install',event=>event.waitUntil((async()=>{const cache=await caches.open(CACHE);await cache.addAll(SHELL.map(url=>new Request(url,{cache:"reload"})));await self.skipWaiting()})()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{for(const key of await caches.keys())if(key.startsWith(PREFIX)&&key!==CACHE)await caches.delete(key);await clients.claim()})()));
 self.addEventListener('fetch',event=>{

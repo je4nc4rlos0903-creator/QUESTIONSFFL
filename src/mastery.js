@@ -55,7 +55,7 @@ function masteryPage(){
  (r.risk?'<p class="callout">Possível memorização · '+r.first+'% na primeira tentativa e '+r.repeat+'% nas repetições. Confirme em outras questões.</p>':'')+
  seriesButton((r.risk?'Testar retenção':'Treinar')+' · '+SERIES_LEVELS[r.level],'adaptive',r.id)+'</article>').join('')+'</details>').join('')+
  '<details class="panel stack"><summary>Artigos e incisos · '+refs.size+' referências</summary><p>Resultado das questões que citam cada dispositivo. Uma questão com vários artigos conta em todos. O resultado não identifica qual afirmação causou o erro.</p>'+
- [...refs].sort((a,b)=>a[0].localeCompare(b[0],'pt-BR',{numeric:true})).map(([k,v])=>masteryLine(k,masteryScore(v))).join('')+'</details>'+monitorPanel();
+ [...refs].sort((a,b)=>a[0].localeCompare(b[0],'pt-BR',{numeric:true})).map(([k,v])=>masteryLine(k,masteryScore(v))).join('')+'</details>'+(typeof contentMastery==='function'?contentMastery():'')+monitorPanel();
 }
 function adaptiveStart(topic){
  const row=masteryMap().rows.find(r=>r.id===topic);if(!row)return;
@@ -65,7 +65,7 @@ function adaptiveStart(topic){
  const ranked=new Map();
  for(const item of [...build(row.level),...pool]){
   const q=owned.get(item.id)||item;
-  if(learningExcluded(q,S)||lawWarning(q))continue;
+  if(learningExcluded(q,S)||(typeof lawWarning==='function'&&(S.profile?.learning?.watch?.[learningLegalPack(q)]?.changed||S.profile?.learning?.watch?.['texto-'+learningLegalPack(q)]?.changed)))continue;
   ranked.set(q.id,q);
  }
  const rank=q=>Math.abs((EXAM_LEVELS.indexOf(q.difficulty)<0?1:EXAM_LEVELS.indexOf(q.difficulty))-row.level)+(hist.get(q.id)?.graded?5:0);

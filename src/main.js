@@ -1,5 +1,20 @@
 document.addEventListener('click',async event=>{const b=event.target.closest('[data-action]');if(!b||b.disabled)return;if(batchImport?.busy&&b.dataset.action!=='ocr-cancel')return;let a=b.dataset.action,i=b.dataset.id,index=Number(b.dataset.index);if(a==='nav'&&b.dataset.route==='flashcards'){filteredCards=null;learningFlash=null}if(a.startsWith('learn-')){await learningAction(a,b);return;}if(a.startsWith('cloud-')){await sqHandleAction(a);return;}if(a==='close-overlay'){if(event.target===b)closeModal();return}if(a.startsWith('nav-')){go(a.slice(4));return}
 switch(a){
+case'content-home':contentOpen();break;
+case'content-errors':go('flashcards');break;
+case'content-vertical':contentVertical();break;
+case'content-guide':go('guide');break;
+case'content-topic':{const t=PMPE_TOPICS.find(x=>x.id===i);if(t)contentOpen(t.group,t.id);break}
+case'content-start':contentStart(i,i==='due'?30:20);break;
+case'content-reveal':contentView.shown=true;render();break;
+case'content-grade':await contentGradeAction(i);break;
+case'content-skip':contentView.queue.shift();contentView.shown=false;render();break;
+case'content-end':contentView.queue=[];contentView.shown=false;render();break;
+case'vertical-article':contentVertical(i);break;
+case'vertical-block':verticalView.block=i;render();$('#vertical-study')?.scrollIntoView({block:'start'});break;
+case'vertical-read':case'vertical-read-block':await verticalRead(i,a==='vertical-read-block');break;
+case'vertical-cards':case'vertical-one':verticalCards(a==='vertical-one'?i:'');break;
+case'vertical-questions':await verticalQuestions(i);break;
 case'series-jump':$('#series')?.scrollIntoView({block:'start'});break;
 case'series-open':seriesOpen(i);break;
 case'series-start':await seriesStart(i);break;
@@ -144,6 +159,8 @@ case'batch-form':{for(let q of draft.questions){for(let k of ['board','year','in
 }
 });
 document.addEventListener('change',async e=>{let t=e.target;
+if(t.dataset.contentFilter){contentFilter(t);return}
+if(t.dataset.vertical){verticalChange(t);return}
 if(t.id==='rev-guess'&&S.session?.reverse){const e=entry(S.session,activeQ().id);if(!e.confirmed){e.guessed=t.checked;save()}return}
 if(t.form?.id==='rev-block'){reverseChange(t);return}
 if(t.dataset.recall){recallView[t.dataset.recall]=t.value;recallView.qid=null;recallView.shown=false;render();return}
