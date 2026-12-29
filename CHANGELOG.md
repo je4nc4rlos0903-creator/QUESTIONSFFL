@@ -1,5 +1,13 @@
 # Histórico de versões
 
+## 1.4.7 — Treino com referência AOCP
+
+- Em **Estudo Reverso → AOCP · Questões adaptadas**, filtre por prova, disciplina, assunto e dificuldade. Há 123 adaptações com referências distintas em 14 cadernos, cobrindo os 60 assuntos cadastrados. São 39 fáceis, 60 médias e 24 difíceis. As perguntas são novas e podem mudar dados, contexto, alternativas e gabarito em relação à inspiração. Os níveis são estimativas.
+- Em **Simulado PMPE → Origem de questões**, escolha **Somente adaptações AOCP com fonte** para excluir os treinos autorais. As cotas mistas padrão permitem 60 questões, dez por grupo. Uma seleção inviável apresenta os quantitativos em falta. Consulte os PDFs originais após responder no Estudo Reverso. Links exigem internet e podem apontar para gabaritos preliminares ou arquivos com vários cargos.
+- As referências ficam em `src/aocp-data.js`. O acervo é parcial. Os demais exercícios usam regras e conceitos autorais. As séries de assertivas foram reformuladas com V/F e identificação de itens corretos ou incorretos. Parte dos itens de cálculo e perguntas individuais anteriores conserva o enunciado. Há 6.363 itens de catálogo e 18.300 posições nas séries PMPE. Arquivo e conteúdo complementar ficam à parte.
+- Histórico, IDs existentes, cadernos pessoais, importações e simulados gravados são preservados. As adaptações têm IDs independentes. As alternativas agora distinguem acentos. Não há mudança de banco, migração ou serviço pago. Para desfazer a publicação, restaure o deploy 1.4.6 ou reverta o merge. Isso preserva atividades já salvas.
+- Verificações específicas com `node tests/test-aocp147.mjs` e `python tests/test-aocp147.py`. A verificação de unicidade compara enunciados completos. Não mede semelhança semântica nem certifica a dificuldade.
+
 ## 1.4.6 — Constitucional e Organização dos Poderes
 
 - Em **Estudo Reverso → CF/88 → Organização dos Poderes**, o primeiro bloco mantém as posições 1 a 100. O segundo adiciona 101 a 200 em cada nível, com cinco etapas de 20 e contagem independente.

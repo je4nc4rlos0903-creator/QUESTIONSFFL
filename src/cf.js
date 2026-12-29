@@ -107,7 +107,7 @@ function cfOpen(key){
   const ids=trackIds.slice(i*20,i*20+20),graded=ids.map(k=>hist.get(k)?.graded).filter(Boolean);
   return '<div class="row between wrap-row"><div style="flex:1;min-width:0">'+(t===10||t===11?'<small style="display:block">'+esc((t===11?POWER_STEPS:RIGHTS_STEPS)[i])+'</small>':'')+'<strong>Questões '+((t===11?100:0)+20*i+1)+' a '+((t===11?100:0)+20*i+20)+'</strong><small style="display:block">'+graded.length+' corrigidas · '+graded.filter(a=>a.correct&&!a.guessed).length+' acertos seguros</small></div>'+btn(graded.length===20?'Refazer':'Iniciar','cf-start','arrow','sm','data-id="'+key+'-'+i+'"')+'</div>';
  });
- modal(cfTrackName(t)+' · '+EXAM_LEVELS[l],'<div class="stack"><h3>'+esc(cfTrackTopic(t))+'</h3>'+(S.session?'<p>Conclua a sessão ativa antes de iniciar outra.</p>'+btn('Retomar','resume','arrow','primary'):'<label class="check-label"><input type="checkbox" id="cf-clock"> Mostrar cronômetro</label>'+steps.join('')+btn('Resolver as 100 questões','cf-start','book','primary','data-id="'+key+'-5"')+'<small>Iniciar repete a faixa inteira. Só as questões escolhidas entram no banco pessoal. Sinalizações e edições pessoais são preservadas.</small>')+'</div>');
+ modal(cfTrackName(t)+' · '+EXAM_LEVELS[l],'<div class="stack"><h3>'+esc(cfTrackTopic(t))+'</h3>'+(S.session?'<p>Conclua a sessão ativa antes de iniciar outra.</p>'+btn('Retomar','resume','arrow','primary'):aocpShortcut(({0:'dc01',9:'dc02',10:'dc02',2:'dc03',3:'dc04',11:'dc04',4:'dc05'})[t],l,t===9?'5':t===10?'6':'')+'<label class="check-label"><input type="checkbox" id="cf-clock"> Mostrar cronômetro</label>'+steps.join('')+btn('Resolver as 100 questões','cf-start','book','primary','data-id="'+key+'-5"')+'<small>Iniciar repete a faixa inteira. Só as questões escolhidas entram no banco pessoal. Sinalizações e edições pessoais são preservadas.</small>')+'</div>');
 }
 async function cfStart(key){
  if(!/^(?:[0-9]|1[01])-[012]-[0-5]$/.test(key)||S.session)return;
@@ -119,8 +119,8 @@ async function cfStart(key){
  return reverseStart(items,name,!!$('#cf-clock')?.checked,false,key);
 }
 function cfComments(q,selected){
- const url=q.cfTitle?CF_URL:safeSourceUrl(q.sourceUrl,true);
- return guideMarkup(q,selected)+'<div class="cf-comments">'+String(q.explanation||'Sem comentário cadastrado.').split('\n\n').map(x=>'<p>'+reverseHighlight(x)+'</p>').join('')+'</div>'+(url?'<a class="btn sm" target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">Consultar fonte ↗</a>':'');
+ const source=aocpSource(q),url=source?'':q.cfTitle?CF_URL:safeSourceUrl(q.sourceUrl,true);
+ return guideMarkup(q,selected)+'<div class="cf-comments">'+String(q.explanation||'Sem comentário cadastrado.').split('\n\n').map(x=>'<p>'+reverseHighlight(x)+'</p>').join('')+'</div>'+source+(url?'<a class="btn sm" target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">Consultar fonte ↗</a>':'');
 }
 function cfReview(r){
  return '<section class="panel stack cf-shelf"><h2>Gabarito comentado</h2>'+r.answers.map((a,i)=>'<details><summary>'+(i+1)+' · '+esc(a.selected?reverseStatus(a):'Em branco')+' · Marcada '+esc(a.selected||'—')+' · Gabarito '+esc(a.answer||'—')+'</summary><p class="pre">'+esc(a.statement)+'</p>'+(a.cfChoices||[]).map(x=>'<p>'+esc(x.label+') '+x.content)+'</p>').join('')+cfComments(a)+'</details>').join('')+'</section>';

@@ -36,10 +36,12 @@ function examPool(state,source='all',random=Math.random){
   seenIds.add(q.id);if(f)seen.add(f);
   candidates.push({q,kind,...info,attempted:attempts.has(q.id),rank:random()});
  }
- if(source!=='catalog')for(const q of owned)add(q,'personal');
- if(source!=='personal')for(const item of PMPE_CLASSIFIED_CATALOG){
+ if(source!=='catalog'&&source!=='aocp')for(const q of owned)add(q,'personal');
+ const templates=typeof AOCP_BANK==='undefined'?PMPE_CLASSIFIED_CATALOG:source==='aocp'?AOCP_BANK:AOCP_BANK.concat(PMPE_CLASSIFIED_CATALOG);
+ if(source!=='personal')for(const item of templates){
   const owner=byId.get(item.id)||byRef.get(item.catalogId)||exact.get(questionFingerprint(item));
   if(owner){
+   if(source==='aocp'&&(owner.id!==item.id||owner.statement!==item.statement||owner.answer!==item.answer||JSON.stringify(owner.alternatives)!==JSON.stringify(item.alternatives)))continue;
    const prior=typeof previousCatalog!=='undefined'&&previousCatalog.get(item);
    if(questionAnswerIdentity(owner)===questionAnswerIdentity(item)||prior&&owner.id===prior.id&&owner.statement===prior.statement&&owner.answer===prior.answer&&JSON.stringify(owner.alternatives)===JSON.stringify(prior.alternatives))add(owner,'personal');
   }
@@ -66,7 +68,7 @@ function examTopicFlow(goals,target,capacity){
 function planPmpeExam(state,config={},random=Math.random){
  const counts=config.counts||PMPE_GROUPS.map(()=>10),difficulty=config.difficulty||'mixed',profile=config.profile||'edital',weights=config.mix||[3,5,2];
  if(counts.length!==6||counts.some(n=>!Number.isInteger(n)||n<0||n>100)||!counts.some(Boolean)||counts.reduce((a,b)=>a+b,0)>180)return {ok:false,error:'Informe de 1 a 180 questões no total, até 100 por grupo.'};
- if(!['mixed',...EXAM_LEVELS].includes(difficulty)||!['edital','historic'].includes(profile)||!['all','personal','catalog'].includes(config.source||'all')||(difficulty==='mixed'&&(weights.length!==3||weights.some(n=>!Number.isFinite(n)||n<0)||!weights.some(Boolean))))return {ok:false,error:'Configuração inválida.'};
+ if(!['mixed',...EXAM_LEVELS].includes(difficulty)||!['edital','historic'].includes(profile)||!['all','personal','catalog','aocp'].includes(config.source||'all')||(difficulty==='mixed'&&(weights.length!==3||weights.some(n=>!Number.isFinite(n)||n<0)||!weights.some(Boolean))))return {ok:false,error:'Configuração inválida.'};
  const pool=examPool(state,config.source||'all',random),rows=[],selected=[],shortages=[],deviations=[];
  const avoid=new Set(config.avoidIds||[]),weak=new Map();
  if(config.adaptWeak){
@@ -95,7 +97,7 @@ function planPmpeExam(state,config={},random=Math.random){
     const concept=c.q.subtopic?c.t.id+'|'+c.q.subtopic:null;
     const repeated=(c.q.practiceFactIds||[]).filter(f=>factsUsed.has(f)).length;
     const history=weak.get(c.t.id),need=config.adaptWeak?(1-(history?((history.c+2)/(history.c+history.w+4)):.5))*100:0;
-    return (deficit>0?1000+deficit*15:0)+need-(avoid.has(c.q.id)?600:0)-repeated*110+(concept&&!subtopics.has(concept)?80:0)-(topicUses.get(c.t.id)||0)*25+(config.preferNew!==false&&!c.attempted?15:0)+(c.kind==='personal'&&/\bAOCP\b/i.test(c.q.board||'')?4:0)+c.rank;
+    return (c.q.aocpRef&&!c.attempted?230:0)+(deficit>0?1000+deficit*15:0)+need-(avoid.has(c.q.id)?600:0)-repeated*110+(concept&&!subtopics.has(concept)?80:0)-(topicUses.get(c.t.id)||0)*25+(config.preferNew!==false&&!c.attempted?15:0)+(c.kind==='personal'&&/\bAOCP\b/i.test(c.q.board||'')?4:0)+c.rank;
    };
    let best=null,bestScore=-Infinity;
    for(const c of remaining){if(c.level!==EXAM_LEVELS[li]||(slot&&bucketOf(c)!==slot.b))continue;const value=score(c);if(value>bestScore){best=c;bestScore=value}}

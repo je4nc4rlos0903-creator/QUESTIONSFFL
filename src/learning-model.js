@@ -15,7 +15,7 @@ function learningTopic(q,scope){
 }
 function learningValid(q){
  const opts=q?.alternatives?.filter(a=>String(a.content||'').trim())||[];
- return !!q?.statement?.trim()&&q.answer&&q.answer!=='X'&&opts.length>=2&&opts.some(a=>a.label===q.answer)&&new Set(opts.map(a=>a.label)).size===opts.length&&new Set(opts.map(a=>normalize(a.content).replace(/\s+/g,' ').trim())).size===opts.length&&!q.keyIssue&&!q.requiresStatement&&!q.ocrIssue&&!q.needsReview&&!q.classification?.needsReview;
+ return !!q?.statement?.trim()&&q.answer&&q.answer!=='X'&&opts.length>=2&&opts.some(a=>a.label===q.answer)&&new Set(opts.map(a=>a.label)).size===opts.length&&new Set(opts.map(a=>String(a.content).normalize('NFC').toLocaleLowerCase('pt-BR').replace(/\s+/g,' ').trim())).size===opts.length&&!q.keyIssue&&!q.requiresStatement&&!q.ocrIssue&&!q.needsReview&&!q.classification?.needsReview;
 }
 function learningExcluded(q,state){return !!state.flags?.[q.id]?.qualityReport?.open||!learningValid(q)}
 function learningPool(state=S,scope=learningPrefs(state).scope){
