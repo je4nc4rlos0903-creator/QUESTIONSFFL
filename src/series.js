@@ -153,7 +153,7 @@ function seriesOpen(key){
  const [topic,l]=key.split('-'),t=SERIES_TOPICS.find(t=>t.id===topic);
  if(!t||!SERIES_LEVELS[l])return;
  const hist=attemptHistoryIndex(S.attempts);
- modal(t.title+' · '+SERIES_LEVELS[l],S.session?btn('Retomar bloco atual','resume','arrow'):'<div class="stack"><p>Escolha uma faixa ou faça a série inteira. As etapas repetem todas as questões da faixa.</p><label><input type="checkbox" id="series-clock"> Mostrar cronômetro</label>'+
+ modal(t.title+' · '+SERIES_LEVELS[l],S.session?btn('Retomar bloco atual','resume','arrow'):'<div class="stack">'+aocpShortcut(topic,+l)+'<p>Escolha uma faixa ou faça a série inteira. As etapas repetem todas as questões da faixa.</p><label><input type="checkbox" id="series-clock"> Mostrar cronômetro</label>'+
  Array.from({length:5},(_,i)=>{
   let done=0;for(let j=0;j<20;j++)if(hist.get(seriesId(topic,l,20*i+j))?.graded)done++;
   return seriesButton('Etapa '+(i+1)+' · '+(20*i+1)+'–'+(20*i+20)+' · '+done+'/20','series-start',key+'-'+i,'');

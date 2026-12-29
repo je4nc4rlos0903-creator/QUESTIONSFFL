@@ -29,7 +29,7 @@ function reverseHome(){
  const names=[...subjects].sort((a,b)=>a.localeCompare(b,'pt-BR'));
  const last=S.results.slice().reverse().find(x=>x.reverse);
  return pageHead('Estudo Reverso','Resolva primeiro. Consulte a explicação nos erros e acertos sem certeza.',btn('Lei Seca Verticalizada','content-vertical','file')+btn('Método de estudo','content-guide','calendar')+btn('Outras matérias · 16.200','series-jump','book','primary')+btn('CF/88 · 2.100 do edital','cf-jump','book','primary')+btn('Caderno de erros','nav-errors','error'))+
- '<div class="grid two mobile-stack"><section class="panel stack"><h2>Novo bloco</h2>'+
+ aocpShelf()+'<div class="grid two mobile-stack"><section class="panel stack"><h2>Novo bloco</h2>'+
  (S.session?'<p>Você tem uma sessão em andamento. Conclua antes de abrir outro bloco.</p>'+btn('Retomar sessão','resume','arrow','primary'):
  '<form id="rev-block" class="stack">'+select('Matéria','subject','',[['','Escolha a matéria'],...names],'required')+
  '<div id="rev-topics">'+select('Tópico','topic','',[['','Escolha a matéria primeiro']],'required disabled')+'</div>'+
@@ -53,7 +53,7 @@ function reverseChange(t){
 function reverseSelect(data){
  const history=attemptHistoryIndex(S.attempts);
  const list=reversePool().filter(q=>reverseSubject(q)===data.subject&&reverseTopics(q).includes(data.topic));
- const items=list.map(q=>({q,rank:(isErrorPending(q.id,history,S.flags)?0:history.get(q.id)?.graded?2:1)+Math.random()})).sort((a,b)=>a.rank-b.rank);
+ const items=list.map(q=>({q,rank:(q.aocpRef&&!history.get(q.id)?.graded?-3:0)+(isErrorPending(q.id,history,S.flags)?0:history.get(q.id)?.graded?2:1)+Math.random()})).sort((a,b)=>a.rank-b.rank);
  const facts=new Set(),first=[],other=[];
  for(const {q} of items){
   const ids=q.practiceFactIds||[];
@@ -111,7 +111,7 @@ function reverseQuestion(s,q){
  }).join('');
  return pageHead('Estudo Reverso',s.name,btn('Sair e salvar','leave-session','back')+btn('Concluir bloco','finish','check'))+
  '<article class="panel question-card stack"><div class="row between">'+tag('Questão '+(i+1)+' de '+s.qids.length)+(s.clock?'<span class="timer" id="timer">00:00:00</span>':'')+'</div>'+
- (typeof lawWarning==='function'?lawWarning(q):'')+'<div class="question-statement">'+(e.confirmed&&(!e.correct||e.guessed)?reverseHighlight(q.statement):esc(q.statement))+'</div>'+
+ (q.aocpRef?tag('Adaptação · Instituto AOCP'):q.sourceKind==='catalog'?tag('Treino autoral'):'')+(typeof lawWarning==='function'?lawWarning(q):'')+'<div class="question-statement">'+(e.confirmed&&(!e.correct||e.guessed)?reverseHighlight(q.statement):esc(q.statement))+'</div>'+
  (safeImg(q.image)?'<img class="question-image" src="'+q.image+'" alt="Imagem da questão">':'')+options+
  (e.confirmed?reverseFeedback(q,e):'<label class="check-label"><input id="rev-guess" type="checkbox" '+(e.guessed?'checked':'')+'> Acertei no chute / Sem certeza</label>'+btn('Confirmar resposta','confirm-answer','check','primary',e.selected?'':'disabled'))+
  '<div class="row between wrap-row">'+btn('Anterior','q-prev','back','',i?'':'disabled')+(i===s.qids.length-1?btn('Ver resultado','finish','check','primary'):btn('Próxima','q-next','arrow','primary'))+'</div></article>';

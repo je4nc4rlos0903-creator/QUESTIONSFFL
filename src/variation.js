@@ -7,7 +7,8 @@ const oldWordings=new WeakMap();
 function rememberWording(old,q){oldWordings.set(q,old);return q}
 function exerciseForOwner(owned,item){
  if(!owned)return item;
- const base=oldWordings.get(item);
+ let base=oldWordings.get(item);
+ while(base&&base.statement!==owned.statement&&oldWordings.has(base))base=oldWordings.get(base);
  if(!base||owned.sourceKind!=='catalog'||owned.id!==base.id||owned.catalogId!==base.catalogId||owned.documentId||owned.image||owned.keyIssue||owned.qualityReport)return owned;
  if(['statement','answer','explanation','type','sourceRef','topic','subject','difficulty','subtopic'].some(k=>(owned[k]||'')!==(base[k]||'')))return owned;
  if(JSON.stringify(owned.alternatives)!==JSON.stringify(base.alternatives))return owned;
@@ -130,6 +131,10 @@ function contrastExercise(base,rows,level,slot,r,theme,index,trace){
  return rememberWording(base,{...base,statement:[title,...body,command].join('\n\n'),answer:keys[slot],alternatives:options.map((content,j)=>({label:keys[j],content})),explanation:'Gabarito '+keys[slot]+' · '+options[slot]+'\n\n'+(repair?'O comando pede os autores das versões erradas.\n\n':'')+notes.join('\n\n'),cfMode:'Contraste'});
 }
 function applyPractice(base,rows,l,pos,r,theme,i,trace){
+ const previous=previousPractice(base,rows,l,pos,r,theme,i,trace);
+ return typeof boardExercise==='function'?boardExercise(previous,rows,l,pos,theme,i):previous;
+}
+function previousPractice(base,rows,l,pos,r,theme,i,trace){
  if(i%5===2&&rows.every(x=>x.pair&&x.ref))return completionExercise(base,rows,l,pos,r,theme,trace);
  if(i%5===0&&rows.length===5)return caseSelection(base,rows,l,pos,r,theme,i,trace);
  return i%5===1||i%5===3?contrastExercise(base,rows,l,pos,r,theme,i,trace):practiceExercise(base,rows,l,pos,r,theme,i,trace);
@@ -287,7 +292,7 @@ function completionExercise(base,rows,level,slot,r,theme,trace){
 const previousCatalog=new WeakMap();
 function prepareClassified(){
  const dc=levelRows(LEVEL_DC),laws=new Map(PMPE_LEGAL_RULES.map(([code,title,,,raw])=>[code,{title,data:catalogRows(raw)}]));
- const slots=new Map();
+ const slots=new Map(),stems=new Set();
  for(const q of PMPE_CLASSIFIED_CATALOG){
   if(!q.legalPack&&!q.topicId.startsWith('dc'))continue;
   const pack=laws.get(q.legalPack),data=pack?pack.data:dc;
@@ -301,7 +306,11 @@ function prepareClassified(){
   const indices=cfShuffle([index,...candidates.filter(own),...candidates.filter(i=>!own(i))].slice(0,3+l),r);
   const rows=indices.map(i=>pack?legalPracticeRow(data[i],l,r):{yes:data[i][2],no:data[i][3],why:data[i][1]+'.'});
   const base={...q},theme=pack?pack.title:'Direito Constitucional';
-  const revised=applyPractice(base,rows,l,slots.get(key)[n],r,theme,n);
+  let revised=applyPractice(base,rows,l,slots.get(key)[n],r,theme,n);
+  if(stems.has(revised.statement)&&typeof boardExercise==='function'){
+   revised=boardExercise(oldWordings.get(revised),rows.slice().reverse(),l,slots.get(key)[n],theme,n);
+  }
+  stems.add(revised.statement);
   revised.practiceFactIds=indices.map(i=>pack?'law-'+q.legalPack+'-'+String(i+1).padStart(2,'0'):'dc-f'+i);
   if(pack)revised.sourceRef=pack.title+' • '+[...new Set(rows.map(row=>row.ref))].join(' • ');
   if(q.legalPack==='drogas')revised.explanation+='\n\nAcompanhe também a jurisprudência do STF, especialmente o Tema 506 quanto à cannabis. Este treino aborda o texto legal.';
@@ -309,4 +318,4 @@ function prepareClassified(){
   Object.assign(q,revised);
  }
 }
-prepareClassified();
+if(typeof boardExercise==='undefined')prepareClassified();

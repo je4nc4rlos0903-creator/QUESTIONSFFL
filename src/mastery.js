@@ -70,7 +70,7 @@ function adaptiveStart(topic){
   if(!pmpeCfQuestionAllowed(q)||learningExcluded(q,S)||(typeof lawWarning==='function'&&(S.profile?.learning?.watch?.[learningLegalPack(q)]?.changed||S.profile?.learning?.watch?.['texto-'+learningLegalPack(q)]?.changed)))continue;
   if(!ranked.has(q.id))ranked.set(q.id,q);
  }
- const rank=q=>Math.abs((EXAM_LEVELS.indexOf(q.difficulty)<0?1:EXAM_LEVELS.indexOf(q.difficulty))-row.level)+(hist.get(q.id)?.graded?5:0);
+ const rank=q=>(q.aocpRef&&!hist.get(q.id)?.graded?-.5:0)+Math.abs((EXAM_LEVELS.indexOf(q.difficulty)<0?1:EXAM_LEVELS.indexOf(q.difficulty))-row.level)+(hist.get(q.id)?.graded?5:0);
  const qs=[...ranked.values()].sort((a,b)=>rank(a)-rank(b)).slice(0,10);
  if(!qs.length)return toast('Nenhum exercício válido disponível.');
  return reverseStart(qs,'Adaptativo · '+row.title+' · '+SERIES_LEVELS[row.level],true,false,'serie-auto-'+topic);

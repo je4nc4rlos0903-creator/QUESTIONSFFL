@@ -15,6 +15,7 @@ case'vertical-block':verticalView.block=i;render();$('#vertical-study')?.scrollI
 case'vertical-read':case'vertical-read-block':await verticalRead(i,a==='vertical-read-block');break;
 case'vertical-cards':case'vertical-one':verticalCards(a==='vertical-one'?i:'');break;
 case'vertical-questions':await verticalQuestions(i);break;
+case'aocp-topic':{const [topic,level,section]=i.split('-');await aocpStart({topic,level,section,count:20,shortcut:true});break}
 case'series-jump':$('#series')?.scrollIntoView({block:'start'});break;
 case'series-open':seriesOpen(i);break;
 case'series-start':await seriesStart(i);break;
@@ -142,6 +143,7 @@ case'export':await exportBackup();break;
 }
 });
 document.addEventListener('submit',async event=>{event.preventDefault();let f=event.target,fd=new FormData(f),data=Object.fromEntries(fd.entries());
+if(f.id==='aocp-form'){await aocpStart(data);return}
 if(f.id==='rev-block'){await reverseSelect(data);return}
 if(f.id.startsWith('learning-')){await learningSubmit(f.id,f,data);return}
 switch(f.id){
