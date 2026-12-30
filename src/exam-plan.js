@@ -16,7 +16,8 @@ function examAllocate(total,weights){
  return out;
 }
 function examDifficulty(value){return value==='Médio'?'Média':EXAM_LEVELS.includes(value)?value:null}
-function examEligible(q){
+function examEligible(q,historical=false){
+ if(!historical&&typeof aocpRetired==='function'&&aocpRetired(q))return null;
  const t=pmpeTopic(q),level=examDifficulty(q.difficulty);
  if(!t||!level||q.type!=='MC'||!keys.includes(q.answer)||!String(q.statement||'').trim()||q.alternatives?.length!==5)return null;
  if(q.alternatives.some(a=>!keys.includes(a.label)||!String(a.content||'').trim())||new Set(q.alternatives.map(a=>a.label)).size!==5||new Set(q.alternatives.map(a=>String(a.content).trim())).size!==5)return null;

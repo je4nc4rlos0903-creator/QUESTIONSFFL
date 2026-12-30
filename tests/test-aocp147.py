@@ -24,6 +24,14 @@ with sync_playwright() as p:
     page.set_viewport_size({'width':390,'height':844})
     page.evaluate("go('reverse')")
     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    assert '193 adaptações ativas de 9 provas' in page.locator('#aocp-bank').text_content()
+    assert page.locator('#aocp-form [name=book] option[value=e8]').count()==1
+    assert page.locator('#aocp-form [name=book] option[value=tr]').count()==0
+    assert page.locator('#aocp-form [name=count] option[value="100"]').count()==1
+    assert page.locator('#aocp-form [name=count] option[value="Todas"]').count()==1
+    page.locator('#aocp-bank details').last.locator('summary').click()
+    assert page.get_by_text('Gabarito preliminar no espelho').is_visible()
+    page.locator('#aocp-bank details').last.locator('summary').click()
     page.select_option('#aocp-form [name=book]','pe')
     page.select_option('#aocp-form [name=topic]','dc04')
     page.click('#aocp-form button')
@@ -49,6 +57,18 @@ with sync_playwright() as p:
     page.click('[data-action=aocp-topic]')
     page.wait_for_selector('#rev-guess')
     assert page.evaluate("activeQ().topicId==='dc04' && S.attempts.length===1")
+    page.click('[data-action=finish]')
+    page.evaluate("go('reverse')")
+    page.select_option('#aocp-form [name=book]','e8')
+    page.select_option('#aocp-form [name=count]','Todas')
+    page.click('#aocp-form button')
+    page.wait_for_selector('#rev-guess')
+    assert page.evaluate("S.session.qids.length===27 && S.session.qids.every(k=>k.startsWith('sq-aocp147-e8'))")
+    key=page.evaluate("activeQ().answer")
+    page.click('[data-action=select-alt][data-label='+key+']')
+    page.click('[data-action=confirm-answer]')
+    page.wait_for_selector('.feedback')
+    assert 'Gabarito definitivo do tipo conferido' in page.locator('.feedback').text_content()
     assert not errs,errs
     b.close()
 print('PASS adaptações, filtros, links, retomada offline e atalho constitucional.')

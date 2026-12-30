@@ -1,5 +1,14 @@
 # StudyQuest — QUESTIONSFFL
 
+## 1.4.9 — Acervo AOCP com conferência de gabarito (29/12/2026)
+
+- **193 adaptações ativas de 9 cadernos**: 127 novas e 66 anteriores mantidas. Todas têm enunciado próprio, cinco alternativas, comentário e referência de prova, cargo, tipo e número. Não são cópias das provas.
+- Foram localizados 24 cadernos e seus documentos de gabarito. Para PMES 2018/2022, PMGO 2022, Polícia Penal DF 2022, João Pessoa 2021, IDEMA 2025, Joinville 2025 e UNIRIO 2026 foram registrados os gabaritos definitivos do tipo citado; duas respostas de UNIRIO não puderam ser lidas com segurança e permanecem bloqueadas. Para PMPE 2024, conferiu-se a lista publicada de anulações (11, 16, 19, 37, 40, 53), sem afirmar transcrição completa do gabarito em imagem. Os links para os documentos estão em Estudo Reverso → AOCP.
+- 57 adaptações anteriores estão arquivadas para novos treinos, por falta de confirmação do tipo/versão final da fonte. Os 15 cadernos pendentes têm links e motivo da pendência; não se somam às 193 ativas. Foram bloqueadas referências com X (anuladas), sem resposta confirmada e questões antigas de segurança pública incompatíveis com a EC 142/2026 (PMES 2018 Q73 e Polícia Penal DF 2022 Q70). Não se presume que todo o acervo histórico da banca tenha sido encontrado nem que a conferência seja uma certificação jurídica exaustiva.
+- Cobertura: Português 76, História de Pernambuco 10, Raciocínio Lógico 29, Informática 34, Direito Constitucional 28, Direitos Humanos e Legislação Extravagante 16. Níveis estimados: 32 fáceis, 106 médias e 55 difíceis. Simulados exclusivamente AOCP continuam exigindo quotas reais; quando não houver cobertura, o sistema informa a insuficiência (não inclui questões autorais silenciosamente).
+- O filtro de adaptações aceita até 100 questões ou todas do recorte. Fontes retiradas não entram em sessões novas, revisões recomendadas ou sorteios de simulados. IDs, alternativas e letras das 123 adaptações anteriores permanecem iguais; tentativas, notas, sincronização e simulados salvos não são apagados. Cadernos de simulado já salvos podem manter a ordem/chave histórica após aviso.
+- 24.733 itens de treino no recorte PMPE, incluindo as adaptações, catálogo e séries; 25.933 com séries constitucionais opcionais. Sem migração de banco ou novas dependências. Validação estrutural, unicidade de enunciados, teste de chaves e testes de navegação/offline.
+
 ## 1.4.8 — Exemplos diferentes no treino autoral
 
 - Cada questão de funções de **que** e **se** destaca o termo na frase. O comentário explica o uso de cada exemplo após a resposta.

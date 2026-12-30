@@ -69,7 +69,7 @@ async function examExport(kind,notebookId=null){
  if(notebookId){
   const nb=nbBy(notebookId);if(!nb?.exam)return toast('Caderno de simulado não encontrado.');
   questions=nb.qids.map(qBy);meta=nb.exam;
-  if(questions.some(q=>!q||!examEligible(q)))return toast('O caderno contém questões removidas ou sem gabarito, dificuldade ou classificação válida.');
+  if(questions.some(q=>!q||!examEligible(q,true)))return toast('O caderno contém questões removidas ou sem gabarito, dificuldade ou classificação válida.');
  }else{
   const d=examDraft;if(!examStateValid(d)||!d.plan)return toast('Gere outro simulado.');
   questions=d.questions;meta=d.meta;
@@ -91,7 +91,9 @@ function examNotebookExport(id){
 function examNotebookStart(id,mode){
  const n=nbBy(id);if(!n?.exam||!examStateReady())return;
  if(S.session)return toast('Conclua sua sessão em andamento antes de iniciar outra.');
- const qs=n.qids.map(qBy);if(qs.some(q=>!q||!examEligible(q)))return toast('Revise as questões indisponíveis ou alteradas antes de iniciar.');
- startSession(n.qids.slice(),n.name,mode,n.exam.minutes||0);
+ const qs=n.qids.map(qBy);if(qs.some(q=>!q||!examEligible(q,true)))return toast('Revise as questões indisponíveis ou alteradas antes de iniciar.');
+ // A previously exported exam is a frozen sequence; preserve its answer card.
+ if(typeof aocpRetired==='function'&&qs.some(aocpRetired)&&!confirm('Este simulado salvo contém questões que saíram dos novos treinos por conferência de fonte. Manter o caderno e o cartão-resposta originais?'))return;
+ startSession(n.qids.slice(),n.name,mode,n.exam.minutes||0,false,true);
 }
 function examStateReady(){if(!dbOK||cloudSwitching||cloudBusy||cloudConflict.length){toast('Aguarde a sincronização.');return false}return true}

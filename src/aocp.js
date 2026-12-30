@@ -4,7 +4,9 @@ function aocpLink(code,kind){
  return 'https://arquivos.qconcursos.com/prova/arquivo_'+kind+'/'+path+'-'+kind+'.pdf';
 }
 function aocpBuild(){
- const positions=positionsFor('aocp147',AOCP_CASES.length);
+ // The original 123 slots must never be reshuffled; printed exams and attempts use those letters.
+ const oldCount=123;
+ const positions=positionsFor('aocp147',Math.min(oldCount,AOCP_CASES.length)).concat(positionsFor('aocp149/new',Math.max(0,AOCP_CASES.length-oldCount)));
  return AOCP_CASES.map((line,i)=>{
   const [spec,statement,correct,...rest]=line.split('|'),[ref,topicId,grade,art]=spec.split(' ');
   const code=ref.slice(0,2),number=Number(ref.slice(2)),[book,type]=AOCP_BOOKS[code];
@@ -20,7 +22,9 @@ function aocpBuild(){
    classificationLocks:['subject','topic'],practiceFactIds:[id]};
  });
 }
-const AOCP_BANK=aocpBuild();
+const AOCP_ARCHIVE=aocpBuild();
+const AOCP_BANK=AOCP_ARCHIVE.filter(q=>typeof aocpRetired!=='function'||!aocpRetired(q));
+const aocpActiveBooks=()=>Object.entries(AOCP_BOOKS).filter(([k])=>AOCP_BANK.some(q=>q.aocpRef.startsWith(k)));
 function aocpShortcut(topic,grade,section=''){
  const items=AOCP_BANK.filter(q=>q.topicId===topic&&q.difficulty===EXAM_LEVELS[grade]&&aocpSection(q,section));
  return items.length?btn('AOCP · '+items.length+' com fonte','aocp-topic','book','sm','data-id="'+topic+'-'+grade+'-'+section+'"'):'';
@@ -30,24 +34,26 @@ function aocpSection(q,section){
  if(section==='6')return /Art\. (?:[6-9]|1[0-6])$/.test(q.sourceRef);
  return true;
 }
-const aocpById=new Map(AOCP_BANK.map(q=>[q.id,q]));
+const aocpById=new Map(AOCP_ARCHIVE.map(q=>[q.id,q]));
 function aocpSource(q){
  const original=aocpById.get(q.id||q.qid);
  if(!original||original.statement!==q.statement||q.answer!==original.answer)return '';
- const code=original.aocpRef.slice(0,2);
- return '<div class="stack"><small>'+esc(original.sourceRef)+'</small><div class="row wrap-row">'+
+ const code=original.aocpRef.slice(0,2),review=typeof aocpReviewFor==='function'?aocpReviewFor(original.aocpRef):null;
+ return '<div class="stack"><small>'+esc(original.sourceRef)+'</small>'+(review?'<small>'+esc(review.reason)+(review.key?' · Resposta original: '+review.key:'')+(aocpRetired(original)?' · Fora dos novos treinos. Histórico preservado.':'')+'</small>':'')+'<div class="row wrap-row">'+
  [['prova','Caderno original ↗'],['gabarito','Gabarito da prova ↗']].map(([k,label])=>'<a target="_blank" rel="noopener noreferrer" class="btn sm" href="'+aocpLink(code,k)+'">'+label+'</a>').join('')+'</div><small>Confira o tipo e o cargo no PDF. As letras da prova original não corrigem a adaptação.</small></div>';
 }
 function aocpShelf(){
  const done=new Set(S.attempts.filter(a=>typeof a.correct==='boolean').map(a=>a.qid));
  const total=AOCP_BANK.filter(q=>done.has(q.id)).length;
  return '<section class="panel stack" id="aocp-bank"><div class="row between wrap-row"><h2>AOCP · Questões adaptadas</h2>'+tag(total+' / '+AOCP_BANK.length+' resolvidas')+'</div>'+
- '<p>Adaptações de '+Object.keys(AOCP_BOOKS).length+' provas. Cada questão tem referência própria. Comece pelas inéditas e consulte o caderno após responder.</p>'+
+ '<p>'+AOCP_BANK.length+' adaptações ativas de '+aocpActiveBooks().length+' provas. Cada questão tem referência própria, gabarito independente e comentário. Comece pelas inéditas e consulte o caderno após responder.</p>'+
+ (typeof AOCP_REVIEW==='undefined'?'':'<p><small>Acervo consultado: '+Object.keys(AOCP_BOOKS).length+' cadernos. Anuladas e fontes sem conferência suficiente ficam fora dos novos treinos. Histórico e provas já salvas são preservados. No caderno PMPE 2024, a lista publicada de anulações foi conferida separadamente.</small></p>')+
  '<form id="aocp-form" class="stack"><div class="grid two">'+select('Matéria','group','',[['','Todas as matérias'],...PMPE_GROUPS.map(([g])=>[g,g])])+
  select('Dificuldade','level','',[['','Todas'],...SERIES_LEVELS.map((s,i)=>[String(i),s])])+
- select('Prova','book','',[['','Todas as provas'],...Object.entries(AOCP_BOOKS).map(([k,v])=>[k,v[0]])])+
- select('Assunto','topic','',[['','Todos os assuntos'],...PMPE_TOPICS.map(t=>[t.id,t.title])])+select('Quantidade','count','10',['5','10','15','20'])+'</div><div class="row wrap-row"><button type="submit" class="btn primary" '+(S.session?'disabled':'')+'>Resolver adaptações</button><small>Até o limite disponível. Sem preenchimento com itens autorais.</small></div></form>'+
- '<details><summary>Provas usadas e cobertura</summary><div class="stack">'+Object.entries(AOCP_BOOKS).map(([k,v])=>'<div class="row between wrap-row"><span>'+esc(v[0])+' · '+AOCP_BANK.filter(q=>q.aocpRef.startsWith(k)).length+'</span><a target="_blank" rel="noopener noreferrer" class="btn sm" href="'+aocpLink(k,'prova')+'">Abrir PDF ↗</a></div>').join('')+'</div><p>Os demais treinos são autorais e podem retomar os mesmos conceitos. A dificuldade é estimada. Os PDFs externos exigem internet.</p></details></section>';
+ select('Prova','book','',[['','Todas as provas'],...aocpActiveBooks().map(([k,v])=>[k,v[0]])])+
+ select('Assunto','topic','',[['','Todos os assuntos'],...PMPE_TOPICS.map(t=>[t.id,t.title])])+select('Quantidade','count','10',['5','10','15','20','30','50','100','Todas'])+'</div><div class="row wrap-row"><button type="submit" class="btn primary" '+(S.session?'disabled':'')+'>Resolver adaptações</button><small>Até o limite disponível. Sem preenchimento com itens autorais.</small></div></form>'+
+  '<details><summary>Provas usadas e cobertura</summary><div class="stack">'+aocpActiveBooks().map(([k,v])=>'<div class="row between wrap-row"><span>'+esc(v[0])+' · '+AOCP_BANK.filter(q=>q.aocpRef.startsWith(k)).length+'</span><div class="row wrap-row"><a target="_blank" rel="noopener noreferrer" class="btn sm" href="'+aocpLink(k,'prova')+'">Prova ↗</a><a target="_blank" rel="noopener noreferrer" class="btn sm" href="'+aocpLink(k,'gabarito')+'">Gabarito ↗</a></div></div>').join('')+'</div><p>Os demais treinos são autorais e podem retomar os mesmos conceitos. A dificuldade é estimada. Os PDFs externos exigem internet.</p></details>'+
+ (typeof AOCP_REVIEW==='undefined'?'':'<details><summary>Acervo pendente de validação · '+(Object.keys(AOCP_BOOKS).length-aocpActiveBooks().length)+' cadernos</summary><div class="stack">'+Object.entries(AOCP_BOOKS).filter(([k])=>!aocpActiveBooks().some(([a])=>a===k)).map(([k,v])=>'<div class="row between wrap-row"><span>'+esc(v[0])+'<br><small>'+esc(AOCP_REVIEW.pendingReasons[k]||'Sem adaptações selecionadas')+'</small></span><div class="row wrap-row"><a target="_blank" rel="noopener noreferrer" class="btn sm" href="'+aocpLink(k,'prova')+'">Prova ↗</a><a target="_blank" rel="noopener noreferrer" class="btn sm" href="'+aocpLink(k,'gabarito')+'">Documento de gabarito ↗</a></div></div>').join('')+'</div><p>Esses itens não são sorteados enquanto a fonte definitiva não for validada. <a target="_blank" rel="noopener noreferrer" href="https://www.institutoaocp.org.br/">Consultar Instituto AOCP ↗</a> · <a target="_blank" rel="noopener noreferrer" href="'+AOCP_REVIEW.pmpeAnnulmentsSource+'">Anulações PMPE 2024 ↗</a></p></details>')+'</section>';
 }
 function aocpStart(data){
  const owned=new Map(S.questions.map(q=>[q.id,q])),history=attemptHistoryIndex(S.attempts);
@@ -55,7 +61,7 @@ function aocpStart(data){
  .filter(q=>{const old=owned.get(q.id);return !old||old.statement===q.statement&&old.answer===q.answer&&JSON.stringify(old.alternatives)===JSON.stringify(q.alternatives)})
  .map(q=>owned.get(q.id)||q).filter(q=>!learningExcluded(q,S));
  if(!pool.length)return toast('Sem adaptações para esses filtros. Tente outra prova ou selecione todas as dificuldades.');
- const count=[5,10,15,20].includes(+data.count)?+data.count:10;
+ const count=data.count==='Todas'?pool.length:[5,10,15,20,30,50,100].includes(+data.count)?+data.count:10;
  const list=cfShuffle(pool,Math.random).sort((a,b)=>Number(!!history.get(a.id)?.graded)-Number(!!history.get(b.id)?.graded));
  if(data.shortcut)closeModal();
  return reverseStart(list.slice(0,count),'AOCP · '+(data.group||'Todas as matérias'),false,false,'serie-aocp');
