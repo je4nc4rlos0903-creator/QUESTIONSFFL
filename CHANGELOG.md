@@ -1,4 +1,9 @@
 # Histórico de versões
+## 1.4.10 — Importação de cadernos comentados (30/12/2026)
+
+Em **Importar questões**, selecione os PDFs originais e clique em **Extrair questões**. O leitor reconhece cadernos com números e letras sem pontuação, folha de respostas, tabela de gabaritos e comentários numerados por alternativa. A revisão conserva o texto fornecido pelo PDF e sinaliza divergências entre a tabela e a resposta comentada. Confira as imagens e a classificação antes de salvar.
+
+A correção vale para novas extrações. Cadernos salvos não são reprocessados. Sem alteração no banco ou na autenticação. Teste com `node tests/test-pdf-formats.mjs`. Para reverter, restaure a versão 1.4.9 sem limpar o armazenamento.
 
 ## 1.4.9 — Acervo AOCP com conferência de gabarito (29/12/2026)
 

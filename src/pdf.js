@@ -1,7 +1,7 @@
 let pdfLibPromise, workerUrl, draft=null, selectedPdfFile=null, selectedKeyFile=null;
 async function pdfLib(){if(!pdfLibPromise){pdfLibPromise=(async()=>{const moduleUrl=URL.createObjectURL(new Blob([b64toBytes(PDF_MODULE)],{type:'text/javascript'}));workerUrl=URL.createObjectURL(new Blob([b64toBytes(PDF_WORKER)],{type:'text/javascript'}));const lib=await import(moduleUrl);lib.GlobalWorkerOptions.workerSrc=workerUrl;return lib})();}return pdfLibPromise}
 async function loadPDF(blob){const lib=await pdfLib();return lib.getDocument({data:new Uint8Array(await blob.arrayBuffer()),useSystemFonts:true,useWasm:false,isEvalSupported:false,enableXfa:false,useWorkerFetch:false}).promise}
-function rowLines(items){let rows=[];const ts=items.filter(o=>o.str?.trim()&&!(/^licenciado para\b/i.test(o.str.trim())|| (Math.abs(o.transform[1])>Math.abs(o.transform[0])*.25&&/protegido por|licenciado para/i.test(o.str)))).map(o=>({text:o.str,x:o.transform[4],y:o.transform[5],w:o.width||0,h:Math.abs(o.transform[3])||10})).sort((a,b)=>b.y-a.y||a.x-b.x);
+function rowLines(items){let rows=[];const ts=items.filter(o=>!(Math.abs(o.transform[1])>Math.abs(o.transform[0])&&/\bCPF\s+\d{3}\./i.test(o.str))&&o.str?.trim()&&!(/^licenciado para\b/i.test(o.str.trim())|| (Math.abs(o.transform[1])>Math.abs(o.transform[0])*.25&&/protegido por|licenciado para/i.test(o.str)))).map(o=>({text:o.str,x:o.transform[4],y:o.transform[5],w:o.width||0,h:Math.abs(o.transform[3])||10})).sort((a,b)=>b.y-a.y||a.x-b.x);
 for(const t of ts){let row=rows.at(-1);if(!row||Math.abs(row.y-t.y)>Math.max(2,Math.min(4,t.h*.25))){row={y:t.y,items:[],h:t.h};rows.push(row)}row.items.push(t)}
 for(const r of rows)r.items.sort((a,b)=>a.x-b.x);return rows}
 // Recognize common exam labels, including "001 Instituto AOCP / ... / 2024"
@@ -745,7 +745,105 @@ function parseStructuredExam(raw,metadata={},filename=''){
  }
  return results.sort((a,b)=>b.rank-a.rank)[0]||null;
 }
+// Numbered cards with a separate answer sheet and a numbered review.
+// PDF.js may read the right half of the key after the first explanations.
+function parseAlignedWorkbook(raw,metadata,filename){
+ const sheet=raw.find(l=>/^folha de respostas$/i.test(l.text.trim()));
+ const review=raw.find(l=>/^gabarito comentado$/i.test(l.text.trim())&&l.page>=sheet?.page);
+ if(!review||metadata.type==='TF')return null;
+ const heading=/^(\d{1,4})\s+Alternativa\s+([A-E])\b/i;
+ const ordered=raw.filter(l=>l.y>l.height*.055&&l.y<l.height*.945)
+  .sort((a,b)=>a.page-b.page||b.y-a.y||a.x-b.x);
+ const refs=ordered.filter(l=>l.page>=review.page&&heading.test(l.text));
+ if(!refs.length)return null;
+ const numberX=refs[0].x/refs[0].width;
+ // Use the repeated option column, distinct from leading articles in prose.
+ const marks=new Map();
+ for(const l of ordered){
+  if(l.page>=sheet.page)break;
+  const m=l.text.match(/^([A-E])\s+/);
+  if(m){const x=Math.round(l.x/l.width*200);if(!marks.has(x))marks.set(x,new Set());marks.get(x).add(m[1])}
+ }
+ const optionX=[...marks].find(([x,set])=>x>numberX*200&&set.size>=4)?.[0];
+ if(!optionX)return null;
+ const words=['assinale','alternativa','quanto','conceito','correta','incorreta','questão','informática'];
+ function repair(text){
+  for(const word of words){
+   const pattern=new RegExp('(?<!\\p{L})'+[...word].join(' *')+'(?!\\p{L})','giu');
+   text=text.replace(pattern,m=>m.replace(/ /g,''));
+  }
+  return text;
+ }
+ const key={},conflicts=new Set(),comments=new Map(),pages={};
+ function add(n,v,page){
+  if(key[n]&&key[n]!==v)conflicts.add(n);
+  else {key[n]=v;pages[n]=page}
+ }
+ let table=false,inReview=false,current=null;
+ const compact=t=>t.replace(/\s/g,'').toUpperCase();
+ for(const l of ordered){
+  if(l.page<sheet.page)continue;
+  const t=l.text.trim();
+  if(/^gabarito$/i.test(t)){table=true;continue}
+  if(l===review){inReview=true;continue}
+  if(!inReview){
+   if(table&&/^(?:\d{1,4}\s+[A-EX]\s*)+$/.test(t))
+    for(const m of t.matchAll(/(\d{1,4})\s+([A-EX])/g))add(+m[1],m[2],l.page);
+   continue;
+  }
+  const m=t.match(heading);
+  if(m){
+   current=+m[1];add(current,m[2].toUpperCase(),l.page);
+   if(comments.has(current))conflicts.add(current);
+   comments.set(current,[]);continue;
+  }
+  if(current&&compact(t)!=='INFORMÁTICA')comments.get(current).push(t);
+ }
+ const questions=[],hint=fileSection(filename);
+ let q=null,option=null,context=[],contextFor=null,section=null;
+ for(const l of ordered){
+  if(l.page>=sheet.page)break;
+  const t=l.text.trim(),label=compact(t);
+  const intro=label.match(/^TEXTOPARAAQUESTÃO(\d+)$/);
+  if(intro){contextFor=+intro[1];context=[];continue}
+  if(label==='INFORMÁTICA'){
+   section={subject:'Informática',label:'Informática'};
+   if(hint?.subject===section.subject)Object.assign(section,hint);
+   if(/^windows\.pdf$/i.test(filename))section.topic='Sistemas operacionais';
+   continue;
+  }
+  const start=t.match(/^(\d{1,4})\s+(.+)$/);
+  if(start&&Math.abs(l.x/l.width-numberX)<.005){
+   const n=+start[1];
+   q=qBase({...metadata,number:n,type:'MC',statement:[...(contextFor===n?context:[]),repair(start[2])].join('\n'),
+    page:l.page,endPage:l.page,sourceSection:section,confidence:'low'});
+   questions.push(q);option=null;contextFor=null;continue;
+  }
+  if(contextFor){context.push(t);continue}
+  if(!q)continue;
+  q.endPage=l.page;
+  const m=t.match(/^([A-E])\s+(.+)$/);
+  if(m&&Math.abs(l.x/l.width*200-optionX)<.65){
+   option=q.alternatives.find(a=>a.label===m[1]);
+   if(option.content)return null;
+   option.content=m[2];
+  }else if(option)option.content+='\n'+t;
+  else q.statement+='\n'+t;
+ }
+ if(!questions.length||questions.filter(q=>comments.has(q.number)&&q.alternatives.filter(a=>a.content).length>=4).length<questions.length*.75)return null;
+ for(const q of questions){
+  q.answer=useKey(q,key[q.number]);q._keyPage=pages[q.number];
+  if(!conflicts.has(q.number))q.explanation=(comments.get(q.number)||[]).join('\n');
+  if(q.answer&&q.alternatives.every(a=>a.content))q.confidence='high';
+  assignClassification(q,q.sourceSection,{},hint);
+ }
+ for(const n of conflicts)delete key[n];
+ const keyReport={key,conflicts:[...conflicts],complex:[]};
+ initialKeyIssues(questions,keyReport);
+ return {questions,key,keyReport,fileHint:hint,docInfo:{},bodyLines:ordered.filter(l=>l.page<sheet.page)};
+}
 function parseQuestions(lines,metadata={},filename=''){
+ const aligned=parseAlignedWorkbook(lines,metadata,filename);if(aligned)return aligned;
  const cards=parseCardWorkbook(lines,metadata,filename);if(cards)return cards;
  const legacy=isLongWorkbook(lines)?parseLongQuestions(lines,metadata,filename):parseQuestionsStandard(lines,metadata,filename);
  const best=typeof smartPreferAdaptive==='function'?smartPreferAdaptive(lines,legacy,metadata,filename):legacy;
