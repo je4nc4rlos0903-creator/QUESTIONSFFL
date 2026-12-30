@@ -107,3 +107,4 @@ function boardCatalog(){
 prepareClassified();
 boardCatalog();
 PMPE_CATALOG.unshift(...AOCP_BANK);
+if(typeof refreshCatalog==='function')refreshCatalog();

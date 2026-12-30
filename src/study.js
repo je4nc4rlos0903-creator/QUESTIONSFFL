@@ -3,7 +3,7 @@ function activeQ(){return S.session?qBy(S.session.qids[S.session.index]):null}
 function entry(s,qid){return s.entries[qid]??(s.entries[qid]={selected:null,eliminated:[],confirmed:false,time:0})}
 function elapsed(s){return Math.max(0,Math.floor((Date.now()-s.startedAt)/1000))}
 function timeText(sec){sec=Math.max(0,Math.floor(sec));let h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;return [h,m,s].map(x=>String(x).padStart(2,'0')).join(':')}
-function startSession(ids,name,mode,minutes,review=false){S.session={id:id(),qids:ids,index:0,mode:mode==='sheet'?'sim':mode,name,...(mode==='sheet'?{deferCorrection:true,answerSheet:true,usedAnswerSheet:true}:{}),limit:Math.round(minutes*60),startedAt:Date.now(),lastTick:Date.now(),entries:{},review};save();go('study')}
+function startSession(ids,name,mode,minutes,review=false){if(typeof refreshSelection==='function'&&!S.session)S.questions=refreshSelection(S,ids);S.session={id:id(),qids:ids,index:0,mode:mode==='sheet'?'sim':mode,name,...(mode==='sheet'?{deferCorrection:true,answerSheet:true,usedAnswerSheet:true}:{}),limit:Math.round(minutes*60),startedAt:Date.now(),lastTick:Date.now(),entries:{},review};save();go('study')}
 function deferredSession(s){return s?.mode==='sim'||!!s?.deferCorrection}
 function recordedStudyEntry(s,e){return s?.mode==='study'&&e?.confirmed&&Object.prototype.hasOwnProperty.call(e,'correct')}
 function openAnswerSheet(){

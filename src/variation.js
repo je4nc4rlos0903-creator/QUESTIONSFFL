@@ -13,7 +13,7 @@ function exerciseForOwner(owned,item){
  if(['statement','answer','explanation','type','sourceRef','topic','subject','difficulty','subtopic'].some(k=>(owned[k]||'')!==(base[k]||'')))return owned;
  if(JSON.stringify(owned.alternatives)!==JSON.stringify(base.alternatives))return owned;
  const updated={...owned};
- for(const k of ['statement','alternatives','answer','explanation','sourceRef','practiceFactIds','cfMode'])if(k in item)updated[k]=item[k];
+ for(const k of ['statement','alternatives','answer','explanation','sourceRef','subtopic','legalProvision','practiceFactIds','cfMode'])if(k in item)updated[k]=item[k];
  return rememberWording(base,updated);
 }
 // Draw the option set first. With the same five options any one may be
@@ -139,7 +139,7 @@ function previousPractice(base,rows,l,pos,r,theme,i,trace){
  if(i%5===0&&rows.length===5)return caseSelection(base,rows,l,pos,r,theme,i,trace);
  return i%5===1||i%5===3?contrastExercise(base,rows,l,pos,r,theme,i,trace):practiceExercise(base,rows,l,pos,r,theme,i,trace);
 }
-function variedCfTrack(t,l,trace){
+function priorCfTrack(t,l,trace){
  if(t===1||t>=5&&t<=8)return cfTrack(t,l);
  const plus=t===11,chapter=t>=9?1:t,slots=positionsFor('cf/'+t+'/'+l,100);
  const origin=plus?Array.from({length:100},(_,i)=>{
@@ -201,7 +201,7 @@ function legalPracticeRow(data,l,r){
  const [ref,why,yes,no,context]=data;
  return {ref,why:why+'.',yes,no,context:l&&r()<.35*l?context:''};
 }
-function variedSeries(topic,l,trace){
+function priorSeries(topic,l,trace){
  const source=seriesBuild(topic,l),pack=PMPE_LEGAL_RULES.find(p=>p[2]===topic);
  const data=pack?catalogRows(pack[4]):SERIES_PAIRS.get(topic);
  const slots=positionsFor(topic+'/'+l,source.length);
@@ -319,3 +319,11 @@ function prepareClassified(){
  }
 }
 if(typeof boardExercise==='undefined')prepareClassified();
+function variedSeries(t,l,trace){
+ const prior=priorSeries(t,l,trace);
+ return typeof freshDrill==='function'?prior.map((q,n)=>freshDrill(q,t,l,n)):prior;
+}
+function variedCfTrack(t,l,trace){
+ const prior=priorCfTrack(t,l,trace);
+ return typeof freshDrill==='function'?prior.map((q,n)=>freshDrill(q,t,l,n)):prior;
+}

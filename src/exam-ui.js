@@ -34,7 +34,9 @@ function examSignature(q){return JSON.stringify([q.statement,q.alternatives,q.an
 async function examPersist(mode){
  const d=examDraft;if(examBusy||!examStateValid(d)||!d.plan||!dbOK||cloudBusy||cloudConflict.length)return toast('Aguarde a sincronização ou gere outro simulado.');
  if(mode!=='save'&&S.session)return toast('Há uma sessão em andamento. Conclua-a antes de iniciar outra; você pode salvar este caderno agora.');
- const state=S,known=new Map(state.questions.map(q=>[q.id,q])),refs=new Map(state.questions.filter(q=>q.catalogId).map(q=>[q.catalogId,q]));
+ const state=S;
+ const resolved=typeof refreshSelection==='function'&&!state.session?refreshSelection(state,d.questions.map(q=>q.id)):state.questions;
+ const known=new Map(resolved.map(q=>[q.id,q])),refs=new Map(resolved.filter(q=>q.catalogId).map(q=>[q.catalogId,q]));
  // Recheck the ordered snapshot against current data before saving; never overwrite a user edit.
  const ids=[],created=[],signatures=new Map();
  for(const q of state.questions){const f=questionFingerprint(q);if(f){const hits=signatures.get(f)||[];hits.push(q);signatures.set(f,hits)}}
@@ -49,7 +51,7 @@ async function examPersist(mode){
  const previousQ=state.questions,previousN=state.notebooks;
  const prior=state.notebooks.find(n=>n.exam?.code===d.meta.code);
  if(prior&&JSON.stringify(prior.qids)!==JSON.stringify(ids))return toast('O caderno deste simulado foi alterado; gere outro para manter a ordem.');
- examBusy=true;state.questions=[...state.questions,...created];
+ examBusy=true;state.questions=[...resolved,...created];
  if(!prior)state.notebooks=[...state.notebooks,{id:id(),name:d.meta.name,qids:ids,createdAt:now(),type:'manual',exam:{...d.meta}}];
  const writtenQ=state.questions,writtenN=state.notebooks;let ok;
  try{ok=await save()}finally{examBusy=false}
