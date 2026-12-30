@@ -43,7 +43,7 @@ function freshAnswer(q,task,r){
  options.splice(pos,0,options.shift());
  const alternatives=options.map((content,i)=>({label:keys[i],content}));
  return rememberWording(q,{...q,...meta,statement:text+'\n\n'+ask,alternatives,
-  explanation:'Gabarito '+q.answer+' · '+options[pos]+'\n\n'+why.map((s,i)=>(why.length>1?labels146[i]+'. ':'')+s).join('\n\n')});
+  explanation:'Gabarito '+q.answer+' · '+options[pos]+'\n\n'+why.map((s,i)=>(why.length>1&&labels146[i]?labels146[i]+'. ':'')+s).join('\n\n')});
 }
 function linkTask(rows,all,theme,r,law=false){
  const reverse=r()<.4&&new Set(rows.map(x=>x.key)).size===rows.length&&rows.every(x=>all.filter(y=>x.key===y.key).length===1);
