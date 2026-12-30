@@ -1,4 +1,11 @@
 # StudyQuest — QUESTIONSFFL
+## 1.4.11 — Gabarito do Estudo Reverso (30/12/2026)
+
+Depois de confirmar uma resposta, confira o raciocínio. Em acertos seguros, abra **Ver gabarito comentado**. Nos erros e chutes, a explicação aparece com a correção. O resultado permite rever também as questões acertadas. Em sequências, compare cada posição e expanda as alternativas descartadas. As séries de conjuntos e contagem mostram as operações com os valores da questão.
+
+As 193 adaptações AOCP ativas têm pistas de leitura próprias. Os demais complementos combinam regras por assunto com os dados e comentários de cada exercício. Em materiais pessoais, o leitor destaca o trecho da opção marcada quando encontra o padrão “A) ...” em linha separada. A cobertura de conteúdo externo varia. A checagem automática de cobertura não certifica a exatidão pedagógica de cada explicação.
+
+Teste com `node tests/test-reverse-guide.mjs`. Funciona offline sem API de IA, alteração de respostas ou migração de dados. Para reverter, restaure o deploy 1.4.10 sem limpar os dados.
 ## 1.4.10 — Importação de cadernos comentados (30/12/2026)
 
 Em **Importar questões**, selecione os PDFs originais e clique em **Extrair questões**. O leitor reconhece cadernos com números e letras sem pontuação, folha de respostas, tabela de gabaritos e comentários numerados por alternativa. A revisão conserva o texto fornecido pelo PDF e sinaliza divergências entre a tabela e a resposta comentada. Confira as imagens e a classificação antes de salvar.

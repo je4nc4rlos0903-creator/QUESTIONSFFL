@@ -34,10 +34,10 @@ with sync_playwright() as p:
     assert page.evaluate('S.session.qids.length===20')
     page.locator('[data-action=select-alt][data-label='+page.evaluate('activeQ().answer')+']').click()
     action('confirm-answer')
-    page.locator('.feedback summary').click()
+    page.locator('.feedback > details > summary').click()
     assert 'Gabarito' in page.inner_text('.cf-comments')
     action('finish')
-    assert page.locator('.cf-shelf details').count()==20
+    assert page.locator('.cf-shelf > details').count()==20
     page.evaluate("go('mastery')")
     assert page.evaluate("masteryMap().rows[0].safe===1")
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
