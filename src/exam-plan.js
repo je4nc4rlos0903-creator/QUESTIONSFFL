@@ -27,7 +27,9 @@ function examEligible(q){
  return {t,level};
 }
 function examPool(state,source='all',random=Math.random){
- const owned=state.questions||[],byId=new Map(owned.map(q=>[q.id,q])),byRef=new Map(owned.filter(q=>q.catalogId).map(q=>[q.catalogId,q])),exact=new Map(),conflict=new Set();
+ const original=state.questions||[];
+ const owned=typeof refreshSelection==='function'&&!state.session&&original.length?refreshSelection(state,original.map(q=>q.id)):original;
+ const byId=new Map(owned.map(q=>[q.id,q])),byRef=new Map(owned.filter(q=>q.catalogId).map(q=>[q.catalogId,q])),exact=new Map(),conflict=new Set();
  for(const q of owned){const f=questionFingerprint(q);if(!f)continue;const prior=exact.get(f);if(prior&&questionAnswerIdentity(prior)!==questionAnswerIdentity(q))conflict.add(f);else if(!prior)exact.set(f,q)}
  const candidates=[],seen=new Set(),seenIds=new Set(),attempts=new Set((state.attempts||[]).map(a=>a.qid));
  function add(q,kind){

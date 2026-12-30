@@ -68,7 +68,7 @@ async function reverseStart(items,name,clock=false,review=false,cfBlock=null){
  const session={...(cfBlock?.startsWith("serie-")?{seriesBlock:cfBlock}:cfBlock?{cfBlock}:{}),id:id(),name,mode:'study',reverse:true,review,clock,qids:plan.ids,entries:{},startedAt:Date.now(),lastTick:Date.now(),index:0,limit:0};
  const revisions=new Map(items.filter(q=>q&&typeof oldWordings!=='undefined'&&oldWordings.has(q)).map(q=>[q.id,q]));
  if(revisions.size)for(const book of S.notebooks||[])if(book.exam)for(const k of book.qids||[])revisions.delete(k);
- const next=revisions.size?old.map(q=>revisions.has(q.id)?exerciseForOwner(q,revisions.get(q.id)):q):old;
+ const next=typeof refreshSelection==='function'?refreshSelection(S,plan.ids):revisions.size?old.map(q=>revisions.has(q.id)?exerciseForOwner(q,revisions.get(q.id)):q):old;
  learningBusy=true;S.questions=next.concat(plan.created);S.session=session;
  let ok=false;try{ok=await save()}finally{learningBusy=false}
  if(S!==state||S.session!==session)return;

@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## 1.4.8 — Exemplos diferentes no treino autoral
+
+- Cada questão de funções de **que** e **se** destaca o termo na frase. O comentário explica o uso de cada exemplo após a resposta.
+- Nos demais assuntos, os exercícios combinam leitura, problemas de cálculo, argumentos e associações. O treino pode retomar conceitos e comandos. O teste distingue a repetição da mesma frase da revisão de uma mesma regra.
+- Ao iniciar um novo bloco, as cópias reconhecidas de exercícios de fábrica recebem o texto atualizado sem trocar o identificador. São preservados materiais pessoais, edições reconhecidas, sessões abertas, simulados salvos e as 123 adaptações com referência AOCP. Não há migração de banco.
+- Para verificar a versão, execute `node tests/test-fresh.mjs` e `python tests/test-fresh-browser.py`. O primeiro verifica 24.663 itens PMPE mais 1.200 complementares, exemplos entre aspas do treino autoral de Português e conjuntos de referências. O segundo usa um perfil local de teste, reabre o bloco de Português e confere a questão 9 em tela de celular e offline. A auditoria automática não substitui revisão pedagógica individual.
+
 ## 1.4.7 — Treino com referência AOCP
 
 - Em **Estudo Reverso → AOCP · Questões adaptadas**, filtre por prova, disciplina, assunto e dificuldade. Há 123 adaptações com referências distintas em 14 cadernos, cobrindo os 60 assuntos cadastrados. São 39 fáceis, 60 médias e 24 difíceis. As perguntas são novas e podem mudar dados, contexto, alternativas e gabarito em relação à inspiração. Os níveis são estimativas.
