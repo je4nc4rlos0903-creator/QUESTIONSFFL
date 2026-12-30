@@ -85,3 +85,27 @@ if(process.env.PDFJS_DIR){
   console.log('PASS: PDF.js real em PDFs sintéticos: duas colunas, numeração isolada, matriz de versões, julgamento C/E, anulação e PDF sem texto.');
  })()`,ctx);
 }
+
+// Aligned cards, out-of-order columns, review across pages and conflicting keys.
+vm.runInContext(`{
+ const row=(page,y,x,text)=>({page,y,x,text,width:600,height:800});
+ const body=[row(1,720,64,'2 vagas')];
+ for(const n of [1,2]){
+  body.push(row(n+1,710,82,'I N F O R M Á T I C A'),row(n+1,690,58,'0'+n+' A ss in ale a opção '+n),row(n+1,665,81,'A frase continua.'));
+  keys.forEach((a,i)=>body.push(row(n+1,630-i*25,86,a+' opção '+i)));
+ }
+ const raw=[...body,row(4,700,50,'Folha de respostas'),row(5,730,50,'Gabarito'),
+ row(5,680,50,'01 B'),row(5,500,50,'Gabarito comentado'),
+ row(5,460,58,'01 Alternativa B'),row(5,430,50,'Primeira explicação.'),
+ row(5,680,310,'02 D'),row(6,720,58,'02 Alternativa D'),row(6,680,50,'Segunda explicação.')];
+ const parsed=parseQuestions(raw,{},'prova.pdf');
+ equal(parsed.questions.map(q=>[q.number,q.answer,q.explanation,q._keyPage]),[[1,'B','Primeira explicação.',5],[2,'D','Segunda explicação.',6]]);
+ assert(parsed.questions[0].statement.startsWith('Assinale'));
+ assert(parsed.questions[0].statement.endsWith('A frase continua.'));
+ assert(parsed.questions.every(q=>q.alternatives.every(a=>a.content)&&q.subject==='Informática'));
+ raw.find(l=>l.text==='02 D').text='02 C';
+ const conflict=parseQuestions(raw,{},'prova.pdf').questions[1];
+ assert(!conflict.answer&&conflict.keyIssue&&!conflict.explanation);
+ assert.equal(parseAlignedWorkbook(body,{},''),null);
+ console.log('PASS aligned cards and conflicts');
+}`,ctx);
