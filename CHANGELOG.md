@@ -1,4 +1,12 @@
 # Histórico de versões
+## 1.4.16 — Estudo Reverso em formato de prova
+
+Os treinos autorais de História de Pernambuco, Informática, Constitucional, legislação especial e jurisprudência passam a incluir casos, assertivas e sequências V/F. Português, lógica e as trilhas constitucionais também recebem novos comandos. Mantidos textos contextualizados, problemas matemáticos com resolução, os cinco temas de Direitos Humanos já revisados e as 193 adaptações identificadas.
+
+Há 33 novas perguntas de aplicação e variações que recombinam afirmações por tema e dificuldade. A referência de formato é a [prova de Soldado PMPE de 2024](https://arquivos.qconcursos.com/prova/arquivo_prova/155091/instituto-aocp-2024-pm-pe-soldado-da-policia-militar-prova.pdf). A dificuldade é estimada. A verificação automática compara gabaritos e comentários, sem substituir a revisão de conteúdo.
+
+Inicie um novo bloco para ver as mudanças. IDs, letras, notas e histórico são preservados. Questões editadas, documentos pessoais e simulados salvos ficam protegidos. Para reverter a publicação, restaure o deploy 1.4.15 ou reverta o merge e publique o build anterior, sem limpar dados locais.
+
 ## 1.4.15 — Direitos Humanos no Estudo Reverso
 
 Em **Estudo Reverso → Teoria geral dos direitos humanos → Fácil → 1–20**, o primeiro bloco traz casos e perguntas diretas com cinco alternativas. Os cinco temas de Direitos Humanos (dh01 a dh05) deixam de usar a permutação de correspondências. São 50 questões de redação individual e outras 2.219 variações de assertivas e de verdadeiro ou falso entre séries e catálogo. As variações reutilizam conceitos e afirmações. A correção indica os itens que diferem da resposta marcada.

@@ -61,3 +61,311 @@ Object.assign(charterCards,{
 7:'primado na ordem social=trabalho|terceiro eixo da seguridade além de saúde e previdência=assistência social|responsáveis pelas ações da seguridade=poderes públicos e sociedade|garantia do valor dos benefícios=irredutibilidade|financiamento da seguridade=toda a sociedade|titulares do direito à saúde=todos|acesso às ações de saúde=universal e igualitário|natureza dos serviços de saúde=relevância pública|gestão do SUS=descentralização com direção única em cada esfera|prioridade preventiva=preservação da assistência|comunidade no SUS=participação|assistência à saúde pela iniciativa privada=livre|natureza do regime geral=contributivo|assistência social a quem necessita=independe de contribuição|dever educacional=Estado e família|igualdade na escola=acesso e permanência|idade de educação básica obrigatória=quatro a dezessete anos|garantidor dos direitos culturais=Estado|bens do patrimônio cultural=materiais e imateriais|práticas desportivas fomentadas=formais e não formais|dever de preservação ambiental=poder público e coletividade|combate à violência familiar=mecanismos de proteção|deveres para com as crianças=família, sociedade e Estado|responsabilidade penal aos dezessete anos=inimputabilidade e lei especial|gratuidade constitucional para maiores de sessenta e cinco anos=transportes coletivos urbanos',
 8:'encargos com inativos na criação de Estado=assunção vedada à União|alcance da vedação quanto a dívidas=inclui administração indireta|período do regime inicial de novo Estado=dez anos|bancada estadual inicial para quinhentos mil habitantes=dezessete deputados|máximo de secretarias estaduais iniciais=dez|membros do Tribunal de Contas inicial=três|desembargadores iniciais=sete|nomeação dos primeiros desembargadores=governador eleito|limite especial inicial de despesa com pessoal=metade da receita estadual|exercício de serviços notariais=privado por delegação|fiscalização dos atos de cartório=Judiciário|normas gerais de emolumentos=lei federal|ingresso na atividade de registro=concurso de provas e títulos|vacância máxima sem abertura de concurso=seis meses|fiscalização do comércio exterior=Ministério da Fazenda|alcance da disciplina de venda de combustíveis=inclui álcool carburante|contribuintes do artigo duzentos e quarenta=empregadores|disciplina de consórcios públicos=lei|ensino de História do Brasil=contribuições de culturas e etnias diversas|vínculo do Colégio Pedro II=federal|propriedades sujeitas à expropriação do artigo duzentos e quarenta e três=rurais e urbanas|adaptação para acessibilidade=inclui transporte coletivo|assistência a dependentes carentes de vítima de crime doloso=preservação da responsabilidade civil|custeio de aposentadorias de servidores=possibilidade de fundos|ente que pode criar fundo complementar do regime geral=União'
 });
+
+// Cada linha traz uma afirmação e uma alteração que muda seu valor lógico.
+// A posição acompanha a ficha de conteúdo usada para explicar a resposta.
+const subjectStatements={
+hi01:`
+O sistema de capitanias hereditárias atribuiu a administração de lotes da colônia a [donatários|governadores-gerais].
+A primeira doação da capitania de Pernambuco teve como beneficiário [Duarte Coelho|Tomé de Sousa].
+O documento que disciplinava os tributos e as prerrogativas do donatário era [o foral|o regimento do governo-geral].
+A concessão da capitania ao donatário foi formalizada por [carta de doação|alvará de abertura dos portos].
+A distribuição de sesmarias vinculava a concessão de terras [ao aproveitamento produtivo|à manutenção de áreas sem cultivo].
+Na ocupação portuguesa de Pernambuco, as populações indígenas [estabeleceram alianças e ofereceram resistência|formaram um único bloco aliado aos portugueses].
+A instalação do governo-geral em 1549 [reforçou a coordenação da administração colonial|extinguiu de imediato todas as capitanias hereditárias].
+No século XVI, a sede da administração da capitania de Duarte Coelho ficava em [Olinda|Recife].
+A catequese dos indígenas esteve ligada à atuação de [missionários católicos|companhias comerciais neerlandesas] no início da colonização portuguesa.
+Na divisão original das capitanias, Itamaracá situava-se [ao norte|ao sul] das terras doadas a Duarte Coelho.
+`,
+hi02:`
+O engenho colonial, entendido como unidade produtiva, abrangia [a lavoura e o processamento da cana|apenas a máquina de esmagar a cana].
+Em Pernambuco, a expansão açucareira colonial concentrou-se inicialmente [na Zona da Mata|no Sertão do São Francisco].
+No complexo açucareiro, a casa-grande servia de [residência senhorial|depósito exclusivo de açúcar].
+O alojamento imposto a pessoas escravizadas nos engenhos era denominado [senzala|casa de purgar].
+A etapa de extração do caldo da cana ocorria [na moenda|no armazém de embarque].
+A grande extensão das propriedades açucareiras expressava [a concentração fundiária|o predomínio dos minifúndios].
+A especialização da grande lavoura açucareira voltava-se sobretudo [à exportação|ao abastecimento das vilas do interior].
+O tráfico atlântico trouxe africanos a Pernambuco por meio de [deslocamento forçado|contratos de imigração assalariada].
+A produção dos engenhos pernambucanos integrou-se a circuitos de comércio [transatlânticos|restritos ao litoral da capitania].
+Na sociedade açucareira, o poder dos senhores de engenho associava-se [ao controle da terra e da produção|à condição de pequenos arrendatários sem terras próprias].
+`,
+hi03:`
+Durante a colonização, a elite proprietária dos engenhos teve importante núcleo político em [Olinda|Petrolina].
+O crescimento inicial do Recife esteve diretamente ligado [ao escoamento do açúcar|à exportação do café do Vale do Paraíba].
+Na formação do porto do Recife, os arrecifes funcionaram como [barreira natural de proteção|canal artificial aberto pelos holandeses].
+A designação mascates, no conflito com a elite de Olinda, referia-se aos [comerciantes do Recife|senhores de engenho de Olinda].
+Os atuais bairros de Santo Antônio e São José desenvolveram-se na ilha [de Antônio Vaz|de Itamaracá].
+O rio que atravessa a Várzea e alcança a área central do Recife é o [Capibaribe|São Francisco].
+O reconhecimento de Olinda como patrimônio mundial pela Unesco contempla [seu conjunto histórico|exclusivamente seu porto industrial].
+Na expansão urbana do Recife, as pontes permitiram [integrar áreas separadas por rios|eliminar a influência das marés na cidade].
+A elevação do Recife à categoria de vila [acirrou a rivalidade com Olinda|reafirmou a subordinação municipal do Recife a Olinda].
+O Forte das Cinco Pontas foi originalmente construído durante [a ocupação neerlandesa|o governo de D. João VI no Brasil].
+`,
+hi04:`
+A ocupação de Pernambuco pelos neerlandeses foi conduzida pela Companhia das Índias [Ocidentais|Orientais].
+A conquista neerlandesa de Olinda e do Recife teve início em [1630|1624].
+Entre 1637 e 1644, a administração do Brasil holandês coube a [Maurício de Nassau|Matias de Albuquerque].
+A Cidade Maurícia foi planejada na área da [ilha de Antônio Vaz|vila de Igarassu].
+A pintura de paisagens do Brasil holandês destacou-se na obra de [Frans Post|Willem Piso].
+Os retratos de habitantes do Brasil holandês são associados à produção de [Albert Eckhout|João Fernandes Vieira].
+O estudo da medicina e da história natural no período nassoviano contou com a atuação de [Willem Piso|Frans Post].
+A presença da sinagoga Kahal Zur Israel no Recife documenta a atuação da comunidade [judaica|calvinista].
+Para recuperar a produção açucareira, a administração neerlandesa [concedeu crédito aos produtores|determinou o abandono das lavouras de cana].
+A capitulação neerlandesa na Campina do Taborda ocorreu em [1654|1645].
+`,
+hi05:`
+O Quilombo dos Palmares organizou-se na região da [Serra da Barriga|Chapada do Araripe].
+A liderança palmarina morta em 1695 foi [Zumbi|Ganga Zumba].
+A Insurreição Pernambucana iniciada em 1645 voltou-se contra [o domínio neerlandês|a centralização do Império brasileiro].
+As batalhas dos Guararapes ocorreram [em 1648 e 1649|em 1817 e 1824].
+A Guerra dos Mascates opôs grupos ligados [à elite senhorial de Olinda e ao comércio recifense|à lavoura cafeeira paulista e à mineração mineira].
+Em 1817, os revolucionários pernambucanos chegaram a instalar [um governo republicano provisório|uma regência em nome de D. Pedro II].
+A Confederação do Equador reagiu em 1824 [ao centralismo do Primeiro Reinado|à proclamação da República].
+A execução de Frei Caneca relacionou-se à sua participação [na Confederação do Equador|na Revolução Praieira].
+A Cabanada de Pernambuco e Alagoas começou durante [o período regencial|o Estado Novo].
+A Revolução Praieira eclodiu em Pernambuco em [1848|1889].
+`,
+hi06:`
+A mudança do regime monárquico para o republicano no Brasil ocorreu em [1889|1891].
+A Primeira República chegou ao fim com [o movimento de 1930|a deposição de Vargas em 1945].
+Durante o Estado Novo, Pernambuco teve como interventor [Agamenon Magalhães|Francisco Julião].
+O Estado Novo caracterizou-se [pela centralização política|pela eleição direta dos interventores estaduais].
+Em Pernambuco, as Ligas Camponesas ganharam projeção com reivindicações ligadas [à posse da terra|à privatização dos portos].
+O advogado pernambucano associado à defesa das Ligas Camponesas foi [Francisco Julião|Agamenon Magalhães].
+O governador de Pernambuco deposto pelo golpe de 1964 foi [Miguel Arraes|Eduardo Campos].
+No Recife dos anos 1960, o Movimento de Cultura Popular promoveu [ações educativas e culturais|a substituição das escolas por quartéis].
+A experiência de Paulo Freire na educação de adultos valorizava [o diálogo sobre a realidade dos educandos|a repetição de cartilhas alheias ao cotidiano dos alunos].
+A retomada das eleições diretas para governador em 1982 fez parte [da abertura política|da instalação do Estado Novo].
+`,
+hi07:`
+No carnaval pernambucano, o uso de pequenas sombrinhas é característico do passo [do frevo|da ciranda].
+O maracatu rural da Zona da Mata também é conhecido como maracatu [de baque solto|de baque virado].
+A gola bordada e a lança enfeitada com fitas compõem a indumentária [do caboclo de lança|do passista de frevo].
+A dança coletiva em roda associada à tradição de Lia de Itamaracá é [a ciranda|o caboclinho].
+O cavalo-marinho combina música, dança e representação dramática em uma tradição da [Zona da Mata|região dos Pampas].
+A morte e a ressurreição do boi integram o enredo tradicional [do bumba meu boi|do afoxé].
+A circulação de narrativas em versos por meio de folhetos é característica [da literatura de cordel|da pintura mural].
+Na xilogravura, a impressão é obtida a partir de uma matriz de [madeira|pedra calcária].
+As festas de São João integram o ciclo [junino|carnavalesco].
+O bolo de rolo pernambucano apresenta tradicionalmente finas camadas de massa e [goiabada|queijo coalho assado].
+`,
+hi08:`
+O cortejo real ao som do baque virado caracteriza [o maracatu-nação|o maracatu rural].
+A calunga conduzida pela dama do paço é [uma boneca de valor ritual|um instrumento de sopro].
+O candomblé no Brasil reúne [diferentes tradições de matriz africana|uma única tradição litúrgica de origem europeia].
+Em Pernambuco, o termo xangô também designa [uma tradição religiosa afro-brasileira|uma técnica de impressão de folhetos].
+O ritmo ijexá tem presença marcante nos desfiles [dos afoxés|das orquestras de frevo de rua].
+A roda, a ginga e a musicalidade são elementos constitutivos [da capoeira|da xilogravura].
+O instrumento em forma de arco com uma corda, comum nas rodas de capoeira, é [o berimbau|o agogô].
+A identidade das comunidades quilombolas envolve [trajetórias próprias de resistência e vínculos territoriais|a exigência de isolamento atual em área rural].
+A valorização da ancestralidade envolve [a transmissão de memórias entre gerações|a ruptura obrigatória com as práticas dos antepassados].
+A noção de racismo estrutural considera [a reprodução das desigualdades nas instituições|exclusivamente os atos individuais de ofensa explícita].
+`,
+in01:`
+A interligação mundial de redes que utilizam a família de protocolos TCP/IP constitui [a Internet|uma LAN].
+Um portal de uso interno de uma organização, baseado em tecnologias web, é exemplo de [intranet|rede pública de acesso irrestrito].
+A extensão controlada da rede interna para acesso de fornecedores caracteriza uma [extranet|rede de difusão pública].
+O TCP oferece ao aplicativo [entrega ordenada de dados|datagramas sem controle de ordem].
+O UDP [não garante a entrega de cada datagrama|retransmite automaticamente cada datagrama perdido].
+No IPv4, um endereço tem [32|64] bits.
+O IPv6 utiliza endereços de [128|48] bits.
+Para encaminhar pacotes entre redes IP distintas, utiliza-se a função de [roteamento|compactação].
+A rede local de computadores de uma delegacia é classificada, quanto ao alcance, como [LAN|WAN].
+A interligação de redes locais de unidades situadas em estados distantes exemplifica uma [WAN|PAN].
+`,
+in02:`
+Ao digitar o nome de um site, o navegador pode consultar [o DNS|o SMTP] para obter o endereço IP correspondente.
+O endereço completo de uma página, incluindo o esquema e o caminho, é denominado [URL|DNS].
+O HTTPS protege [a comunicação entre cliente e servidor|a veracidade de todas as notícias publicadas no site].
+O armazenamento de cópias locais de recursos de uma página para acelerar novos acessos é função [do cache|do gerenciador de senhas].
+Para manter o identificador de uma sessão entre requisições, um site pode empregar [um cookie|um servidor de impressão].
+Ao encerrar todas as janelas privadas, o navegador normalmente [descarta o histórico local dessa sessão|apaga os registros de acesso mantidos pelo provedor].
+Uma empresa utiliza um editor de textos pronto pelo navegador, sem administrar a infraestrutura. O modelo é [SaaS|IaaS].
+Uma equipe publica seu código em ambiente de execução gerenciado pelo provedor. Esse serviço exemplifica [PaaS|SaaS].
+O aluguel de máquinas virtuais nas quais o cliente administra o sistema operacional exemplifica [IaaS|SaaS].
+Em uma pasta sincronizada na nuvem, a exclusão local de um arquivo [pode repercutir nos outros dispositivos|é sempre restrita ao aparelho em uso].
+`,
+in03:`
+Restringir o acesso a um boletim aos servidores autorizados protege diretamente [a confidencialidade|a disponibilidade].
+A detecção de uma alteração indevida no conteúdo de um laudo relaciona-se diretamente [à integridade|à disponibilidade].
+A manutenção do acesso ao sistema de despacho durante uma falha de energia favorece [a disponibilidade|a irretratabilidade].
+Um e-mail que simula aviso bancário e induz a vítima a fornecer sua senha em uma página falsa exemplifica [phishing|backup diferencial].
+A exigência de resgate para liberar arquivos tornados inacessíveis por um programa malicioso caracteriza [ransomware|adware].
+O recurso que permite ou bloqueia tráfego de rede com base em regras é [o firewall|o compactador de arquivos].
+O uso conjunto de senha e impressão digital representa [dois fatores distintos|duas verificações do mesmo fator de conhecimento].
+A técnica que transforma uma mensagem em texto cifrado para restringir sua leitura é [criptografia|compactação sem perdas].
+Comparar o resumo digital de um arquivo com o valor publicado por uma fonte confiável auxilia a verificar [a integridade do arquivo|a disponibilidade do servidor].
+A manipulação de pessoas para obter informações sigilosas é uma técnica de [engenharia social|desfragmentação].
+`,
+in04:`
+Na rotina de backup completo, copiam-se [todos os dados selecionados|somente os arquivos alterados desde a última cópia].
+Na sequência de backups incrementais após uma cópia completa, cada incremental considera as mudanças desde [o último backup da cadeia|a primeira instalação do sistema].
+Após uma cópia completa no domingo e uma diferencial na segunda, a diferencial de terça abrange alterações desde [domingo|segunda-feira].
+A estratégia 3-2-1 prevê três cópias dos dados, em dois tipos de mídia, com pelo menos uma cópia [em outro local|na mesma unidade física dos originais].
+Para confirmar que uma cópia de segurança é utilizável, recomenda-se [testar a restauração|verificar apenas a data do arquivo].
+Um conjunto RAID 0 com dois discos de mesma capacidade [distribui os dados sem redundância|mantém uma cópia integral em cada disco].
+Em RAID 1 com dois discos de 1 TB em espelho, a capacidade útil nominal é de [1 TB|2 TB].
+Um RAID 5 com quatro discos de 2 TB cada oferece capacidade útil nominal de [6 TB|4 TB].
+Em condições normais, o RAID 6 suporta a falha simultânea de até [dois discos|três discos quaisquer].
+Em RAID 10 com dois pares espelhados, a perda simultânea dos dois discos do mesmo par [compromete o conjunto|é tolerada por haver outro par intacto].
+`,
+in05:`
+A execução das instruções de um programa é função central [da CPU|da fonte de alimentação].
+Ao desligar um computador, os dados mantidos exclusivamente na memória RAM convencional [são perdidos|são gravados automaticamente na placa-mãe].
+Ao contrário do disco rígido magnético, um SSD típico armazena informações em [memória flash|pratos giratórios].
+Na leitura de um HDD convencional, os dados estão em [superfícies magnéticas|células de memória RAM].
+Para converter um documento impresso em uma imagem digital, utiliza-se [um scanner|um projetor].
+Em relação ao fluxo de dados, a função de impressão em papel é classificada como [saída|entrada].
+Uma pasta do sistema de arquivos pode conter [arquivos e subpastas|apenas arquivos da mesma extensão].
+Trocar a extensão de um arquivo de .txt para .pdf [não converte seu conteúdo para PDF|realiza a conversão do documento para PDF].
+Um arquivo ZIP pode reunir documentos e [reduzir o espaço ocupado|eliminar a necessidade de armazenamento].
+A organização lógica dos nomes, diretórios e blocos de dados de um volume compete [ao sistema de arquivos|ao processador de textos].
+`,
+in06:`
+No Windows, o aplicativo utilizado para navegar pelas pastas e mover arquivos é [o Explorador de Arquivos|o Gerenciador de Dispositivos].
+Para identificar qual processo está consumindo mais memória RAM, pode-se consultar [o Gerenciador de Tarefas|a Lixeira].
+No Windows, o atalho para abrir o Explorador de Arquivos é [Windows + E|Windows + R].
+Para bloquear a sessão sem encerrar os programas, o usuário pode pressionar [Windows + L|Windows + D].
+No Windows, Ctrl + Shift + Esc abre diretamente [o Gerenciador de Tarefas|a caixa Executar].
+Um arquivo de disco local enviado à Lixeira pode, em regra, ser restaurado [à pasta de origem|somente à área de trabalho].
+No Prompt de Comando, para listar o conteúdo do diretório atual, utiliza-se [dir|del].
+No Prompt de Comando, para entrar em uma subpasta denominada Relatos, utiliza-se [cd Relatos|rd Relatos].
+O comando mkdir Arquivo cria [um diretório|um documento de texto vazio].
+O atalho Windows + I abre [as Configurações|o menu de links rápidos].
+`,
+in07:`
+Na suíte Microsoft Office, o aplicativo de edição de textos é [o Word|o Access].
+O aplicativo do LibreOffice destinado à elaboração de documentos de texto é [o Writer|o Impress].
+Na instalação padrão atual do Excel, a extensão usual de uma pasta de trabalho sem macros é [.xlsx|.docx].
+O módulo de planilhas do LibreOffice é denominado [Calc|Draw].
+Para criar uma apresentação em formato PPTX na suíte Microsoft Office, utiliza-se [o PowerPoint|o Publisher].
+Na suíte LibreOffice, o programa voltado à criação de apresentações é [o Impress|o Base].
+Ao copiar a fórmula =$A$1 de B2 para C3 no Excel, a referência passa a ser [=$A$1|=$B$2].
+Ao copiar a fórmula =A1 de B2 para C3 no Excel, a nova fórmula será [=B2|=A1].
+Se A1 contém 2, A2 contém 5 e A3 contém 7, a fórmula =SOMA(A1:A3) retorna [14|9].
+Para gerar ofícios personalizados a partir de um modelo e uma lista de destinatários no Word, utiliza-se [a mala direta|o controle de alterações].
+`,
+dc01:`
+A soberania é [fundamento da República|objetivo fundamental previsto no art. 3º].
+A cidadania integra o rol constitucional [dos fundamentos da República|dos princípios das relações internacionais].
+A dignidade da pessoa humana está expressamente prevista [no art. 1º da Constituição|apenas no preâmbulo constitucional].
+O pluralismo político [é fundamento da República|é princípio exclusivo da atividade econômica].
+O art. 1º reúne, em um mesmo inciso, os valores sociais do trabalho e [da livre iniciativa|da propriedade privada].
+Os Poderes da União são [independentes e harmônicos entre si|hierarquicamente subordinados ao Executivo].
+A erradicação da pobreza é [objetivo fundamental da República|princípio expresso do art. 4º].
+Garantir o desenvolvimento nacional constitui [objetivo fundamental|fundamento enumerado no art. 1º].
+Nas relações internacionais, o Brasil rege-se pela [prevalência dos direitos humanos|intervenção obrigatória nos demais Estados].
+A solução pacífica dos conflitos integra o rol [do art. 4º|do art. 2º] da Constituição.
+`,
+dc02:`
+Diante de ameaça ilegal à liberdade de locomoção, o remédio constitucional específico é [o habeas corpus|o habeas data].
+Negado o acesso a dados do próprio requerente em registro público, o instrumento específico para conhecê-los é [o habeas data|a ação popular].
+O mandado de segurança protege direito líquido e certo [não amparado por habeas corpus ou habeas data|mesmo quando amparado por habeas corpus].
+A falta de regulamentação que inviabilize o exercício de liberdade constitucional pode justificar [mandado de injunção|habeas data].
+A legitimidade para propor ação popular é atribuída pela Constituição [ao cidadão|exclusivamente ao Ministério Público].
+A reunião pacífica, sem armas, em local aberto ao público, exige [prévio aviso|autorização prévia] da autoridade competente, respeitada outra reunião já convocada.
+A Constituição garante a liberdade de crença e [protege os locais de culto|restringe os cultos ao ambiente doméstico].
+O exercício do direito de petição em defesa de direitos [independe do pagamento de taxas|exige o recolhimento de taxa administrativa].
+Segundo a redação do art. 5º, ninguém será considerado culpado até [o trânsito em julgado da sentença penal condenatória|o recebimento da denúncia].
+O contraditório e a ampla defesa são garantidos aos litigantes [em processo judicial ou administrativo|apenas em processo judicial].
+`,
+dc03:`
+A competência privativa para legislar sobre direito penal pertence [à União|aos Municípios].
+As competências não vedadas pela Constituição são reservadas [aos Estados|às regiões metropolitanas], nos termos do art. 25.
+A legislação sobre assuntos de interesse local compete [aos Municípios|privativamente ao Senado Federal].
+O Distrito Federal acumula competências legislativas estaduais e municipais e [não pode ser dividido em Municípios|deve ser dividido em Municípios].
+A atuação administrativa deve ter fundamento jurídico em respeito ao princípio [da legalidade|da livre concorrência].
+A promoção pessoal de autoridade em publicidade institucional contraria diretamente [a impessoalidade|a livre iniciativa].
+O dever de probidade relaciona-se ao princípio constitucional [da moralidade administrativa|da anterioridade tributária].
+O princípio da publicidade [admite hipóteses legais de sigilo|afasta a proteção de informações pessoais].
+O uso racional de recursos para melhorar a prestação de serviços públicos concretiza o princípio [da eficiência|da soberania].
+A regra de prévia aprovação em concurso para investidura pública [abrange cargos e empregos públicos|alcança apenas cargos estatutários].
+`,
+dc04:`
+A Câmara dos Deputados é composta por representantes [do povo|dos governos estaduais].
+O Senado Federal representa [os Estados e o Distrito Federal|os Municípios e os Territórios].
+O Poder Executivo da União é exercido pelo Presidente da República, auxiliado [pelos Ministros de Estado|pelos presidentes dos tribunais superiores].
+A guarda da Constituição compete precipuamente [ao STF|ao STJ].
+O recurso especial previsto no art. 105, III, é julgado [pelo STJ|pelo TCU].
+A defesa da ordem jurídica e do regime democrático incumbe, nos termos do art. 127, [ao Ministério Público|à Advocacia-Geral da União].
+A orientação jurídica e a defesa integral e gratuita dos necessitados são atribuições institucionais [da Defensoria Pública|do Conselho Nacional de Justiça].
+A representação judicial e extrajudicial da União cabe [à Advocacia-Geral da União|à Defensoria Pública da União].
+O controle externo a cargo do Congresso é exercido com o auxílio [do Tribunal de Contas da União|do Supremo Tribunal Federal].
+A criação de comissão parlamentar de inquérito exige fato determinado e [prazo certo|duração necessariamente indeterminada].
+`,
+dc05:`
+O estado de defesa pode ser decretado pelo Presidente da República em locais [restritos e determinados|definidos posteriormente pelos Municípios].
+Para decretar estado de sítio, o Presidente da República depende de autorização prévia [do Congresso Nacional|do Conselho Nacional de Justiça].
+O Conselho da República exerce função [consultiva|jurisdicional] em relação ao estado de defesa.
+O Conselho de Defesa Nacional é órgão de consulta do Presidente em assuntos relativos [à soberania nacional|à elaboração dos orçamentos municipais].
+Marinha, Exército e Aeronáutica constituem as Forças Armadas, instituições [permanentes e regulares|temporárias e de convocação eventual].
+A função de polícia judiciária da União é exercida com exclusividade pela [Polícia Federal|Polícia Rodoviária Federal].
+O patrulhamento ostensivo das rodovias federais cabe à [Polícia Rodoviária Federal|Polícia Ferroviária Federal].
+Ressalvada a competência da União, a apuração de infrações penais pelas polícias civis [exclui as militares|inclui as militares].
+A polícia ostensiva e a preservação da ordem pública cabem às [polícias militares|polícias civis].
+Além das atribuições legais, a Constituição incumbe os corpos de bombeiros militares de executar atividades de [defesa civil|polícia judiciária da União].
+`,
+dc06:`
+A Súmula Vinculante 3 [ressalva|inclui expressamente na regra geral de contraditório] a apreciação inicial, pelo TCU, da legalidade da concessão de aposentadoria.
+A falta de defesa técnica por advogado em processo administrativo disciplinar [não ofende, por si só, a Constituição|implica necessariamente nulidade constitucional].
+A reserva de plenário [pode ser violada mesmo sem declaração expressa de inconstitucionalidade|só é violada quando há declaração expressa de inconstitucionalidade].
+A vedação ao nepotismo da Súmula Vinculante 13 [abrange|exclui] o ajuste mediante designações recíprocas.
+O defensor tem direito de acesso às provas relevantes à defesa [já documentadas na investigação|apenas depois de recebida a denúncia].
+A prisão civil do depositário infiel é [ilícita em qualquer modalidade de depósito|lícita quando se tratar de depósito judicial].
+Sob fundamento de isonomia, o Judiciário [não pode aumentar|pode aumentar] vencimentos de servidores públicos.
+A exigência de exame psicotécnico para habilitação a cargo público depende de [lei|previsão exclusiva no edital].
+A falta de estabelecimento penal adequado [não autoriza|autoriza] a manutenção do condenado em regime mais gravoso.
+Salvo previsão constitucional, o salário mínimo [não pode|pode] servir de indexador da base de cálculo de vantagem de servidor.
+`,
+dh18:`
+A Súmula Vinculante 25 considera ilícita a prisão civil do depositário infiel [também no depósito judicial|apenas no depósito contratual].
+Se não houver estabelecimento adequado, a mera falta de vaga [não justifica|justifica] manter o condenado em regime prisional mais severo.
+A Súmula Vinculante 14 assegura ao defensor acesso a elementos pertinentes à defesa [já documentados|ainda não produzidos em diligência sigilosa].
+Ao julgar a ADI 4277 e a ADPF 132, o STF [reconheceu|recusou] a proteção da união estável entre pessoas do mesmo sexo como entidade familiar.
+No julgamento da ADPF 186, o STF considerou [constitucional|inconstitucional] a política de cotas raciais da UnB então examinada.
+Na ADO 26, o STF enquadrou práticas homotransfóbicas [na legislação de combate ao racismo|exclusivamente na legislação civil] enquanto persistir a omissão legislativa, nos termos da decisão.
+O RE 466343 é referência para o reconhecimento da posição [supralegal|infralegal] de tratados de direitos humanos incorporados pelo rito comum.
+Na ADPF 347, o STF reconheceu estado de coisas inconstitucional no sistema [prisional|eleitoral] brasileiro.
+No HC 118533, o STF [afastou|confirmou] o caráter hediondo do tráfico privilegiado.
+Segundo a Súmula Vinculante 11, o uso excepcional de algemas deve ser justificado [por escrito|apenas verbalmente].
+`};
+
+// Questões de aplicação. A solução precede os distratores na fonte.
+// O gerador preserva a letra da posição já usada pelo estudante.
+const appliedSubjects=catalogRows(`
+hi01|Um pesquisador encontrou um documento régio que especificava tributos, direitos e obrigações do donatário de Pernambuco. Como era denominado esse instrumento?|Foral.|Carta de doação.|Tratado de Tordesilhas.|Carta de alforria.|Pacto colonial.|O foral regulava as condições da concessão. A carta de doação formalizava a entrega da capitania.
+hi02|Um inventário colonial registra moenda, casa de purgar, canaviais e instalações destinadas à moradia de trabalhadores escravizados. A unidade produtiva descrita é denominada|engenho.|feitoria.|capitania.|sesmaria.|companhia de comércio.|A descrição reúne cultivo e beneficiamento. A sesmaria era uma concessão de terras, enquanto a moenda era apenas uma parte do engenho.
+hi03|No início do século XVIII, uma decisão da Coroa ampliou a autonomia política dos comerciantes do Recife diante da elite de Olinda. Qual foi essa decisão?|Elevar o Recife à categoria de vila.|Criar o governo-geral no Recife.|Transferir a capital do Império para Olinda.|Entregar a capitania à Companhia das Índias Ocidentais.|Abolir as câmaras municipais pernambucanas.|A criação da vila em 1709 permitiu uma administração municipal própria e aprofundou as tensões que levaram à Guerra dos Mascates.
+hi04|Durante o governo de Nassau, artistas e estudiosos registraram a natureza e a sociedade do Nordeste. Qual dos seguintes nomes se destacou pelas pinturas de paisagens do Brasil holandês?|Frans Post.|Willem Piso.|Georg Marcgraf.|João Fernandes Vieira.|Frei Caneca.|Frans Post retratou paisagens e engenhos. Piso e Marcgraf são associados sobretudo à história natural.
+hi05|Em 1824, a reação ao centralismo de D. Pedro I levou à organização de um movimento republicano que pretendia reunir províncias do Nordeste. Trata-se da|Confederação do Equador.|Revolução Praieira.|Guerra dos Mascates.|Insurreição Pernambucana.|Revolução Pernambucana de 1817.|A data e a oposição ao Primeiro Reinado distinguem o movimento de 1824 da experiência republicana de 1817, anterior à Independência.
+hi06|Em um acervo sobre a luta pela terra em Pernambuco, aparecem documentos referentes ao Engenho Galileia, em Vitória de Santo Antão, e à atuação de Francisco Julião na década de 1950. A qual movimento se associam esses registros?|Ligas Camponesas.|Movimento de Cultura Popular.|Revolução Praieira.|Confederação do Equador.|Cabanada.|A mobilização de trabalhadores de Galileia é um marco das Ligas Camponesas. A pauta agrária e o período identificam o movimento.
+hi07|Durante o carnaval na Zona da Mata, um visitante observa um cortejo com caboclos de lança, golas bordadas e chocalhos. A manifestação observada é o|maracatu de baque solto.|maracatu de baque virado.|frevo de bloco.|coco de roda.|afoxé.|O caboclo de lança é uma referência do maracatu rural, também chamado de baque solto. O cortejo real com calunga é característico do maracatu-nação.
+hi08|No cortejo de um maracatu-nação, a dama do paço conduz uma boneca de valor ritual. Como é denominado esse elemento?|Calunga.|Alfaia.|Agbê.|Gonguê.|Atabaque.|A calunga é a boneca ritual. Alfaia, agbê, gonguê e atabaque são instrumentos musicais.
+in01|Um órgão disponibiliza parte de seu portal interno a fornecedores cadastrados, sem abrir o restante da rede ao público. Como se denomina essa extensão controlada do acesso?|Extranet.|Intranet restrita aos funcionários.|Internet pública sem autenticação.|Rede pessoal Bluetooth.|Rede de difusão aberta.|A extranet permite acesso delimitado a parceiros externos. A intranet, no uso estrito, atende ao público interno.
+in02|Um usuário consegue acessar um serviço pelo endereço IP, mas o nome do servidor não é convertido nesse endereço. Qual serviço deve ser verificado primeiro?|DNS.|SMTP.|IMAP.|FTP.|NTP.|O DNS resolve nomes em endereços. SMTP e IMAP atendem ao correio eletrônico, FTP à transferência de arquivos e NTP à sincronização de horário.
+in03|Um boletim permaneceu acessível apenas à equipe autorizada. Contudo, o valor registrado em um dos campos foi modificado indevidamente. Qual propriedade da informação foi diretamente comprometida?|Integridade.|Disponibilidade.|Confidencialidade.|Irretratabilidade.|Privacidade de acesso.|O incidente é uma modificação indevida. Não se relatou indisponibilidade nem divulgação dos dados a terceiros.
+in04|Um setor realiza backup completo no domingo e um incremental ao fim de cada dia útil. Sem outras cópias, quais conjuntos são necessários para recuperar o estado de quarta-feira à noite?|Domingo, segunda, terça e quarta.|Domingo e quarta.|Terça e quarta.|Segunda, terça e quarta.|Apenas quarta.|Cada incremental guarda as alterações posteriores à cópia anterior. É necessário restaurar a base de domingo e aplicar toda a cadeia até quarta. Domingo e quarta bastariam se a cópia fosse diferencial.
+in05|Um relatório já salvo no SSD foi alterado em um editor sem salvamento automático. Uma queda de energia ocorreu antes de gravar as alterações. Em qual componente ficavam os dados de trabalho voláteis do programa?|Memória RAM.|Memória ROM.|SSD.|Disco rígido externo.|Unidade de mídia óptica.|A RAM é volátil. O arquivo salvo no SSD pode permanecer disponível, sem as modificações que ficaram apenas na memória de trabalho.
+in06|No Windows 11, um agente precisa abrir diretamente o Gerenciador de Tarefas para localizar o processo que parou de responder. Qual atalho atende ao pedido?|Ctrl + Shift + Esc.|Ctrl + Alt + Del.|Windows + E.|Windows + L.|Alt + Tab.|Ctrl + Shift + Esc abre diretamente o gerenciador. Ctrl + Alt + Del exibe primeiro uma tela com várias opções.
+in07|No Excel 2019, a célula C2 contém a fórmula =$A2*B$1. Ao copiá-la para D4, qual fórmula será exibida na barra de fórmulas da célula de destino?|=$A4*C$1|=$B4*C$3|=$A2*B$1|=$A4*B$1|=$B2*C$1|O deslocamento é de uma coluna à direita e duas linhas abaixo. A coluna A fica fixa, mas a linha 2 passa a 4. Em B$1, a coluna muda para C e a linha permanece 1.
+dc01|Segundo a Constituição Federal, qual alternativa apresenta um objetivo fundamental da República, e não um dos fundamentos enumerados no art. 1º?|Garantir o desenvolvimento nacional.|Soberania.|Cidadania.|Pluralismo político.|Dignidade da pessoa humana.|O desenvolvimento nacional aparece no art. 3º, II. Os demais itens integram o art. 1º.
+dc02|Após recusa administrativa, uma pessoa pretende conhecer os dados referentes a ela própria mantidos em cadastro governamental. Qual remédio constitucional é especificamente previsto para essa finalidade?|Habeas data.|Habeas corpus.|Ação popular.|Mandado de injunção.|Ação civil pública.|O art. 5º, LXXII, protege o acesso e a retificação de informações pessoais. O habeas corpus tutela a liberdade de locomoção.
+dc03|Na publicidade oficial de uma obra pública, foram inseridos o nome e o retrato do gestor com a finalidade de promovê-lo pessoalmente. Qual princípio foi diretamente violado?|Impessoalidade.|Continuidade do serviço público.|Autotutela.|Especialidade.|Segurança jurídica.|O art. 37, § 1º, afasta a promoção pessoal em publicidade institucional. A ação administrativa pertence ao órgão.
+dc04|Um cidadão sem recursos necessita de orientação jurídica e de defesa judicial integral e gratuita. Qual instituição tem essa incumbência constitucional específica?|Defensoria Pública.|Ministério Público.|Advocacia-Geral da União.|Tribunal de Contas da União.|Conselho Nacional de Justiça.|O art. 134 atribui essa missão à Defensoria Pública. A Advocacia-Geral da União representa a União.
+dc05|Nos termos do art. 144 da Constituição, qual órgão exerce, com exclusividade, a função de polícia judiciária da União?|Polícia Federal.|Polícia Rodoviária Federal.|Polícia Ferroviária Federal.|Polícia Civil do Distrito Federal.|Polícia Penal Federal.|O § 1º, IV, reserva a função à Polícia Federal. O patrulhamento ostensivo de rodovias federais é atribuição distinta.
+dc06|O edital de um concurso instituiu exame psicotécnico para habilitação a cargo público sem previsão em lei. Segundo a Súmula Vinculante 44, a exigência|é inválida, pois depende de lei.|é válida pela publicidade do edital.|pode ser criada por decisão da banca.|depende apenas de portaria do órgão.|é válida caso seja prevista fase de recurso.|A previsão no edital não supre a reserva legal. A possibilidade de recurso também não cria a base legal que falta.
+dh18|Um preso não oferece resistência e não há fundado receio de fuga ou perigo à integridade física. A equipe pretende algemá-lo por rotina. Segundo a Súmula Vinculante 11, o uso de algemas nessa situação|é indevido, pois a rotina não demonstra a necessidade excepcional da medida.|é obrigatório em toda condução.|é obrigatório após o recebimento da denúncia.|depende apenas da natureza dolosa da infração.|é livremente decidido pelo condutor, sem justificativa.|A súmula exige hipótese concreta de excepcionalidade e justificativa por escrito. A mera rotina não supre resistência, receio de fuga ou risco à integridade.
+`);
+appliedSubjects.push(...catalogRows(`
+dh06|Na data de um atendimento, uma pessoa completa exatamente doze anos. De acordo com o Estatuto da Criança e do Adolescente, ela é considerada|adolescente.|criança até o final do dia.|criança até completar treze anos.|adulta para efeitos administrativos.|adolescente somente mediante decisão judicial.|Art. 2º do ECA. A infância vai até doze anos incompletos. O aniversário de doze anos marca o início da adolescência.
+dh07|Um agente é acusado de abuso de autoridade com base exclusivamente em sua interpretação da lei, diferente da adotada pela autoridade revisora. Nos termos da Lei 13.869/2019, a mera divergência interpretativa|não configura abuso de autoridade.|configura crime culposo de abuso.|dispensa a finalidade específica.|torna presumida a intenção de prejudicar.|gera responsabilidade penal objetiva.|Art. 1º, § 2º. A simples divergência na interpretação da lei ou na avaliação de fatos e provas não configura abuso.
+dh08|Uma pessoa constrange outra mediante grave ameaça, causando sofrimento mental para obter uma confissão. Na Lei 9.455/1997, a finalidade descrita corresponde à tortura|para obtenção de informação, declaração ou confissão.|para provocar ação criminosa.|por discriminação religiosa.|como castigo pessoal.|por omissão de quem devia agir.|Art. 1º, I, a. A finalidade é obter a confissão. O sofrimento pode ser mental e a grave ameaça é meio previsto no tipo.
+dh09|Uma mulher relata que seu companheiro reteve seus documentos e destruiu seus instrumentos de trabalho para controlá-la. Qual forma de violência da Lei Maria da Penha corresponde especificamente a esses atos?|Patrimonial.|Moral.|Sexual.|Física.|Institucional.|Art. 7º, IV. A retenção de documentos e a destruição de instrumentos de trabalho atingem a esfera patrimonial da vítima.
+dh10|Nos termos do art. 1º da Lei 7.716/1989, qual critério de discriminação aparece expressamente ao lado de raça, cor, etnia e religião?|Procedência nacional.|Escolaridade.|Profissão.|Estado civil.|Renda familiar.|Art. 1º. A procedência nacional integra a enumeração. A pergunta se limita ao texto desse dispositivo.
+dh11|Duas pessoas concorrem para a prática de crime ambiental com graus distintos de participação. Segundo a Lei 9.605/1998, qual critério delimita as penas de cada uma?|A medida de sua culpabilidade.|A divisão igualitária do dano.|A renda média dos envolvidos.|A antiguidade na empresa.|A penalidade aplicada ao participante mais antigo.|Art. 2º. A participação é apreciada individualmente, na medida da culpabilidade de cada agente.
+dh12|Um homicídio qualificado por motivo torpe não se consuma por circunstâncias alheias à vontade do agente. Para os fins da Lei 8.072/1990, a forma tentada|mantém a classificação de crime hediondo.|afasta a hediondez pela ausência de morte.|exige reincidência para ser hedionda.|depende de concurso de agentes para ser hedionda.|é hedionda apenas se praticada contra servidor público.|Art. 1º, caput e inciso I. A lei alcança os delitos enumerados tanto na forma consumada quanto na tentada.
+dh13|Assinale a alternativa que apresenta uma atividade expressamente contemplada pelo Sistema Nacional de Políticas Públicas sobre Drogas, além da prevenção do uso indevido.|Atenção e reinserção social de usuários e dependentes.|Autorização municipal de qualquer droga.|Extinção das ações de prevenção em escolas.|Substituição da assistência por internação obrigatória universal.|Restrição da política pública à repressão penal.|Art. 1º da Lei 11.343/2006. O sistema articula atenção, prevenção e reinserção social, além das medidas de repressão previstas na lei.
+dh14|Segundo o Estatuto dos Policiais Militares de Pernambuco, a Polícia Militar é força auxiliar e reserva|do Exército.|da Marinha.|da Polícia Federal.|da Aeronáutica.|da Polícia Civil.|Art. 2º da Lei Estadual 6.783/1974. A condição de força auxiliar e reserva do Exército não transforma a PM em órgão federal.
+dh15|Uma usuária de um serviço público completou sessenta anos hoje. Considerando apenas o critério etário do Estatuto da Pessoa Idosa, a proteção geral começa|aos sessenta anos completos.|aos sessenta e um anos.|aos sessenta e cinco anos.|aos setenta anos.|aos oitenta anos.|Art. 1º. O Estatuto alcança a pessoa com idade igual ou superior a sessenta anos. Benefícios específicos podem ter outros requisitos.
+dh16|Um adolescente de dezesseis anos participa de um programa de juventude. Qual estatuto tem aplicação prioritária para a proteção de seus direitos segundo a Lei 12.852/2013?|Estatuto da Criança e do Adolescente.|Estatuto da Juventude, com exclusão do ECA.|Estatuto da Pessoa Idosa.|Estatuto da Cidade.|Estatuto do Desarmamento.|Art. 1º, § 2º. Aos adolescentes aplica-se o ECA. O Estatuto da Juventude incide excepcionalmente quando não conflitar com a proteção integral.
+`));
