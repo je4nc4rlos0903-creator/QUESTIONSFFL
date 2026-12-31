@@ -1,4 +1,10 @@
 # StudyQuest — QUESTIONSFFL
+## 1.4.14 — Classificação de cadernos e numeração em fotos (31/12/2026)
+
+O importador de cadernos com folha de respostas e revisão separa o cabeçalho de Direitos Humanos das alternativas. Usa títulos de introdução e da Convenção Americana para sugerir disciplina, assunto e subassunto. Quando não encontra informação específica, usa o tema geral da capa. Confira as sugestões. Expressões como “imagem e semelhança” já não geram aviso de figura ausente por si só.
+
+Em gabaritos por OCR, uma letra O inicial seguida de algarismos no número de uma questão pode representar zero. A correção só vale em linhas com uma alternativa explícita e preserva a resposta. O teste offline exige três letras corretas sem intervenção. Não altera questões já salvas nem exige migração. Para reverter, restaure o deploy 1.4.13 sem apagar dados.
+
 ## 1.4.13 — Digitalizações e gabaritos em imagem (31/12/2026)
 
 O OCR ajusta a resolução até 300 dpi conforme o tamanho da página e os limites de memória. Na segunda tentativa, remove faixas escuras nas bordas, estima inclinações de até cinco graus, suaviza ruído e reserva margem branca. O PDF original permanece intacto.

@@ -889,15 +889,19 @@ function parseAlignedWorkbook(raw,metadata,filename){
    if(comments.has(current))conflicts.add(current);
    comments.set(current,[]);continue;
   }
-  if(current&&compact(t)!=='INFORMÁTICA')comments.get(current).push(t);
+  if(current&&!['INFORMÁTICA','DIREITOSHUMANOS'].includes(compact(t)))comments.get(current).push(t);
  }
- const questions=[],hint=fileSection(filename);
+ const questions=[],hint=workbookSubjectHint(raw,filename)||fileSection(filename);
  let q=null,option=null,context=[],contextFor=null,section=null;
  for(const l of ordered){
   if(l.page>=sheet.page)break;
   const t=l.text.trim(),label=compact(t);
   const intro=label.match(/^TEXTOPARAAQUESTÃO(\d+)$/);
   if(intro){contextFor=+intro[1];context=[];continue}
+  if(label==='DIREITOSHUMANOS'){
+   section=hint?.rights?hint:{subject:'Direitos Humanos',label:'Direitos Humanos'};
+   continue;
+  }
   if(label==='INFORMÁTICA'){
    section={subject:'Informática',label:'Informática'};
    if(hint?.subject===section.subject)Object.assign(section,hint);

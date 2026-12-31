@@ -283,7 +283,7 @@ function draftReviewReasons(q,d=draft,i=d?.questions.indexOf(q),numbers=null){
    const previous=d.questions[i-1];
    if(previous&&+q.number>+previous.number+1)reasons.push('Salto de numeração após a questão '+previous.number+'. Confira a página anterior.');
    if(q.type!=='TF'&&q.alternatives.some((a,j,all)=>!a.content.trim()&&all.slice(j+1).some(b=>b.content.trim())))reasons.push('Alternativa ausente entre as opções. Confira o PDF.');
-   if(!q.image&&/\b(?:figura|gráfico|diagrama|tirinha|imagem|charge)\b/i.test(q.statement))reasons.push('Possível figura não extraída. Confira o PDF original.');
+   if(!q.image&&/\b(?:figura|gráfico|diagrama|tirinha|imagem|charge)\b/i.test(q.statement.replace(/\b(?:n[aã]o figura|figura como|imagem e semelhan[çc]a)\b/gi,'')))reasons.push('Possível figura não extraída. Confira o PDF original.');
   }
  }
  if(q.ocrIssue&&!q.reviewed)reasons.push(q.ocrIssue);

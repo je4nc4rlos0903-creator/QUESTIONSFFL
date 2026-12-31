@@ -192,6 +192,11 @@ function ocrEnhance(canvas,threshold=false){
  if(threshold)ocrAdaptive(p,canvas.width,canvas.height);
  ctx.putImageData(im,0,0);
 }
+// A leading OCR O in an explicitly numbered answer row is a zero.
+// Never rewrite the answer itself, free text, or an unnumbered row.
+function ocrKeyNumber(text){
+ return text.replace(/^(quest[ãa]o\s+)O(?=\d{1,3}\s*[:.)-]\s*alternativa\s+[A-E]\s*[.]?$)/i,(_,prefix)=>prefix+'0');
+}
 function ocrDataLines(data,page,base,canvas,keyMode){
  // Convert OCR word coordinates into the same row/column geometry used by
  // PDF.js. Tesseract supplies positions after automatic deskew.
@@ -202,7 +207,7 @@ function ocrDataLines(data,page,base,canvas,keyMode){
  }
  if(!items.length)return String(data.text||'').split(/\r?\n/).map(text=>text.trim()).filter(Boolean).map(text=>({text,page,x:0,y:0,width:base.width,height:base.height,ocr:true}));
  const lines=keyMode?rowLines(items).map(r=>({text:joinItems(r.items),page,y:r.y,x:r.items[0].x,width:base.width,height:base.height})):pageLines(items,base.width,page,base.height);
- return lines.map(l=>({...l,ocr:true}));
+ return lines.map(l=>({...l,text:keyMode?ocrKeyNumber(l.text):l.text,ocr:true}));
 }
 async function recognizeOcrPage(page,p,base,engine,signal,notify,keyMode=false){
  const viewport=page.getViewport({scale:ocrPageScale(base)}),canvas=document.createElement('canvas');
