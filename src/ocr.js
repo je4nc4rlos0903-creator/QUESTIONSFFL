@@ -87,7 +87,7 @@ function shouldOcrPage(lines,mode,keyMode=false,image=false){
    (keyMode?p.pairs===0&&p.words<5:p.chars<45&&p.words<6&&p.marks===0)||
    (p.chars>40&&p.letters/p.chars<.45);
 }
-function ocrPageScale(view){const cap=typeof navigator!=='undefined'&&navigator.deviceMemory&&navigator.deviceMemory<=4?3200000:4500000;return Math.min(2.8,Math.sqrt(cap/(view.width*view.height)),3000/Math.max(view.width,view.height))}
+function ocrPageScale(view){const cap=typeof navigator!=='undefined'&&navigator.deviceMemory&&navigator.deviceMemory<=4?3200000:4500000;return Math.min(300/72,Math.sqrt(cap/(view.width*view.height)),3000/Math.max(view.width,view.height))}
 // Local mean via summed-area table. Allocated only for the bounded retry.
 function ocrAdaptive(p,w,h){
  const stride=w+1,sums=new Uint32Array(stride*(h+1)),radius=Math.max(12,Math.round(w/60));
@@ -127,6 +127,58 @@ function ocrGutter(canvas){
  }
  return mid;
 }
+// Estimate the baseline slope from a sparse projection. Reject ambiguous
+// peaks, nearly blank pages, and dense photographs.
+function ocrSlope(p,w,h){
+ const points=[],step=Math.max(2,Math.ceil(Math.sqrt(w*h/160000)));
+ let total=0;
+ for(let y=10;y<h-10;y+=step)for(let x=10;x<w-10;x+=step){
+  total++;if(p[(y*w+x)*4]<110)points.push(x,y);
+ }
+ if(points.length<400||points.length>total*.5)return 0;
+ const bins=new Uint32Array(h+Math.ceil(w*.2)+4);
+ function score(degrees){
+  const k=Math.tan(degrees*Math.PI/180);let sum=0;
+  bins.fill(0);
+  for(let i=0;i<points.length;i+=2){
+   const row=Math.floor((points[i+1]+w*.1-points[i]*k)/step);
+   sum+=2*bins[row]+1;bins[row]++;
+  }
+  return sum;
+ }
+ const initial=score(0);let best=initial,angle=0;
+ for(let n=-20;n<=20;n++){
+  const value=score(n/4);
+  if(value>best){best=value;angle=n/4}
+ }
+ return best>initial*1.12&&Math.abs(angle)>=.5?angle:0;
+}
+function ocrPrepareRetry(canvas){
+ const w=canvas.width,h=canvas.height;
+ if(Math.min(w,h)<100)return false;
+ const ctx=canvas.getContext('2d',{willReadFrequently:true}),im=ctx.getImageData(0,0,w,h),p=im.data;
+ // Mask only edge-connected, nearly solid scanner bands.
+ for(const [start,dx,dy,len,depth] of [[0,1,w,w,h],[w*(h-1),1,-w,w,h],[0,w,1,h,w],[w-1,w,-1,h,w]]){
+  for(let i=0;i<depth*.04;i++){
+   const offset=start+i*dy;let dark=0;
+   for(let j=0;j<len;j+=4)if(p[(offset+j*dx)*4]<60)dark++;
+   if(dark*4<len*.85)break;
+   for(let j=0;j<len;j++){const k=(offset+j*dx)*4;p[k]=p[k+1]=p[k+2]=255}
+  }
+ }
+ const angle=ocrSlope(p,w,h);
+ ctx.putImageData(im,0,0);
+ const copy=document.createElement('canvas');copy.width=w;copy.height=h;
+ try{
+  copy.getContext('2d').drawImage(canvas,0,0);
+  ctx.save();ctx.fillStyle='white';ctx.fillRect(0,0,w,h);
+  const rad=-angle*Math.PI/180,c=Math.cos(rad),s=Math.abs(Math.sin(rad));
+  const scale=Math.min((w-20)/(w*c+h*s),(h-20)/(h*c+w*s));
+  ctx.translate(w/2,h/2);ctx.rotate(rad);ctx.scale(scale,scale);
+  ctx.filter='blur(0.55px)';ctx.drawImage(copy,-w/2,-h/2);
+ }finally{ctx.restore();copy.width=copy.height=0}
+ return !!angle;
+}
 function ocrEnhance(canvas,threshold=false){
  const ctx=canvas.getContext('2d',{willReadFrequently:true}),im=ctx.getImageData(0,0,canvas.width,canvas.height),p=im.data;
  const histogram=new Uint32Array(256);
@@ -162,9 +214,10 @@ async function recognizeOcrPage(page,p,base,engine,signal,notify,keyMode=false){
   signal?.addEventListener('abort',cancelRender,{once:true});
   await ocrRace(task.promise,signal);signal?.removeEventListener('abort',cancelRender);
   ocrEnhance(canvas);
-  await ocrRace(engine.worker.setParameters({tessedit_pageseg_mode:keyMode?'6':'3',preserve_interword_spaces:'1',user_defined_dpi:'200'}),signal);
+  await ocrRace(engine.worker.setParameters({tessedit_pageseg_mode:keyMode?'6':'3',preserve_interword_spaces:'1',user_defined_dpi:String(Math.max(70,Math.round(72*viewport.scale)))}),signal);
+  let deskewed=false;
   const run=async()=>{
-   const {data}=await ocrRace(engine.worker.recognize(canvas,{rotateAuto:true},{text:true,blocks:true}),signal);
+   const {data}=await ocrRace(engine.worker.recognize(canvas,{rotateAuto:!deskewed},{text:true,blocks:true}),signal);
    const keyLayout=keyMode||/^\s*(?:GABARITOS?|RESPOSTAS CORRETAS)\b/i.test(String(data.text||'').trim());
    const lines=ocrDataLines(data,p,base,canvas,keyLayout);
    return {lines,confidence:Number(data.confidence)||0,profile:ocrTextProfile(lines,keyLayout),keyLayout,data};
@@ -172,8 +225,12 @@ async function recognizeOcrPage(page,p,base,engine,signal,notify,keyMode=false){
   let best=await run();
   // One bounded retry on poor scans, with contrast thresholding and a
   // different segmentation strategy. No endless retries.
-  if(best.confidence<76||best.profile.chars<12||(best.keyLayout&&!best.profile.pairs)){
+  const keyRows=best.keyLayout?best.lines.filter(l=>/^(?:quest[ãa]o\s*)?\d{1,4}\s*[:.)-]/i.test(l.text)).length:0;
+  if(best.profile.pairs<keyRows||best.confidence<76||best.profile.chars<12||(best.keyLayout&&!best.profile.pairs)){
    abortOCR(signal);notify('Melhorando contraste e tentando novamente…');
+   // Cell crops must use the same coordinate system as the selected pass.
+   const originalMatrix=best.keyLayout&&!best.profile.pairs?ctx.getImageData(0,0,canvas.width,canvas.height):null;
+   deskewed=ocrPrepareRetry(canvas);
    ocrEnhance(canvas,true);
    await ocrRace(engine.worker.setParameters({tessedit_pageseg_mode:best.keyLayout?(keyMode?'11':'6'):'11'}),signal);
    const gutter=best.keyLayout?0:ocrGutter(canvas);
@@ -188,7 +245,7 @@ async function recognizeOcrPage(page,p,base,engine,signal,notify,keyMode=false){
       col.width=w+20;col.height=canvas.height+20;
       const c=col.getContext('2d');c.fillStyle='white';c.fillRect(0,0,col.width,col.height);
       c.drawImage(canvas,x,0,w,canvas.height,10,10,w,canvas.height);
-      const {data}=await ocrRace(engine.worker.recognize(col,{rotateAuto:true},{text:true,blocks:true}),signal);
+      const {data}=await ocrRace(engine.worker.recognize(col,{rotateAuto:!deskewed},{text:true,blocks:true}),signal);
       confidence+=Number(data.confidence||0)/2;
       const sx=base.width/canvas.width,sy=base.height/canvas.height;
       for(const l of ocrDataLines(data,p,{width:col.width*sx,height:col.height*sy},col,false))
@@ -197,7 +254,14 @@ async function recognizeOcrPage(page,p,base,engine,signal,notify,keyMode=false){
     }
     retry={lines,confidence,profile:ocrTextProfile(lines),keyLayout:false};
    }
-   if((best.keyLayout&&retry.profile.pairs>best.profile.pairs)||retry.profile.quality*Math.max(20,retry.confidence)>best.profile.quality*Math.max(20,best.confidence))best=retry;
+   const stronger=retry.profile.quality*Math.max(20,retry.confidence)>best.profile.quality*Math.max(20,best.confidence);
+   if(best.keyLayout){
+    const read=r=>keyFromText(r.lines.map(l=>l.text).join('\n'));
+    const before=read(best),after=read(retry);
+    if(Object.entries(before).every(([n,v])=>after[n]===v)&&
+       (retry.profile.pairs>best.profile.pairs||stronger))best=retry;
+    if(originalMatrix&&best!==retry)ctx.putImageData(originalMatrix,0,0);
+   }else if(stronger)best=retry;
   }
   // A sparse answer matrix can confuse linguistic OCR for isolated letters.
   // Retry only its answer row with a single-line character whitelist, where
@@ -220,7 +284,7 @@ async function recognizeOcrPage(page,p,base,engine,signal,notify,keyMode=false){
     // Crop each cell from the explicit numeric alignment. Avoid assigning
     // a shifted answer when a cell is blank or ambiguous.
     const cells=[];
-    await ocrRace(engine.worker.setParameters({tessedit_pageseg_mode:'10',tessedit_char_whitelist:'ABCDEXVF*'}),signal);
+    await ocrRace(engine.worker.setParameters({tessedit_pageseg_mode:'10',tessedit_char_whitelist:'ABCDEXVF* '}),signal);
     try{
      for(let j=0;j<centers.length;j++){
       abortOCR(signal);

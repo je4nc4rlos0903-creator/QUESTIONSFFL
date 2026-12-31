@@ -1,4 +1,10 @@
 # Histórico de versões
+## 1.4.13 — Digitalizações e gabaritos em imagem (31/12/2026)
+
+O OCR ajusta a resolução até 300 dpi conforme o tamanho da página e os limites de memória. Na segunda tentativa, remove faixas escuras nas bordas, estima inclinações de até cinco graus, suaviza ruído e reserva margem branca. O PDF original permanece intacto.
+
+Quando o leitor encontra mais linhas numeradas que respostas no gabarito, tenta uma nova leitura e só a aceita se preservar os pares já identificados. Confira letras ausentes na revisão. A resolução maior pode aumentar o tempo de processamento. Os testes de navegador incluem borda preta, inclinação de três graus e reconhecimento offline. Sem alterações de banco, custo ou configuração. Para reverter, restaure o deploy 1.4.12 sem apagar dados.
+
 ## 1.4.12 — Identificação de questões em PDF (31/12/2026)
 
 A leitura separa colunas por região, preserva títulos transversais e usa numeração, estilo, espaçamento e alternativas para reconhecer inícios ambíguos. Em páginas híbridas ou com texto corrompido, o OCR automático pode consultar a imagem. A segunda tentativa usa contraste local e pode recortar colunas. A análise ocorre no dispositivo.

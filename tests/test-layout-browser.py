@@ -43,6 +43,19 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
     p=b.new_page()
     p.goto(f'http://127.0.0.1:{server.server_port}/')
     p.evaluate("document.body.insertAdjacentHTML('beforeend','<input id=bench type=file>')")
+    # Verify the actual fallback pixels, even if Tesseract's first pass succeeds.
+    probe=p.evaluate("""()=>{
+      const canvas=document.createElement('canvas');canvas.width=800;canvas.height=600;
+      const c=canvas.getContext('2d',{willReadFrequently:true});
+      c.fillStyle='white';c.fillRect(0,0,800,600);c.fillStyle='black';c.fillRect(0,0,800,8);
+      c.save();c.rotate(Math.PI/60);
+      for(let y=50;y<540;y+=40)for(let x=80;x<720;x+=36)c.fillRect(x,y,25,6);
+      c.restore();
+      const slope=()=>ocrSlope(c.getImageData(0,0,800,600).data,800,600);
+      const before=slope(),corrected=ocrPrepareRetry(canvas);
+      return [before,corrected,slope(),c.getImageData(400,4,1,1).data[0],ocrPageScale({width:300,height:400})*72];
+    }""")
+    assert abs(probe[0]-3)<=.5 and probe[1:]==[True,0,255,300],probe
     for kind in ['digital','colunas','híbrido','scan']:
         count=21 if kind=='scan' and os.getenv('SQ_STRESS') else 1
         path=Path(tmp)/'prova.pdf'
