@@ -1,4 +1,12 @@
 # StudyQuest — QUESTIONSFFL
+## 1.4.15 — Direitos Humanos no Estudo Reverso
+
+Em **Estudo Reverso → Teoria geral dos direitos humanos → Fácil → 1–20**, o primeiro bloco traz casos e perguntas diretas com cinco alternativas. Os cinco temas de Direitos Humanos (dh01 a dh05) deixam de usar a permutação de correspondências. São 50 questões de redação individual e outras 2.219 variações de assertivas e de verdadeiro ou falso entre séries e catálogo. As variações reutilizam conceitos e afirmações. A correção indica os itens que diferem da resposta marcada.
+
+Referências de formato do Instituto AOCP: Soldado PMPE 2024 (Declaração Universal, questão 56) e Polícia Penal MG 2026 (tipo 01, questões 28 a 30). As novas questões são autorais, com dificuldade estimada. Os itens já identificados como adaptações mantêm suas fontes.
+
+Para ver a nova versão, inicie um bloco após concluir a sessão aberta. Tentativas, anotações, questões editadas, PDFs e simulados já salvos são preservados. Sem migração. A versão anterior do site pode ser restaurada pelo deploy 1.4.14, mantendo os registros locais.
+
 ## 1.4.14 — Classificação de cadernos e numeração em fotos (31/12/2026)
 
 O importador de cadernos com folha de respostas e revisão separa o cabeçalho de Direitos Humanos das alternativas. Usa títulos de introdução e da Convenção Americana para sugerir disciplina, assunto e subassunto. Quando não encontra informação específica, usa o tema geral da capa. Confira as sugestões. Expressões como “imagem e semelhança” já não geram aviso de figura ausente por si só.

@@ -13,7 +13,35 @@ function verify(){
  const occupations=new RegExp(readingPeople.slice().sort((a,b)=>b.length-a.length).join('|'),'g');
  const clean=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\b(nao|nunca|jamais|sem|sempre|apenas|somente|verdadeiro|falso|correto|incorreto)\b/g,'').replace(/[^a-z0-9∧∨→¬↔]/g,'');
  const seen=(map,k,q)=>{assert(!map.has(k),[map.get(k),q.id,k.slice(0,70)].join(' / '));map.set(k,q.id)};
+ let rights=0;
  const check=q=>{
+  if(/^dh0[1-5]$/.test(q.topicId)&&!q.aocpRef){
+   rights++;
+   const prior=oldWordings.get(q);
+   assert(!/correspondências|associações na ordem|Associe as referências| · /.test(q.statement),q.id);
+   const opts=q.alternatives.map(x=>x.content);
+   assert.equal(new Set(opts).size,5,q.id);
+   assert(opts.every(x=>x&&!x.includes(' · ')),q.id);
+   const correct=opts[keys.indexOf(q.answer)];
+   assert(q.explanation.startsWith('Gabarito '+q.answer+' · '+correct),q.id);
+   if(q.seriesTopic||q.catalogId===q.id){
+    assert.equal(q.answer,prior.answer);
+    const saved={...prior,sourceKind:'catalog'};
+    assert.equal(exerciseForOwner(saved,q).statement,q.statement);
+    const edited={...saved,statement:'Alterada'};
+    assert.equal(exerciseForOwner(edited,q),edited);
+   }
+   const analysis=q.explanation.split('\n\n').slice(1);
+   if(analysis.length>1){
+    const truth=analysis.map(x=>x.includes('— Verdadeira.'));
+    if(q.statement.startsWith('Considerando ')){
+     assert.equal(correct,truth.map(x=>x?'V':'F').join(' – ')+'.');
+    }else{
+     const roman=correct.match(/\b[IV]+\b/g)||[];
+     assert.equal(roman.join(','),labels146.filter((x,i)=>truth[i]).join(','),q.id);
+    }
+   }
+  }
   const stem=q.statement.split('\n\n')[0];
   seen(normalized,clean(stem),q);
   if(q.topicId?.startsWith('pt')&&!q.aocpRef){
@@ -60,7 +88,7 @@ function verify(){
  assert.equal(ids.size,24733);
  console.log('items',ids.size,'duplicates',dup);
  for(const t of [5,6,7,8])for(let l=0;l<3;l++)variedCfTrack(t,l).forEach(check);
- assert.equal(ids.size,25933);
+ console.log({rights});assert(rights>=1500);assert.equal(ids.size,25933);
  console.log('including optional CF tracks',ids.size);
  const old=priorSeries('pt10',1);
  const user=initState();

@@ -194,6 +194,11 @@ un44|Separe uma busca por palavras da entrada de um endereço completo. Na busca
 un45|Analise duas perguntas separadas. O tráfego está protegido? O responsável pela página é confiável? A proteção do canal só responde à primeira.`.split('\n').map(line=>line.split('|')));
 
 const reverseMethods={
+ dh01:'Identifique o que está em jogo. Quem tem o direito? Houve transferência, abandono, perda pelo tempo ou relação entre garantias?',
+ dh02:'Localize a época ou o bem protegido. Liberdade, igualdade material e solidariedade ajudam a distinguir as três dimensões clássicas.',
+ dh03:'Separe o ato internacional do procedimento brasileiro. Confira quem praticou o ato, em quantos turnos e com qual quórum.',
+ dh04:'Confira quem é protegido e o alcance da garantia na Declaração Universal. Uma condição acrescentada pode tornar a frase falsa.',
+ dh05:'Localize a garantia na Convenção Americana. Compare a autoridade competente, o prazo e as exceções com a situação descrita.',
  pt01:'Separe o que foi dito do que ficou implícito. Retire a expressão decisiva e observe qual informação desaparece.',
  pt02:'Procure quem fala, a quem se dirige e o que pretende conseguir. Use o objetivo para distinguir gêneros que tratam do mesmo assunto.',
  pt03:'Leia o trecho primeiro no sentido literal. Depois identifique se há semelhança, exagero, oposição ou atribuição de uma ação humana.',
@@ -290,6 +295,15 @@ function reverseWalkthrough(q,selected=q.selected){
   if(lines.length===parts.length)blocks.push(block('Frase preenchida',lines.map((s,i)=>s.replace(/_{3,}/,()=>parts[i].split(' · ')[0])).join('\n')));
  }
  if(hint)blocks.push(block('Como resolver',hint));
+ if(built&&/^dh0[1-5]$/.test(series)&&choice(selected)&&selected!==q.answer&&notes.length>=3&&
+    notes.every(n=>/ — (?:Verdadeira|Falsa)\. /.test(n))){
+  const sequence=answer.startsWith('V – ')||answer.startsWith('F – ');
+  const read=v=>sequence?v.replace(/\.$/,'').split(' – ').map(s=>s==='V'):
+   ['I','II','III','IV','V'].slice(0,notes.length).map(k=>(v.match(/\b[IV]+\b/g)||[]).includes(k));
+  const actual=read(answer),marked=read(choice(selected));
+  const diff=actual.flatMap((value,i)=>value===marked[i]?[]:[(sequence?(i+1)+'ª afirmação':['I','II','III','IV','V'][i])+(value?' é verdadeira.':' é falsa.')]);
+  if(diff.length)blocks.push(block('Confira sua marcação',diff.join(' ')));
+ }
  if(steps.length)blocks.push(block('Passo a passo',steps.map((s,i)=>(i+1)+'. '+s).join('\n')));
  if(multi){
   const selectedParts=splitChoice(choice(selected));
