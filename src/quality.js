@@ -63,3 +63,40 @@ function qualityAudit(state=S,includeCatalog=false){
  rows.sort((a,b)=>severity(a)-severity(b)||Number(b.owned)-Number(a.owned)||String(a.id).localeCompare(String(b.id)));
  return {total:list.length,rows,stats,related:[...related.values()].filter(n=>n>1).length,compared,at:now(),includeCatalog};
 }
+
+// Bottom-k MinHash on character shingles. Limit buckets for repeated templates.
+// Only incoming items are indexed. A match never changes the reuse decision.
+function qualityNearImports(incoming,existing,items){
+ const buckets=new Map(),matches=new Set();
+ function scan(q,i){
+  if(i>=0&&items[i].kind!=='new')return;
+  if(!q.statement||q.image||q.practiceFactIds?.length||!questionFingerprint(q))return;
+  const stem=normalize(q.statement).replace(/(\p{L})-\s+(\p{L})/gu,'$1$2').replace(/\s+/g,' ').trim();
+  if(stem.length<100||stem.length>2400||stem.split(' ').length<15)return;
+  const opts=q.alternatives.map(a=>qualityOptionIdentity(a.content)).filter(Boolean).sort();
+  const text=[stem,...opts].join('|');
+  if(text.length>4000)return;
+  const tokens=new Set();
+  for(let j=0;j<=text.length-5;j++)tokens.add(text.slice(j,j+5));
+  if(tokens.size<85)return;
+  const sig=Array.from(tokens,qualityHash).sort((a,b)=>a-b).slice(0,6);
+  const seen=new Set();
+  for(const hash of sig){
+   const bucket=buckets.get(hash)||[];
+   for(const prior of bucket){
+    if(seen.has(prior.i))continue;
+    seen.add(prior.i);
+    if(Math.min(tokens.size,prior.size)<.9*Math.max(tokens.size,prior.size))continue;
+    let common=0;
+    for(const token of tokens)if(prior.tokens.has(token))common++;
+    if(common/(tokens.size+prior.size-common)>=.90)matches.add(i<0?prior.i:i);
+   }
+   if(i>=0&&bucket.length<12){
+    bucket.push({i,tokens,size:tokens.size});buckets.set(hash,bucket);
+   }
+  }
+ }
+ incoming.forEach(scan);
+ if(buckets.size)for(const q of existing)scan(q,-1);
+ for(const i of matches)items[i].kind='similar';
+}

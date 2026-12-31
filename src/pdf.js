@@ -1,7 +1,7 @@
 let pdfLibPromise, workerUrl, draft=null, selectedPdfFile=null, selectedKeyFile=null;
 async function pdfLib(){if(!pdfLibPromise){pdfLibPromise=(async()=>{const moduleUrl=URL.createObjectURL(new Blob([b64toBytes(PDF_MODULE)],{type:'text/javascript'}));workerUrl=URL.createObjectURL(new Blob([b64toBytes(PDF_WORKER)],{type:'text/javascript'}));const lib=await import(moduleUrl);lib.GlobalWorkerOptions.workerSrc=workerUrl;return lib})();}return pdfLibPromise}
 async function loadPDF(blob){const lib=await pdfLib();return lib.getDocument({data:new Uint8Array(await blob.arrayBuffer()),useSystemFonts:true,useWasm:false,isEvalSupported:false,enableXfa:false,useWorkerFetch:false}).promise}
-function rowLines(items){let rows=[];const ts=items.filter(o=>!(Math.abs(o.transform[1])>Math.abs(o.transform[0])&&/\bCPF\s+\d{3}\./i.test(o.str))&&o.str?.trim()&&!(/^licenciado para\b/i.test(o.str.trim())|| (Math.abs(o.transform[1])>Math.abs(o.transform[0])*.25&&/protegido por|licenciado para/i.test(o.str)))).map(o=>({text:o.str,x:o.transform[4],y:o.transform[5],w:o.width||0,h:Math.abs(o.transform[3])||10})).sort((a,b)=>b.y-a.y||a.x-b.x);
+function rowLines(items){let rows=[];const ts=items.filter(o=>!(Math.abs(o.transform[1])>Math.abs(o.transform[0])&&/\bCPF\s+\d{3}\./i.test(o.str))&&o.str?.trim()&&!(/^licenciado para\b/i.test(o.str.trim())|| (Math.abs(o.transform[1])>Math.abs(o.transform[0])*.25&&/protegido por|licenciado para/i.test(o.str)))).map(o=>({text:o.str,bold:o.bold,italic:o.italic,x:o.transform[4],y:o.transform[5],w:o.width||0,h:Math.abs(o.transform[3])||10})).sort((a,b)=>b.y-a.y||a.x-b.x);
 for(const t of ts){let row=rows.at(-1);if(!row||Math.abs(row.y-t.y)>Math.max(2,Math.min(4,t.h*.25))){row={y:t.y,items:[],h:t.h};rows.push(row)}row.items.push(t)}
 for(const r of rows)r.items.sort((a,b)=>a.x-b.x);return rows}
 // Recognize common exam labels, including "001 Instituto AOCP / ... / 2024"
@@ -52,7 +52,93 @@ function pdfColumnGutter(rows,width,anchors,split){
  const improved=Math.abs(best.at-mid)>width*.015&&best.score>=center.score+6;
  return {split:split||improved,gutter:improved?best.at:mid};
 }
-function pageLines(items,width,page,height=842){const rows=rowLines(items.filter(o=>!(o.str&&/^\d{1,4}$/.test(o.str.trim())&&Math.abs(Number(o.str.trim())-page)<=5&&o.transform[5]<height*.15&&(o.transform[4]<width*.085||o.transform[4]>width*.90)&&!items.some(a=>/^[A-E]$/i.test(a.str?.trim())&&Math.abs(a.transform[5]-o.transform[5])<=3&&a.transform[4]>o.transform[4]&&a.transform[4]-o.transform[4]<width*.15))));let anchors=[];const judgmentPage=rows.some(r=>r.items.some(t=>/\bjulgue\b/i.test(t.text))&&/\bjulgue\b.{0,160}\bitens?\b/i.test(joinItems(r.items)));for(let r of rows){let seq=r.items;for(let i=0;i<seq.length;i++){if(recognizeStart(seq[i].text.trim())||judgmentPage&&/^\d{1,5}\s+[A-ZÀ-Ö]/.test(seq[i].text.trim())||(bareNum.test(seq[i].text.trim())&&seq[i].y>height*.10&&seq[i].y<height*.94&&seq[i].x>width*.07&&seq[i].x<width*.8&&(seq.length===1||seq.some(t=>t.x>width*.47&&bareNum.test(t.text.trim()))))||(/^quest[ãa]o$/i.test(seq[i].text.trim())&&seq[i+1]&&bareNum.test(seq[i+1].text)))anchors.push(seq[i].x)}}
+// Recompute the gutter for each region. Only recurse when independent
+// question markers occur on both sides of an actual whitespace interval.
+function pdfRegion(rows,left,right,fallback,depth=0){
+ const items=rows.flatMap(r=>r.items).sort((a,b)=>a.x-b.x);
+ let edge=left,gap=5,at=null;
+ for(const t of items){
+  const center=(edge+t.x)/2;
+  if(t.x-edge>gap&&center>left+(right-left)*.25&&center<right-(right-left)*.25){
+   at=center;gap=t.x-edge;
+  }
+  edge=Math.max(edge,t.x+t.w);
+ }
+ if(at!==null){
+  const starts=items.filter(t=>recognizeStart(t.text.trim()));
+  if(!starts.some(t=>t.x<at)||!starts.some(t=>t.x>=at))at=null;
+ }
+ at??=fallback;
+ if(at==null||depth>=2)return [rows];
+ const half=rightSide=>rows.map(r=>({...r,items:r.items.filter(t=>(t.x>=at)===rightSide)})).filter(r=>r.items.length);
+ const a=half(false),b=half(true);
+ if(!a.length||!b.length)return [rows];
+ return [...pdfRegion(a,left,at,null,depth+1),...pdfRegion(b,at,right,null,depth+1)];
+}
+// Split horizontal bands before reading their columns. A spanning title
+// belongs between bands, never at the end of the left column.
+function pdfBands(rows,gutter,width){
+ const groups=[];let band=[],key=false;
+ function flush(){
+  if(!band.length)return;
+  groups.push(...pdfRegion(band,0,width,gutter));
+  band=[];
+ }
+ for(const r of rows){
+  const text=joinItems(r.items);
+  if(keyHeader.test(text)||quickHeading.test(text))key=true;
+  else if(/^quest[ãa]o\s+\d+/i.test(text)&&!numberedAnswer(text))key=false;
+  const spans=r.items.some(t=>t.x<gutter-8&&t.x+t.w>gutter+8);
+  const shared=/^(?:texto|leia|quest[õo]es).{0,80}\d+\s*(?:a|até|–|-)\s*\d+/i.test(text);
+  if(key||spans||shared||r.ruleBefore){
+   flush();
+   if(key||spans||shared){groups.push([r]);continue}
+  }
+  band.push(r);
+ }
+ flush();return groups;
+}
+async function pdfSignals(page,items,view){
+ const fonts=new Map(),rules=[];
+ let image=false,grid=0;
+ // Only request operator data for sparse pages, graphic references or
+ // multi-column candidates. Retain no references to decoded image data.
+ if(page.getOperatorList&&(items.length<40||items.some(o=>/figura|gráfico|tabela|imagem/i.test(o.str)||o.transform?.[4]>view.width*.46&&recognizeStart(o.str||'')))){
+  try{
+   const {OPS}=await pdfLib(),ops=await page.getOperatorList();
+   for(let i=0;i<ops.fnArray.length;i++){
+    const op=ops.fnArray[i],a=ops.argsArray[i];
+    if(op===OPS.paintImageXObject||op===OPS.paintInlineImageXObject){
+     const w=Number(a[1]??a[0]?.width),h=Number(a[2]??a[0]?.height);
+     if(w*h>160000)image=true;
+    }
+    if(op===OPS.constructPath){
+     const box=a.at(-1);
+     if(box?.length!==4||!Number.isFinite(box[3]))continue;
+     const w=box[2]-box[0],h=box[3]-box[1];
+     if(w>view.width*.72&&h<=2)rules.push(box[1]);
+     if(w>8&&h>6&&h<60)grid++;
+    }
+   }
+  }catch{/* Text extraction remains usable without drawing operators. */}
+ }
+ const clean=[];
+ for(const o of items){
+  if(!o.str?.trim())continue;
+  const [a,b,c,,x]=o.transform,angle=Math.abs(Math.atan2(b,a)*180/Math.PI);
+  if(!view.rotation&&((angle>24&&angle<66&&(/marca d.água|amostra|proibida|cópia|confidencial|rascunho/i.test(o.str)||Math.hypot(a,b)>28&&o.str.length>8))||
+    (angle>85&&angle<95&&(x<view.width*.035||x>view.width*.965))))continue;
+  if(!fonts.has(o.fontName)){
+   let f;try{f=page.commonObjs?.get(o.fontName)}catch{}
+   const name=String(f?.name||o.fontName||'').replace(/^[A-Z]{6}\+/,'');
+   fonts.set(o.fontName,{bold:!!f?.bold||/bold|heavy|black/i.test(name),italic:!!f?.italic||/italic|oblique|slanted/i.test(name)});
+  }
+  const font=fonts.get(o.fontName);
+  clean.push({...o,bold:font.bold,italic:font.italic||Math.abs(c)>.01});
+ }
+ return {clean,image,rules,grid};
+}
+function pageLines(items,width,page,height=842,signals={}){const rows=rowLines(items.filter(o=>!(o.str&&/^\d{1,4}$/.test(o.str.trim())&&Math.abs(Number(o.str.trim())-page)<=5&&o.transform[5]<height*.15&&(o.transform[4]<width*.085||o.transform[4]>width*.90)&&!items.some(a=>/^[A-E]$/i.test(a.str?.trim())&&Math.abs(a.transform[5]-o.transform[5])<=3&&a.transform[4]>o.transform[4]&&a.transform[4]-o.transform[4]<width*.15))));let anchors=[];const judgmentPage=rows.some(r=>r.items.some(t=>/\bjulgue\b/i.test(t.text))&&/\bjulgue\b.{0,160}\bitens?\b/i.test(joinItems(r.items)));for(let r of rows){let seq=r.items;for(let i=0;i<seq.length;i++){if(recognizeStart(seq[i].text.trim())||judgmentPage&&/^\d{1,5}\s+[A-ZÀ-Ö]/.test(seq[i].text.trim())||(bareNum.test(seq[i].text.trim())&&seq[i].y>height*.10&&seq[i].y<height*.94&&seq[i].x>width*.07&&seq[i].x<width*.8&&(seq.length===1||seq.some(t=>t.x>width*.47&&bareNum.test(t.text.trim()))))||(/^quest[ãa]o$/i.test(seq[i].text.trim())&&seq[i+1]&&bareNum.test(seq[i+1].text)))anchors.push(seq[i].x)}}
 let left=anchors.filter(x=>x<width*.35),right=anchors.filter(x=>x>width*.47&&x<width*.8),split=left.length>=1&&right.length>=1;
  // Text-heavy continuation pages can have no numbered anchors on one side.
  // Detect two aligned text columns, unless many text runs cross the gutter.
@@ -64,15 +150,19 @@ let left=anchors.filter(x=>x<width*.35),right=anchors.filter(x=>x>width*.47&&x<w
 const layout=pdfColumnGutter(rows,width,anchors,split);split=layout.split;
 const gutter=layout.gutter;
 // Keep every pair on the same baseline in compact multi-column keys.
-if(split&&rows.some(r=>quickHeading.test(joinItems(r.items))))split=false;
-let groups=split?[rows.map(r=>({...r,items:r.items.filter(t=>t.x<gutter)})),rows.map(r=>({...r,items:r.items.filter(t=>t.x>=gutter)}))]:[rows];
+if(split&&signals.rules?.length){
+ for(let i=1;i<rows.length;i++)rows[i].ruleBefore=signals.rules.some(y=>rows[i-1].y>y&&y>rows[i].y);
+}
+const compact=rows.filter(r=>/^(?:\d{1,4}\s*[-.)–:]?\s*[A-E]\s*){2,}$/i.test(joinItems(r.items))).length;
+if((compact>=2||signals.grid>=6&&compact>=1)&&!rows.some(r=>/^quest[ãa]o\s+\d/i.test(joinItems(r.items))))split=false;
+const groups=split?pdfBands(rows,gutter,width):[rows];
 let result=[];for(let group of groups){for(let r of group){if(!r.items.length)continue;let text=joinItems(r.items);if(text){
  let x=Math.min(...r.items.map(t=>t.x)),prev=result.at(-1);
  // A superscript/shifted marker near a footer can be emitted on its own
  // baseline while its text is 3–5 points higher. Restore reading order.
  if(prev&&prev.page===page&&prev.y>r.y&&prev.y-r.y<=5.7&&prev.x>x+5&&/^(?:\d{1,4}[.)]|[A-E][.)])$/i.test(text)){
    prev.text=text+' '+prev.text;prev.x=x;
- }else result.push({text,page,y:r.y,x,width,height,split})
+ }else result.push({text,page,y:r.y,x,width,height,split,bold:r.items[0].bold,italic:r.items[0].italic,h:r.items[0].h,image:signals.image,grid:signals.grid})
 }}}
 return result}
 async function extractPDF(pdf,progress=()=>{},options={}){
@@ -86,8 +176,10 @@ async function extractPDF(pdf,progress=()=>{},options={}){
   try{
    const view=page.getViewport({scale:1});let content;
    try{content=await page.getTextContent()}catch(e){if(!enabled)throw e;content={items:[]}}
-   let l=options.keyMode?rowLines(content.items).map(r=>({text:joinItems(r.items),page:p,y:r.y,x:Math.min(...r.items.map(t=>t.x)),width:view.width,height:view.height})):pageLines(content.items,view.width,p,view.height);
-   if(enabled&&shouldOcrPage(l,mode,!!options.keyMode)){
+   const signals=await pdfSignals(page,content.items,view);
+   content={items:signals.clean};
+   let l=options.keyMode?rowLines(content.items).map(r=>({text:joinItems(r.items),page:p,y:r.y,x:Math.min(...r.items.map(t=>t.x)),width:view.width,height:view.height})):pageLines(content.items,view.width,p,view.height,signals);
+   if(enabled&&shouldOcrPage(l,mode,!!options.keyMode,signals.image)){
     if(initFailed)ocrFailed.push(p);
     else try{
      const notify=message=>progress(p-1,pdf.numPages,'OCR página '+p+' de '+pdf.numPages+' · '+message);
@@ -95,9 +187,9 @@ async function extractPDF(pdf,progress=()=>{},options={}){
      const result=await recognizeOcrPage(page,p,view,engine,signal,notify,!!options.keyMode);
      const original=ocrTextProfile(l,!!options.keyMode),suspect=shouldOcrPage(l,'auto',!!options.keyMode);
      ocrFailures=0;
-     if(result.lines.length&&result.confidence>=45&&(suspect||result.profile.quality>original.quality*1.12)){
+     if(result.lines.length&&result.confidence>=45&&result.profile.pairs>=original.pairs&&(suspect||result.profile.quality>original.quality*1.12)){
       l=result.lines;ocrPages.push({page:p,confidence:result.confidence});
-     }else if(suspect)ocrFailed.push(p);
+     }else if(suspect||signals.image&&original.marks<2)ocrFailed.push(p);
     }catch(e){
      if(signal?.aborted||e.name==='AbortError')throw e;
      ocrFailed.push(p);ocrFailures++;initFailed=!engine||ocrFailures>=3;
@@ -663,7 +755,7 @@ function examOptionRun(lines){
  const loose=find(true);return loose.length>=4&&loose.length>strict.length?loose:strict;
 }
 function examContext(s){
- const range=s.match(/^(?:TEXTO(?:-BASE)?(?:\s+\w{1,12})?\s+(?:PARA|REFERENTE A|DAS?)|LEIA (?:O|A) (?:TEXTO|PASSAGEM)(?: A SEGUIR)? PARA|QUEST[ÕO]ES)\s*(?:AS?\s+QUEST[ÕO]ES\s*)?(\d{1,4})\s*(?:A|ATÉ|[-–—])\s*(\d{1,4})\b/i);
+ const range=s.match(/^(?:TEXTO(?:-BASE)?(?:\s+\w{1,12})?\s+(?:PARA|REFERENTE A|DAS?)|LEIA (?:O|A) (?:TEXTO|PASSAGEM)(?: A SEGUIR| ABAIXO)? PARA(?: RESPONDER (?:ÀS|AS))?|QUEST[ÕO]ES)\s*(?:AS?\s+QUEST[ÕO]ES\s*)?(\d{1,4})\s*(?:A|ATÉ|[-–—])\s*(\d{1,4})\b/i);
  if(range&&+range[2]>=+range[1]&&+range[2]-+range[1]<200)return {from:+range[1],to:+range[2],text:s};
  const r=rangeInstruction(s);if(r)return {...r,text:s};
  if(/^(?:com base|considerando|acerca|a respeito|no que se refere|em rela[çc][ãa]o|quanto|julgue|avalie|de acordo).{0,600}\b(?:julgue|itens? (?:a seguir|seguintes|subsequentes)|julgar)\b/i.test(s)||/^julgue (?:os|as) (?:itens|afirma[çc][õo]es)/i.test(s))return {from:null,to:null,text:s,tf:true};
@@ -842,7 +934,7 @@ function parseAlignedWorkbook(raw,metadata,filename){
  initialKeyIssues(questions,keyReport);
  return {questions,key,keyReport,fileHint:hint,docInfo:{},bodyLines:ordered.filter(l=>l.page<sheet.page)};
 }
-function parseQuestions(lines,metadata={},filename=''){
+function parsePdfCandidates(lines,metadata={},filename=''){
  const aligned=parseAlignedWorkbook(lines,metadata,filename);if(aligned)return aligned;
  const cards=parseCardWorkbook(lines,metadata,filename);if(cards)return cards;
  const legacy=isLongWorkbook(lines)?parseLongQuestions(lines,metadata,filename):parseQuestionsStandard(lines,metadata,filename);
@@ -850,7 +942,7 @@ function parseQuestions(lines,metadata={},filename=''){
  if(typeof smartAssessment!=='function')return best;
  if(best.large&&best.questions.length>=130&&metadata.type!=='TF'&&best.questions.filter(smartAssessment).length/best.questions.length>.96)return best;
  const candidate=parseStructuredExam(lines,metadata,filename);
- if(candidate){const a=smartQuality(candidate),b=smartQuality(best);if(a.complete>b.complete&&a.keys>=Math.min(b.keys,a.complete)||a.complete===b.complete&&a.keys>=b.keys&&a.options>=b.options&&candidate.questions.length===best.questions.length&&(a.options>b.options||candidate.questions.some(q=>q.type==='TF')&&!best.questions.some(q=>q.type==='TF')))return candidate;}
+ if(candidate){const a=smartQuality(candidate),b=smartQuality(best);if(a.complete>b.complete&&a.keys>=Math.min(b.keys,a.complete)||a.complete===b.complete&&a.keys>=b.keys&&a.options>=b.options&&candidate.questions.length===best.questions.length&&(a.options>b.options||lines.some(l=>/^(?:texto|leia).{0,80}quest[õo]es\s+\d+\s*(?:a|até|–|-)\s*\d+/i.test(l.text))&&candidate.questions.some(q=>/^(?:texto|leia).{0,80}quest[õo]es/i.test(q.statement))||candidate.questions.some(q=>q.type==='TF')&&!best.questions.some(q=>q.type==='TF')))return candidate;}
  return best;
 }
 
@@ -980,3 +1072,43 @@ async function sourceModal(q){let d=docBy(q.documentId);if(!d)return toast('Esta
 function renderSource(){if(!sourcePDF||!$('#src-pdf'))return;$('#src-label').textContent='Página '+sourcePDF.page+' de '+sourcePDF.pdf.numPages;showPdfPage(sourcePDF.pdf,sourcePDF.page,$('#src-pdf'))}
 
 function pdfExtractionPanel(d){const x=d?.extractionQuality;if(!x)return '';const total=d.questions.length,answered=d.questions.filter(q=>q.answer).length;return '<details class="panel small" style="margin-top:12px"><summary>Diagnóstico da extração · '+x.textPages+'/'+x.pages+' páginas com texto · '+answered+'/'+total+' gabaritos</summary><div class="stack" style="margin-top:10px"><small>Colunas detectadas: '+x.columns+' página(s). OCR: '+x.ocr+' página(s), '+x.weakOcr+' de baixa confiança, '+x.failedOcr+' não reconhecida(s) com segurança.</small><small>'+esc(x.keyPages)+'; cobertura de gabarito: '+pct(answered,total)+'% (não é uma medida de exatidão). Compare a fonte original e anexe páginas com imagens ou fórmulas não extraídas.</small></div></details>'}
+
+// Promote ambiguous bare numbers only with independent layout and answer evidence.
+function pdfScoredLines(lines){
+ let last=0,labels=new Set(),inKey=false;
+ return lines.map((l,i)=>{
+  if(keyHeader.test(l.text))inKey=true;
+  if(/^quest[ãa]o\s+\d+/i.test(l.text))inKey=false;
+  if(inKey)return l;
+  const a=l.text.match(altStart);
+  if(a){labels.add(a[1]||a[2]||a[3]);return l}
+  const explicit=recognizeStart(l.text);
+  if(explicit){last=explicit.n;labels.clear();return l}
+  const m=l.text.match(/^(\d{1,4})\s+([A-ZÀ-Ú].{4,})$/);
+  if(!m||!l.h||!+m[1]||last&&labels.size<3||l.italic&&!l.bold)return l;
+  const n=+m[1],prev=lines[i-1];
+  let score=(n===last+1?2:0)+(l.bold?2:0)+(l.h>(prev?.h||12)*1.12?1:0);
+  if(!prev||prev.page!==l.page||prev.y-l.y>l.h*1.65)score++;
+  if(l.x<l.width*.17||l.split&&Math.abs(l.x-l.width*.52)<l.width*.1)score++;
+  if(labels.size>=3)score++;
+  if(score<4)return l;
+  const after=new Set();
+  for(let j=i+1;j<Math.min(lines.length,i+40);j++){
+   const t=lines[j].text,alt=t.match(altStart);
+   if(keyHeader.test(t)||recognizeStart(t)||/^\d{1,4}\s+[A-ZÀ-Ú]/.test(t))break;
+   if(alt)after.add((alt[1]||alt[2]||alt[3]).toUpperCase());
+   if(after.size>=3)break;
+  }
+  if(!['A','B','C'].every(k=>after.has(k)))return l;
+  last=n;labels.clear();return {...l,text:'QUESTÃO '+n+' '+m[2]};
+ });
+}
+function parseQuestions(lines,metadata={},filename=''){
+ const scored=lines.some(l=>l.h)?pdfScoredLines(lines):lines;
+ let result=parsePdfCandidates(scored,metadata,filename);
+ if(scored.some((l,i)=>l!==lines[i])&&typeof smartQuality==='function'){
+  const original=parsePdfCandidates(lines,metadata,filename),a=smartQuality(original),b=smartQuality(result);
+  if(a.complete>b.complete||a.keys>b.keys||a.complete===b.complete&&a.options>b.options)result=original;
+ }
+ return result;
+}

@@ -1,4 +1,21 @@
 # StudyQuest — QUESTIONSFFL
+## 1.4.12 — Identificação de questões em PDF (31/12/2026)
+
+A leitura separa colunas por região, preserva títulos transversais e usa numeração, estilo, espaçamento e alternativas para reconhecer inícios ambíguos. Em páginas híbridas ou com texto corrompido, o OCR automático pode consultar a imagem. A segunda tentativa usa contraste local e pode recortar colunas. A análise ocorre no dispositivo.
+
+Em **Somente pendentes**, confira saltos de numeração, possíveis figuras ausentes e questões muito semelhantes. O índice de semelhança usa amostras dos menores hashes e confirma Jaccard de pelo menos 90% em sequências de cinco caracteres. Não funde aproximações. Textos curtos e imagens ficam fora dessa comparação. O reaproveitamento exato segue as regras anteriores.
+
+Comparação com PDFs sintéticos no Chromium, contando questões com cinco alternativas e letras corretas extraídas.
+
+| Caso | 1.4.11 | 1.4.12 |
+|---|---|---|
+| Digital | 4/4 e 4 letras | 4/4 e 4 letras |
+| Duas colunas com título transversal | 2/4 e 2 letras | 4/4 e 4 letras, apoio nas questões 3 e 4 |
+| Cabeçalho digital sobre imagem | 0/1 | 1/1 |
+| Digitalização simples | 1/1 | 1/1 |
+
+Os dois últimos casos não contêm gabarito. Execute `node tests/test-detection.mjs` e `SQ_STRESS=1 python tests/test-layout-browser.py` para incluir 21 páginas digitalizadas. O teste de navegador usa Playwright, Pillow, ReportLab e Chromium. A amostra não mede a precisão em provas privadas. Imagens, fórmulas e respostas incertas exigem conferência. Sem migração ou reprocessamento do acervo. Para reverter, restaure o deploy 1.4.11 mantendo os dados locais.
+
 ## 1.4.11 — Gabarito do Estudo Reverso (30/12/2026)
 
 Depois de confirmar uma resposta, confira o raciocínio. Em acertos seguros, abra **Ver gabarito comentado**. Nos erros e chutes, a explicação aparece com a correção. O resultado permite rever também as questões acertadas. Em sequências, compare cada posição e expanda as alternativas descartadas. As séries de conjuntos e contagem mostram as operações com os valores da questão.
