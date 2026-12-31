@@ -40,7 +40,7 @@ with sync_playwright() as p:
  result=page.evaluate('''()=>({qs:draft.questions.map(q=>({n:q.number,s:q.statement,a:q.answer,alts:q.alternatives.map(a=>a.content),issue:q.keyIssue,ocr:q.ocrIssue})),warning:draft.warning})''')
  print('OCR RESULT',result,flush=True)
  assert len(result['qs'])==3 and all(q['a'] in (None, a) for q,a in zip(result['qs'],'CAD')),result
- assert sum(q['a'] is not None for q in result['qs'])>=2,result
+ assert [q['a'] for q in result['qs']]==list('CAD'),result
  assert all(q['ocr'] for q in result['qs']),result
  assert all(len(q['alts'])==5 for q in result['qs'])
  assert 'OCR local' in result['warning']
@@ -62,13 +62,8 @@ with sync_playwright() as p:
  page.get_by_role('heading',name='Revisar importação').wait_for(timeout=180000)
  result2=page.evaluate('''()=>({qs:draft.questions.map(q=>({n:q.number,a:q.answer,alts:q.alternatives.map(a=>a.content)})),warning:draft.warning})''')
  print('OCR OFFLINE PHOTO',result2,flush=True)
- assert len(result2['qs'])==3 and all(q['a'] in (None, a) for q,a in zip(result2['qs'],'CAD')),result2
+ assert [q['a'] for q in result2['qs']]==list('CAD'),result2
  assert all(len(q['alts'])==5 for q in result2['qs']),result2
- # Real review: never manufacture an uncertain letter during recognition.
- for i,(q,a) in enumerate(zip(result2['qs'],'CAD')):
-  if q['a'] is None:
-   page.locator(f'[data-action="draft-jump"][data-index="{i}"]').click()
-   page.locator('#draft-form [name=answer]').select_option(a)
  page.get_by_role('button',name='Publicar caderno',exact=True).click()
  page.wait_for_function('S.questions.length===3')
  assert page.evaluate('S.questions.map(q=>q.answer)')==['C','A','D']

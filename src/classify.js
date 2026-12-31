@@ -204,7 +204,7 @@ function legalWorkbookTopic(text){
  return LEGAL_WORKBOOK_TOPICS.find(([,re])=>re.test(label))?.[0]||'';
 }
 function workbookSubjectHint(lines,filename=''){
- const title=text=>{const c=computingWorkbookTopic(text);if(c)return {subject:'Informática',topic:c};const l=legalWorkbookTopic(text);return l?{subject:'Legislação Específica',topic:l}:null};
+ const title=text=>{const dh=rightsWorkbookTitle(text);if(dh)return dh;const c=computingWorkbookTopic(text);if(c)return {subject:'Informática',topic:c};const l=legalWorkbookTopic(text);return l?{subject:'Legislação Específica',topic:l}:null};
  const cover=lines.filter(l=>l.page===1&&l.text.length<=100);
  const matches=cover.map(l=>({l,match:title(l.text)})).filter(x=>x.match);
  const distinct=new Set(matches.map(x=>x.match.subject+'|'+x.match.topic));
@@ -296,6 +296,7 @@ function classifyQuestion(q,section=null,docInfo={},fileHint=null){
    if(ctx?.subject&&ctx.subject!==subject)ctx=null;
    let guess=topicGuess(subject,q,ctx);
    if(enhanced?.subject===subject&&enhanced.confidence==='alta'&&!ctx?.article5&&!isArticle5(q.statement)&&(!ctx?.topic||ctx.topic===enhanced.topic||subject==='História'&&cleanClass(ctx.topic)==='historia de pernambuco')&&enhanced.topic){guess={topic:enhanced.topic,subtopic:enhanced.confidentSub?enhanced.subtopic:guess.topic===enhanced.topic?guess.subtopic:'',source:enhanced.reason};}
+   if(ctx?.rights&&subject===ctx.subject)guess=rightsWorkbookTags(q,ctx);
    if(!(Array.isArray(q.classificationLocks)?q.classificationLocks:[]).includes('topic')&&!String(q.topic||'').trim()&&guess.topic){out.topic=guess.topic;sources.topic=guess.source;}
    let effectiveTopic=String(q.topic||out.topic||'').trim();
    let compatible=!effectiveTopic||cleanClass(effectiveTopic)===cleanClass(guess.topic)||subject==='Direito Constitucional'&&(isArticle5(effectiveTopic)||/direitos (?:e garantias )?fundamentais/.test(cleanClass(effectiveTopic)))&&guess.topic==='Direitos e garantias fundamentais';
@@ -366,4 +367,37 @@ async function applyExistingClassification(){
  let ok=await save();
  if(!ok){for(let x of before){let i=S.questions.findIndex(q=>q.id===x.id);if(i>=0)S.questions[i]=x.old}closeModal();render();return toast('Não foi possível preservar a classificação no banco local.')}
  closeModal();render();toast(count+' questões receberam novos dados. Os campos existentes foram mantidos.');
+}
+
+// Single-topic human rights workbooks. Keep the printed heading separate
+// from alternatives, and never infer a theme from distractors.
+function rightsWorkbookTitle(value){
+ const s=cleanClass(value).replace(/\.pdf$/,'').replace(/[-.]+/g,' ').replace(/\s+/g,' ').replace(/^caderno (?:de questoes )?/,'').trim();
+ const pact=/^(?:pacto (?:de )?sa[no] jose(?: da costa rica)?|convencao americana (?:de|sobre) direitos humanos|cadh)$/.test(s);
+ if(!pact&&!/^(?:(?:dh|direitos humanos) (?:introducao|teoria geral)|introducao (?:aos? )?direitos humanos)$/.test(s))return null;
+ return {subject:'Direitos Humanos',topic:pact?'Convenção Americana de Direitos Humanos':'Teoria geral dos direitos humanos',rights:pact?'pact':'intro'};
+}
+function rightsWorkbookTags(q,ctx){
+ const stem=cleanClass(q.statement),correct=cleanClass(q.alternatives?.find(a=>a.label===q.answer)?.content);
+ const exp=cleanClass(String(q.explanation||'').split(/\n\s*[A-E][.)]/i)[0]).slice(0,400);
+ const pact='Convenção Americana de Direitos Humanos',general='Teoria geral dos direitos humanos';
+ const rules=[
+  [pact,'Corte e Comissão Interamericanas',/corte interamericana|comissao interamericana|competencia consultiva|competencia contenciosa/],
+  [pact,'Garantias judiciais e proteção judicial',/garantias judiciais|protecao judicial|devido processo|presuncao de inocencia/],
+  [pact,'Suspensão de garantias',/suspensao de garantias|estado de emergencia/],
+  [pact,'Liberdade pessoal',/liberdade pessoal|prisao por divida|detencao arbitraria/],
+  [pact,'Direito à vida e integridade pessoal',/pena de morte|direito a vida|integridade pessoal/],
+  [pact,'Liberdade de pensamento e expressão',/liberdade de (?:pensamento|expressao)|censura previa/],
+  [pact,'Sistema interamericano',/convencao americana|pacto de sa[no] jose|sistema interamericano|\bcadh\b/],
+  ['Evolução e gerações de direitos humanos','Dimensões e evolução histórica',/gerac(?:ao|oes)|dimens(?:ao|oes)|evolucao historica/],
+  ['Tratados de direitos humanos no Brasil','Hierarquia e incorporação',/status supralegal|hierarquia dos tratados|controle de convencionalidade|incorporacao dos tratados/],
+  ['Declaração Universal dos Direitos Humanos','Declaração Universal',/declaracao universal|\bdudh\b/],
+  [general,'Uso da força e proteção da pessoa',/13\.?060|uso da forca|emprego da forca/],
+  [general,'Dignidade da pessoa humana',/dignidade|imperativo categorico|\bkant\b/],
+  [general,'Características dos direitos humanos',/historicidade|universalidade|inalienabilidade|imprescritibilidade|indivisibilidade|irrenunciabilidade|interdependencia|relatividade|caracteristicas/],
+  [general,'Fundamentos dos direitos humanos',/fundamento|jusnatural|positivis|direito natural/]
+ ];
+ const candidates=rules.filter(([topic])=>ctx.rights!=='pact'||topic===pact);
+ const hit=[stem,correct,exp].map(text=>candidates.find(r=>r[2].test(text))).find(Boolean);
+ return {topic:hit?.[0]||ctx.topic,subtopic:hit?.[1]||(ctx.rights==='pact'?'Sistema interamericano':'Introdução aos direitos humanos'),source:hit?'Cabeçalho e conteúdo da questão':'Título do caderno'};
 }
