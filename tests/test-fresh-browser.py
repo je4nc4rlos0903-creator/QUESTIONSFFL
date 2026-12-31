@@ -52,6 +52,41 @@ with sync_playwright() as p:
     page.wait_for_function('dbOK')
     assert page.evaluate("activeQ().statement===variedSeries('pt10',1)[8].statement")
     assert not errs,errs
+    # Screenshot regression. A saved authorial exercise still has its old text.
+    second=b.new_page(viewport={'width':1366,'height':768})
+    second.goto(base)
+    second.wait_for_function('dbOK')
+    second.evaluate("""async()=>{
+      const items=variedSeries('dh01',0).slice(0,20);
+      const prior=items.map(q=>oldWordings.get(q));
+      if(!prior[1].statement.includes('correspondências'))throw Error(prior[1].statement);
+      S.questions=prior.map(q=>qBase({...q,sourceKind:'catalog'}));
+      S.notes[prior[1].id]='Nota anterior';
+      S.attempts.push({qid:prior[1].id,correct:false});
+      await seriesStart('dh01-0-0');
+      S.session.index=1;
+      await save();render();
+    }""")
+    second.wait_for_selector('#rev-guess')
+    assert second.evaluate("S.session.qids.length===20 && S.notes[activeQ().id]==='Nota anterior' && S.attempts.length===1")
+    assert 'transferência definitiva' in second.inner_text('.question-statement')
+    assert second.locator('.option-main').count()==5
+    assert 'Gabarito' not in second.inner_text('.question-card')
+    second.set_viewport_size({'width':390,'height':844})
+    assert second.evaluate('document.documentElement.scrollWidth<=innerWidth')
+    second.locator('[data-action=select-alt]').filter(has_text='indivisibilidade.').first.click()
+    second.locator('[data-action=confirm-answer]').first.click()
+    second.wait_for_selector('.cf-comments')
+    assert 'inalienabilidade' in second.inner_text('.cf-comments').lower()
+    assert 'irrenunciabilidade' in second.inner_text('.cf-comments').lower()
+    second.evaluate("navigator.serviceWorker.ready")
+    second.context.set_offline(True)
+    second.reload()
+    second.wait_for_function("dbOK")
+    if second.locator('[data-action=resume]').count():
+        second.locator('[data-action=resume]').first.click()
+    second.wait_for_selector('.cf-comments')
+    assert second.evaluate("activeQ().statement.includes('transferência definitiva') && S.attempts.length===2")
     b.close()
 server.shutdown()
 print('PASS pt10, bloco antigo, questão 9, histórico, nota pessoal, correção, celular e offline')
