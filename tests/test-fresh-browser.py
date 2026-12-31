@@ -87,6 +87,23 @@ with sync_playwright() as p:
         second.locator('[data-action=resume]').first.click()
     second.wait_for_selector('.cf-comments')
     assert second.evaluate("activeQ().statement.includes('transferência definitiva') && S.attempts.length===2")
+    third=b.new_page(viewport={'width':390,'height':844})
+    third.goto(base)
+    third.wait_for_function('dbOK')
+    third.evaluate("""async()=>{
+      const item=variedSeries('in04',0)[0],prior=oldWordings.get(item);
+      S.questions=[qBase({...prior,sourceKind:'catalog'})];
+      S.notes[item.id]='Nota de informática';
+      await seriesStart('in04-0-0');
+      if(activeQ().answer!==prior.answer||activeQ().id!==prior.id)throw Error(item.id);
+    }""")
+    assert 'backup completo' in third.inner_text('.question-statement')
+    assert third.evaluate('document.documentElement.scrollWidth<=innerWidth')
+    third.locator('[data-action=select-alt]').filter(has_text='Domingo e quarta.').first.click()
+    third.locator('[data-action=confirm-answer]').first.click()
+    third.wait_for_selector('.cf-comments',timeout=5000)
+    assert 'diferencial' in third.inner_text('.cf-comments')
+    assert third.evaluate("S.notes[activeQ().id]==='Nota de informática'")
     b.close()
 server.shutdown()
 print('PASS pt10, bloco antigo, questão 9, histórico, nota pessoal, correção, celular e offline')

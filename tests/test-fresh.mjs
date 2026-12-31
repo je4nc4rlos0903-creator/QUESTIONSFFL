@@ -13,8 +13,23 @@ function verify(){
  const occupations=new RegExp(readingPeople.slice().sort((a,b)=>b.length-a.length).join('|'),'g');
  const clean=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\b(nao|nunca|jamais|sem|sempre|apenas|somente|verdadeiro|falso|correto|incorreto)\b/g,'').replace(/[^a-z0-9∧∨→¬↔]/g,'');
  const seen=(map,k,q)=>{assert(!map.has(k),[map.get(k),q.id,k.slice(0,70)].join(' / '));map.set(k,q.id)};
- let rights=0;
+ let rights=0,revised=0,direct=0;
  const check=q=>{
+  assert(q.aocpRef||!/Identifique as correspondências|Relacione os elementos|Associe as referências|Examine os itens em conjunto|Qual sequência resolve as associações|Que situações ou referências se associam|Considere, em conjunto,|Examine o conjunto/.test(q.statement),q.id);
+  const notes=q.explanation.split('\n\n').slice(1);
+  if(!q.aocpRef&&notes.length>=3&&notes.every(v=>/ — (?:Verdadeira|Falsa)\. /.test(v))){
+   revised++;
+   const truth=notes.map(v=>v.includes('— Verdadeira.'));
+   const answer=q.alternatives.find(a=>a.label===q.answer).content;
+   if(answer.startsWith('V – ')||answer.startsWith('F – '))assert.equal(answer,truth.map(x=>x?'V':'F').join(' – ')+'.',q.id);
+   else{
+    const neg=q.statement.endsWith('assertivas INCORRETAS.');
+    assert.equal((answer.match(/\b[IV]+\b/g)||[]).join(','),labels146.slice(0,notes.length).filter((_,i)=>truth[i]!==neg).join(','),q.id);
+   }
+   assert.equal(new Set(q.alternatives.map(a=>a.content)).size,5,q.id);
+   assert(!/\bundefined\b|\[[^\]]*\|/.test(q.statement),q.id);
+  }
+  if(q.practiceFactIds?.[0]?.startsWith('application-'))direct++;
   if(/^dh0[1-5]$/.test(q.topicId)&&!q.aocpRef){
    rights++;
    const prior=oldWordings.get(q);
@@ -88,7 +103,7 @@ function verify(){
  assert.equal(ids.size,24733);
  console.log('items',ids.size,'duplicates',dup);
  for(const t of [5,6,7,8])for(let l=0;l<3;l++)variedCfTrack(t,l).forEach(check);
- console.log({rights});assert(rights>=1500);assert.equal(ids.size,25933);
+ console.log({rights,revised,direct});assert.equal(direct,33);assert(revised>=19000);assert(rights>=1500);assert.equal(ids.size,25933);
  console.log('including optional CF tracks',ids.size);
  const old=priorSeries('pt10',1);
  const user=initState();

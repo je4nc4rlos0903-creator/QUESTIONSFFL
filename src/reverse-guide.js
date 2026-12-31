@@ -295,14 +295,16 @@ function reverseWalkthrough(q,selected=q.selected){
   if(lines.length===parts.length)blocks.push(block('Frase preenchida',lines.map((s,i)=>s.replace(/_{3,}/,()=>parts[i].split(' · ')[0])).join('\n')));
  }
  if(hint)blocks.push(block('Como resolver',hint));
- if(built&&/^dh0[1-5]$/.test(series)&&choice(selected)&&selected!==q.answer&&notes.length>=3&&
+ if(built&&!hint&&notes.length===1&&series)blocks.push(block("Como resolver",series.startsWith("hi")?"Localize o período do episódio e identifique os grupos envolvidos. Confira se o objetivo indicado combina com a época.":series.startsWith("in")?"Identifique o resultado pedido e confira qual recurso o produz. Descarte as opções que executam outra operação.":"Identifique quem pratica o ato e em quais condições. Confira se a alternativa troca o responsável ou cria uma exceção à regra."));
+ if(built&&choice(selected)&&selected!==q.answer&&notes.length>=3&&
     notes.every(n=>/ — (?:Verdadeira|Falsa)\. /.test(n))){
   const sequence=answer.startsWith('V – ')||answer.startsWith('F – ');
   const read=v=>sequence?v.replace(/\.$/,'').split(' – ').map(s=>s==='V'):
    ['I','II','III','IV','V'].slice(0,notes.length).map(k=>(v.match(/\b[IV]+\b/g)||[]).includes(k));
-  const actual=read(answer),marked=read(choice(selected));
+  const inverse=q.statement.endsWith('assertivas INCORRETAS.');
+  const actual=read(answer).map(x=>x!==inverse),marked=read(choice(selected)).map(x=>x!==inverse);
   const diff=actual.flatMap((value,i)=>value===marked[i]?[]:[(sequence?(i+1)+'ª afirmação':['I','II','III','IV','V'][i])+(value?' é verdadeira.':' é falsa.')]);
-  if(diff.length)blocks.push(block('Confira sua marcação',diff.join(' ')));
+  if(diff.length)blocks.push(block('Onde sua resposta mudou','Sua resposta divergiu nestes itens. '+diff.join(' ')));
  }
  if(steps.length)blocks.push(block('Passo a passo',steps.map((s,i)=>(i+1)+'. '+s).join('\n')));
  if(multi){

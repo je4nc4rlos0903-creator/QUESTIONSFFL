@@ -59,8 +59,8 @@ function linkTask(rows,all,theme,r,law=false){
 const freshPacks=new Map(PMPE_LEGAL_RULES.map(([code,title,topic,,raw])=>{
  const rules=catalogRows(raw);
  const rows=decisionCards[code].split('|').map((item,i)=>{
-  const [cue,key]=item.split('='),[ref,,yes]=rules[i];
-  return {cue,key,why:ref+' — '+yes,ref,fact:'law-'+code+'-'+String(i+1).padStart(2,'0')};
+  const [cue,key]=item.split('='),[ref,,yes,no]=rules[i];
+  return {cue,key,yes,no,why:ref+' — '+yes,ref,fact:'law-'+code+'-'+String(i+1).padStart(2,'0')};
  });
  return [code,{code,title,topic,rows}];
 }));
@@ -75,7 +75,7 @@ function charterDeck(t,step){
  const skip={2:[1],4:[13,17],10:[43,44,45]}[t]||[];
  return charterCards[t].split('|').map((item,i)=>{
   const [cue,key]=item.split('='),c=cfRule(raw[i].split('|').slice(0,4).join('|'));
-  return {cue,key,ref:c.ref,why:c.ref+' — '+c.yes+' '+c.why,fact:t===10?'cf88-art6a16-f'+i:t===9&&i>=22?'cf88-art5-f'+i:'cf88-'+(t===9?1:t)+'-'+i};
+  return {cue,key,yes:c.yes,no:c.no,ref:c.ref,why:c.ref+' — '+c.yes+' '+c.why,fact:t===10?'cf88-art6a16-f'+i:t===9&&i>=22?'cf88-art5-f'+i:'cf88-'+(t===9?1:t)+'-'+i};
  }).filter((_,i)=>!skip.includes(i)&&(t!==10||Math.floor(i/12)===step));
 }
 // Generate only a short sequence of indexes for each lazy deck. Its
@@ -102,7 +102,7 @@ function reasoningCase(topic,n,l,r){
   const fmt=x=>x?'V':'F';
   const out=index.map((f,h)=>l&&h%2?(l===2?v[f]===rs:!v[f]||rs):v[f]);
   const forms=index.map((f,h)=>l&&h%2?'('+formulas[f]+') '+(l===2?'↔':'→')+' R':formulas[f]);
-  return {text:'P = '+a+' ('+fmt(ps)+'), Q = '+b+' ('+fmt(qs)+')'+(l?', R = '+c+' ('+fmt(rs)+')':'')+'.\n'+forms.join(' / '),ask:'Quais são os valores lógicos na ordem apresentada?',choices:out.map(x=>[fmt(x),fmt(!x)]),why:forms.map((s,i)=>s+' resulta em '+fmt(out[i])+'. '+['A conjunção exige ambas verdadeiras.','Basta uma verdadeira na disjunção.','Só V → F é falso.','A equivalência exige valores iguais.','Inverta P antes de aplicar a conjunção.','Inverta Q antes de aplicar a conjunção.','Nenhuma pode ser verdadeira.','Exclui-se o caso de duas verdadeiras.','O antecedente é Q.','É a forma equivalente a P → Q.'][index[i]]+(l&&i%2?' O bloco interno vale '+fmt(v[index[i]])+' e R vale '+fmt(rs)+'.':''))};
+  return {forms,out,text:'P = '+a+' ('+fmt(ps)+'), Q = '+b+' ('+fmt(qs)+')'+(l?', R = '+c+' ('+fmt(rs)+')':'')+'.\n'+forms.join(' / '),ask:'Quais são os valores lógicos na ordem apresentada?',choices:out.map(x=>[fmt(x),fmt(!x)]),why:forms.map((s,i)=>s+' resulta em '+fmt(out[i])+'. '+['A conjunção exige ambas verdadeiras.','Basta uma verdadeira na disjunção.','Só V → F é falso.','A equivalência exige valores iguais.','Inverta P antes de aplicar a conjunção.','Inverta Q antes de aplicar a conjunção.','Nenhuma pode ser verdadeira.','Exclui-se o caso de duas verdadeiras.','O antecedente é Q.','É a forma equivalente a P → Q.'][index[i]]+(l&&i%2?' O bloco interno vale '+fmt(v[index[i]])+' e R vale '+fmt(rs)+'.':''))};
  }
  const sentences=['Se '+a+', então '+b,'Se '+b+', então '+c,'Se '+c+', então '+a];
  const neg=x=>'negação de ('+x+')';
@@ -115,7 +115,7 @@ function reasoningCase(topic,n,l,r){
   [a+' ou '+b,neg(b),a,'silogismo disjuntivo','Na disjunção verdadeira, excluir um lado obriga o outro.']
  ];
  const row=practicePick(args,r);
- return {text:'Premissas — '+row[0]+' / '+row[1]+'.\nConclusão proposta — '+row[2]+'.',ask:'Qual esquema caracteriza esse raciocínio?',choices:[[row[3],...args.filter(x=>x!==row).map(x=>x[3])]],why:[row[4]]};
+ return {argument:row,text:'Premissas — '+row[0]+' / '+row[1]+'.\nConclusão proposta — '+row[2]+'.',ask:'Qual esquema caracteriza esse raciocínio?',choices:[[row[3],...args.filter(x=>x!==row).map(x=>x[3])]],why:[row[4]]};
 }
 function powerTask(n,l,r){
  const step=Math.floor(n/20),m=n%20+20*l;
@@ -139,21 +139,52 @@ function powerTask(n,l,r){
  data.push(['jurisdição do '+venue,true,'nacional','só na capital','Art. 92, § 2º','A sede na Capital Federal não restringe a jurisdição.']);
  const ids=[[0,1,2,4,6],[9,10,4,0,6],[3,4,5,8,0],[6,7,8,3,1],[0,4,7,9,5]][step];
  const rows=cfShuffle(ids.slice(0,3+l).map(i=>data[i]),r);
- return {text:'Considere, em conjunto, '+rows.map(x=>x[0]).join(' / ')+'.',ask:'Considerando apenas os requisitos indicados, assinale a sequência correta.',choices:rows.map(x=>x[1]?x.slice(2,4):[x[3],x[2]]),why:rows.map(x=>x[4]+' — '+x[5]),meta:{sourceRef:'CF/88 · '+rows.map(x=>x[4]).join(' • '),practiceFactIds:ids.slice(0,3+l).map(x=>'poderes148-'+x)}};
+ const claims=[
+  'Em viagem contínua ao exterior de '+a+' dias, prorrogada por mais '+b+', o Presidente precisa de licença do Congresso para esse período total.',
+  'O Vice-Presidente precisa de licença do Congresso para ausentar-se do País por '+(12+m%8)+' dias.',
+  'A autorização para que o Presidente se ausente do Brasil por vinte dias compete ao Congresso Nacional.',
+  'Um brasileiro nato com '+age+' anos atende ao requisito etário para ser nomeado ministro do STF.',
+  'Na sabatina de um indicado ao STF, '+votes+' votos favoráveis entre os 81 senadores bastam para a aprovação quanto ao quórum.',
+  'Com '+stj+' ministros, o STJ atende ao número mínimo previsto na Constituição.',
+  'Uma proposta de emenda subscrita por '+sen+' dos 81 senadores atende ao mínimo de assinaturas para iniciativa parlamentar no Senado.',
+  'Quanto ao quórum em cada turno, uma PEC que receba '+v+' votos favoráveis no primeiro turno e '+w+' no segundo cumpre a exigência constitucional no Senado.',
+  'A assinatura de '+(160+m%21)+' dos 513 deputados basta para apresentar uma PEC por iniciativa da Câmara.',
+  'O órgão denominado '+office+' integra o Poder Judiciário.',
+  'A jurisdição do '+venue+' abrange todo o território nacional.'
+ ];
+ const judgments=rows.map(x=>({text:claims[data.indexOf(x)],valid:x[1],why:x[4]+' — '+x[5]}));
+ return {judgments,text:'Considere, em conjunto, '+rows.map(x=>x[0]).join(' / ')+'.',ask:'Considerando apenas os requisitos indicados, assinale a sequência correta.',choices:rows.map(x=>x[1]?x.slice(2,4):[x[3],x[2]]),why:rows.map(x=>x[4]+' — '+x[5]),meta:{sourceRef:'CF/88 · '+rows.map(x=>x[4]).join(' • '),practiceFactIds:ids.slice(0,3+l).map(x=>'poderes148-'+x)}};
 }
 function freshDrill(q,t,l,n){
  const r=learningSeed('148/'+q.id);
  if(typeof t==='number'){
-  if(t===11)return freshAnswer(q,powerTask(n,l,r),r);
+  if(t===11){
+   const task=powerTask(n,l,r);
+   return fixedJudgments(freshAnswer(q,task,r),'À luz da Constituição Federal,',task.judgments);
+  }
   if(!charterCards[t])return q;
   const step=t===10?Math.floor(n/20):0,all=charterDeck(t,step);
   const group='charter/'+t+'/'+step;
   const rows=fixedRows(group,all,l,n,t===10?20:100);
-  return freshAnswer(q,linkTask(rows,all,'CF/88',r,true),r);
+  const prior=freshAnswer(q,linkTask(rows,all,'CF/88',r,true),r);
+  return examSet(prior,'À luz da Constituição Federal de 1988,',rows,n);
  }
  const base=n<100?l*100+n:n;
- if(t.startsWith('pt'))return freshAnswer(q,readingTask(t,base,l,r),r);
- if(t==='rl01'||t==='rl02')return freshAnswer(q,reasoningCase(t,base,l,r),r);
+ if(t.startsWith('pt')){
+  const task=readingTask(t,base,l,r),prior=freshAnswer(q,task,r);
+  return task.meta?.practiceFactIds?wordExam(prior,t,base,task):prior;
+ }
+ if(t==='rl01'||t==='rl02'){
+  const task=reasoningCase(t,base,l,r),prior=freshAnswer(q,task,r);
+  if(t==='rl01'){
+   const intro='Considere as proposições e seus respectivos valores lógicos.\n'+task.text.split('\n')[0].replaceAll(', Q =','\nQ =').replaceAll(', R =','\nR =')+'\n';
+   return fixedJudgments(prior,intro,task.forms.map((text,i)=>({text,valid:task.out[i],why:task.why[i]})));
+  }
+  const [a,b,c]=task.argument;
+  const sentence=x=>x[0].toUpperCase()+x.slice(1)+'.';
+  const text='Considere as duas premissas a seguir.\nI. '+sentence(a)+'\nII. '+sentence(b)+'\nA partir delas, concluiu-se que '+c+'.\n\nAssinale a alternativa que identifica a estrutura do argumento.';
+  return rememberWording(prior,{...prior,statement:text});
+ }
  if(t==='rl03'||t==='rl04'){
   const next=contextualMath(q,t,l,base%100,keys.indexOf(q.answer),r);
   const names='xilogravura|teatro|esgrima|astronomia|design|programação|violão|história|cartografia|dança|ginástica|xadrez|pintura|fotografia|estatística|inglês|natação|robótica|poesia|física|escrita|cinema|canto|desenho|geologia|música|corrida|literatura|tecnologia|horticultura|capoeira|artesanato|francês|basquete|futsal|geografia|engenharia|matemática|filosofia|biologia|modelagem'.split('|');
@@ -175,7 +206,7 @@ function freshDrill(q,t,l,n){
   if(pack.code==='drogas')task.why.push('Considere também o Tema 506 do STF em questões sobre cannabis.');
  }
  const previous=freshAnswer(q,task,r);
- return Object.hasOwn(dhScope,t)?dhExam(previous,t,l,n,rows,all):previous;
+ return Object.hasOwn(dhScope,t)?dhExam(previous,t,l,n,rows,all):subjectExam(previous,t,n,rows,pack);
 }
 function refreshCatalog(){
  const counters=new Map();
@@ -188,7 +219,7 @@ function refreshCatalog(){
   if(before)rememberWording(before,old);
   const next=freshDrill(old,t,l,n);
   if(!q.legalPack){next.subtopic=q.topic;if(next.sourceRef===old.sourceRef)next.sourceRef=''}
-  const prior=Object.hasOwn(dhScope,t)?oldWordings.get(next):old;
+  const prior=oldWordings.get(next)||old;
   if(prior!==old&&!q.legalPack){
    prior.subtopic=q.topic;
    if(prior.sourceRef===old.sourceRef)prior.sourceRef='';
@@ -432,3 +463,87 @@ O caráter pacífico de uma reunião torna irrelevante o porte de armas para a p
 O consentimento livre de um dos noivos permite suprir a oposição expressa do outro.
 A igualdade perante a lei convencional exige reciprocidade diplomática em favor de estrangeiros.
 Os atos praticados por agentes no exercício de funções oficiais ficam excluídos do direito ao recurso efetivo.`.split('\n')};
+
+// Keep the previous version in oldWordings so that saved edits, printed exams
+// and sessions already in progress retain their own content.
+const examFields=new Map(Object.entries(subjectStatements).map(([t,raw])=>[t,raw.trim().split('\n').map(line=>{
+ const m=line.match(/\[([^|]+)\|([^\]]+)\]/);
+ if(!m)throw Error('Afirmação inválida em '+t);
+ return {yes:line.replace(m[0],()=>m[1]),no:line.replace(m[0],()=>m[2])};
+})]));
+function examVersion(old,statement,correct,others,reason){
+ const options=cfShuffle(others.slice(),learningSeed('options16/'+old.id));
+ options.splice(keys.indexOf(old.answer),0,correct);
+ return rememberWording(old,{...old,statement,alternatives:options.map((content,i)=>({label:keys[i],content})),
+  explanation:'Gabarito '+old.answer+' · '+correct+'\n\n'+reason});
+}
+function examSet(old,title,facts,n){
+ const r=learningSeed('exam16/'+old.id);
+ const sequence=n%3===1,negative=n%6===5;
+ const options=practiceMasks(facts.length,r);
+ if(!sequence&&options.includes(0)){
+  const pool=Array.from({length:(1<<facts.length)-1},(_,i)=>i+1).filter(v=>!options.includes(v));
+  options[options.indexOf(0)]=practicePick(pool,r);
+ }
+ const bit=(m,i)=>!!(m&(1<<i));
+ function label(m){
+  if(sequence)return facts.map((_,i)=>bit(m,i)?'V':'F').join(' – ')+'.';
+  const ids=labels146.slice(0,facts.length).filter((_,i)=>bit(m,i));
+  return (ids.length===facts.length?'':'Apenas ')+(ids.length===1?ids[0]:ids.slice(0,-1).join(', ')+' e '+ids.at(-1))+'.';
+ }
+ const truth=facts.map((_,i)=>bit(options[0],i)!==negative);
+ const head=sequence?'Informe se é verdadeiro (V) ou falso (F) o que se afirma a seguir.':'Analise as assertivas a seguir.';
+ const lines=facts.map((f,i)=>(sequence?'(   ) ':labels146[i]+'. ')+(truth[i]?f.yes:f.no));
+ const command=sequence?'Assinale a alternativa que apresenta a sequência correta, de cima para baixo.':
+  'Assinale a alternativa que indica as assertivas '+(negative?'INCORRETAS':'corretas')+'.';
+ const why=facts.map((f,i)=>(sequence?(i+1)+'ª afirmação':labels146[i])+' — '+(truth[i]?'Verdadeira. ':'Falsa. ')+f.why).join('\n\n');
+ const item=examVersion(old,(title+' '+head).trim().replace(', Analise',', analise').replace(', Informe',', informe')+'\n'+lines.join('\n')+'\n\n'+command,label(options[0]),options.slice(1).map(label),why);
+ if(old.cfMode)item.cfMode=sequence?'V ou F':negative?'Incorretas':'Corretas';
+ return item;
+}
+function fixedJudgments(old,intro,rows){
+ const r=learningSeed('judgment16/'+old.id);
+ const format=m=>rows.map((x,i)=>x.valid!==!!(m&(1<<i))?'V':'F').join(' – ')+'.';
+ const masks=cfShuffle(Array.from({length:(1<<rows.length)-1},(_,i)=>i+1),r).slice(0,4);
+ const stem=intro.trimEnd()+(intro.endsWith(',')?' informe':'\nInforme')+' se é verdadeiro (V) ou falso (F) o que segue.\n'+rows.map(x=>'(   ) '+x.text).join('\n');
+ const why=rows.map((x,i)=>(i+1)+'ª afirmação — '+(x.valid?'Verdadeira. ':'Falsa. ')+x.why).join('\n\n');
+ return examVersion(old,stem+'\n\nAssinale a sequência correta, de cima para baixo.',format(0),masks.map(format),why);
+}
+function subjectExam(old,t,n,rows,pack){
+ const direct=(n===0&&old.difficulty===EXAM_LEVELS[0]||n===300&&t.startsWith('dc')&&!pack)&&appliedSubjects.find(a=>a[0]===t);
+ if(direct){
+  const [,stem,right,...other]=direct,why=other.pop();
+  const item=examVersion(old,stem,right,other,why);
+  item.practiceFactIds=['application-'+t];
+  if(pack){
+   item.legalProvision=why.match(/^Art\. \d+º?/)?.[0]||'';
+   item.sourceRef=pack.title+' · '+item.legalProvision;
+  }
+  return item;
+ }
+ const facts=rows.map(row=>{
+  if(pack)return {yes:row.yes,no:row.no,why:row.why};
+  const pair=examFields.get(t)[Number(row.fact.split('-').at(-1))];
+  return {...pair,why:pair.yes+' '+row.why};
+ });
+ const title=pack?'Com base na legislação indicada ('+pack.title+'),':
+  t==='dh18'||t==='dc06'?'Considere a jurisprudência do Supremo Tribunal Federal.':
+  t.startsWith('dc')?'À luz da Constituição Federal de 1988,':
+  t.startsWith('hi')?'Considere o contexto histórico e cultural de Pernambuco.':
+  t==='in06'?'Considere o Windows 11 em sua configuração padrão.':
+  t==='in07'?'Considere os aplicativos de escritório em português, em sua configuração padrão.':'';
+ const item=examSet(old,title,facts,n);
+ if(pack?.code==='drogas')item.explanation+=' Na análise de casos envolvendo cannabis, observe também o Tema 506 do STF.';
+ return item;
+}
+function wordExam(old,t,n,task){
+ const facts=task.meta.practiceFactIds.map((id,i)=>{
+  const word=id.slice(t.length+1),[right,wrong]=task.choices[i];
+  const say=v=>t==='pt05'?'A grafia ‘'+v+'’ está de acordo com a ortografia oficial.':
+   t==='pt06'?'O acento de ‘'+word+'’ se justifica pela regra de '+v+'.':
+   t==='pt16'?'A palavra ‘'+word+'’ exemplifica o processo de '+v+'.':
+   'O termo ‘'+word+'’ pode ser empregado com o sentido de ‘'+v+'’.';
+  return {yes:say(right),no:say(wrong),why:task.why[i]};
+ });
+ return examSet(old,'De acordo com a norma-padrão da língua portuguesa,',facts,n);
+}
