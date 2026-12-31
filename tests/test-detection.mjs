@@ -1,0 +1,25 @@
+import fs from 'node:fs';import vm from 'node:vm';import assert from 'node:assert/strict';import {fileURLToPath} from 'node:url';
+const root=fileURLToPath(new URL('../',import.meta.url));
+const ctx=vm.createContext({console,assert,crypto:globalThis.crypto,Date,Math,structuredClone,Uint8Array,atob,Blob,URL,Map,Set,JSON,TextEncoder,document:{querySelector:()=>null,querySelectorAll:()=>[]},confirm:()=>true});
+const source=['data.js','classify.js','edital.js','classification-review.js','pdf.js','smart-import.js','batch-import.js','quality.js','ocr.js'].map(x=>fs.readFileSync(root+'src/'+x,'utf8')).join('\n');
+vm.runInContext(source+String.raw`
+const q=qBase({number:1,statement:'Durante a preparação de uma prova objetiva, o estudante registrou em uma planilha todos os resultados de cada matéria. Qual dos procedimentos abaixo permite comparar as médias de forma adequada?',alternatives:[{label:'A',content:'Somar os resultados'},{label:'B',content:'Calcular as médias'}],answer:'B'});
+const changed={...q,statement:q.statement.replace('planilha','planiIha')};
+assert.equal(planQuestionDuplicates([changed],[q]).items[0].kind,'similar');
+assert.equal(planQuestionDuplicates([q,changed],[]).items[1].kind,'similar');
+assert.equal(planQuestionDuplicates([q],[q]).items[0].kind,'existing');
+assert.equal(planQuestionDuplicates([{...q,answer:'A'}],[q]).items[0].kind,'conflict');
+assert.equal(planQuestionDuplicates([{...q,statement:'Qual o total?'}],[{...q,statement:'Qual é o total?'}]).items[0].kind,'new');
+assert.equal(planQuestionDuplicates([{...changed,image:'x'}],[q]).items[0].kind,'new');
+const rows=['1 Escolha uma cor','A) Azul','B) Verde','C) Rosa','3 Escolha uma fruta','A) Uva','B) Manga','C) Banana'].map((text,i)=>({text,x:40,width:600,h:12,y:800-22*i,bold:i%4===0}));
+assert.equal(pdfScoredLines(rows)[4].text,'QUESTÃO 3 Escolha uma fruta');
+assert.ok(draftReviewReasons({...q,number:3},{sourceKind:'pdf',questions:[q]},1).some(s=>s.includes('Salto')));
+assert.ok(shouldOcrPage([{text:'bcdfghjklmnp '.repeat(12)}],'auto'));
+assert.ok(!shouldOcrPage([],'off',false,true));
+const item=(str,x,y)=>({str,width:90,transform:[10,0,0,10,x,y]});
+const joined=pageLines([item('QUESTÃO 1',30,720),item('começo',30,700),item('continua',350,720),item('QUESTÃO 2',350,700)],600,1);
+assert.equal(joined.map(l=>l.text).join('|'),'QUESTÃO 1|começo|continua|QUESTÃO 2');
+const data=new Uint8ClampedArray(40*40*4).fill(180);data[800]=10;
+ocrAdaptive(data,40,40);assert.equal(data[800],0);assert.equal(data[0],255);
+`,ctx);
+console.log('OK: layout, OCR, revisão, semelhança e isolamento de divergências');

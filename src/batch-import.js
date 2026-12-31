@@ -77,6 +77,7 @@ function batchReviewPlan(){
  let offset=0;
  for(const e of entries){
   const d=e.draft,count=d.questions.length;
+  d.batchSimilar=combined.items.slice(offset,offset+count).map(x=>x.kind==='similar');
   d.batchConflicts=combined.items.slice(offset,offset+count).map(x=>x.kind==='conflict');
   offset+=count;
  }

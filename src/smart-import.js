@@ -263,6 +263,7 @@ function planQuestionDuplicates(incoming,existing){
   if(same){items.push({kind:same.existingId?'existing':'draft',id:same.existingId,index:same.draftIndex});exact++}
   else {items.push({kind:candidates.length?'conflict':'new'});if(candidates.length)conflict++;register(q,{draftIndex:i})}
  });
+ if(typeof qualityNearImports==='function')qualityNearImports(incoming,existing,items);
  return {items,exact,conflict};
 }
 function updateDraftDiagnostics(){
@@ -276,6 +277,15 @@ function draftReviewReasons(q,d=draft,i=d?.questions.indexOf(q),numbers=null){
  if(!q.answer)reasons.push('Sem gabarito');
  const opts=q.alternatives.filter(a=>a.content.trim()).map(a=>a.content.normalize('NFC').replace(/\s+/g,' ').trim().toLocaleLowerCase('pt-BR'));if(opts.length>1&&new Set(opts).size!==opts.length)reasons.push('Alternativas repetidas: confira texto, fórmulas ou imagem original.');
  if(q.keyIssue)reasons.push(q.keyIssue);
+ if(!q.reviewed){
+  if(d?.duplicates?.items[i]?.kind==='similar'||d?.batchSimilar?.[i])reasons.push('Texto muito semelhante a outra questão. Confira as diferenças. Os registros serão mantidos separados.');
+  if(d?.sourceKind==='pdf'){
+   const previous=d.questions[i-1];
+   if(previous&&+q.number>+previous.number+1)reasons.push('Salto de numeração após a questão '+previous.number+'. Confira a página anterior.');
+   if(q.type!=='TF'&&q.alternatives.some((a,j,all)=>!a.content.trim()&&all.slice(j+1).some(b=>b.content.trim())))reasons.push('Alternativa ausente entre as opções. Confira o PDF.');
+   if(!q.image&&/\b(?:figura|gráfico|diagrama|tirinha|imagem|charge)\b/i.test(q.statement))reasons.push('Possível figura não extraída. Confira o PDF original.');
+  }
+ }
  if(q.ocrIssue&&!q.reviewed)reasons.push(q.ocrIssue);
  if(q.requiresStatement&&!q.statement.trim())reasons.push('Enunciado ausente no documento original');
  if(!q.subject||!q.topic)reasons.push('Classificação incompleta');
