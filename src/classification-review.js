@@ -197,7 +197,7 @@ function analysisCandidate(q){
  if(!subject)return null;
  let confidence=heading===subject||explicit||first?.name===subject&&first.score>=9&&first.score-(second?.score||0)>=4?'alta':'sugestão';
  if(heading&&heading!==subject)confidence='sugestão';
- const guessed=topicGuess(subject,{...q,subject:'',topic:'',subtopic:''},heading===subject?(broadHistory?{...section,topic:''}:section):null);
+ const guessed=topicGuess(subject,{...q,subject:'',topic:'',subtopic:''},heading===subject?section:null);
  let topic=guessed.topic||'',subtopic=guessed.subtopic||'';
  if(explicit&&a.subject===subject){
    // Keep the established taxonomy when it maps to the same syllabus topic.

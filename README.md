@@ -1,4 +1,10 @@
 # StudyQuest — QUESTIONSFFL
+## 1.4.17 — Importação de História de Pernambuco
+
+Nos cadernos com folha de respostas e gabarito comentado, o título espaçado de História de Pernambuco identifica a seção seguinte. A alternativa anterior e os textos de apoio ficam separados. O classificador mantém o tema do cabeçalho quando o texto só permite inferir uma categoria mais genérica.
+
+A correção vale para novas importações. Cadernos salvos não são reescritos. Para verificar, rode `node test-card-workbook.mjs`. Para reverter, restaure o deploy 1.4.16 sem limpar o armazenamento.
+
 ## 1.4.16 — Estudo Reverso em formato de prova
 
 Os treinos autorais de História de Pernambuco, Informática, Constitucional, legislação especial e jurisprudência passam a incluir casos, assertivas e sequências V/F. Português, lógica e as trilhas constitucionais também recebem novos comandos. Mantidos textos contextualizados, problemas matemáticos com resolução, os cinco temas de Direitos Humanos já revisados e as 193 adaptações identificadas.

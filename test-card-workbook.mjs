@@ -22,6 +22,24 @@ globalThis.unit=()=>{
  assert.equal(p.cardWorkbook,true);assert.equal(p.questions.length,2);
  assert.equal(p.questions[0].answer,'B');assert.equal(p.questions[0].explanation,'Comentário fictício B.');
  assert.equal(p.questions[1].answer,'D');assert.equal(p.questions[1].explanation,'Comentário fictício D.');
+ // Spaced history titles precede each card, including cards with a supporting text.
+ const banner='H I S T Ó R I A D E P E R N A M B U C O';
+ const history=[line(banner,1,760,81),line('01 Qual é a primeira resposta?',1,740,58),
+ ...keys.map((v,i)=>line(v+' Escolha '+v,1,700-i*20,86)),
+ line('TEXTO PARA A QUESTÃO 02',1,570),line('Trecho fictício de apoio.',1,550),
+ line(banner,1,520,81),line('02 Qual é a segunda resposta?',1,500,58),
+ ...keys.map((v,i)=>line(v+' Item '+v,1,470-i*20,86)),
+ line('Folha de respostas',2,750),line('Gabarito',3,750),line('01 C 02 D',3,720),
+ line('Gabarito comentado',3,600),line('01 Alternativa C '+banner,3,565,58),
+ line('Comentário um.',3,530),line(banner,3,510),line('02 Alternativa D',3,460,58),line('Comentário dois.',3,425)];
+ const h=parseQuestions(history,{},'treino.pdf').questions;
+ assert.equal(h.length,2);
+ assert.equal(h[0].alternatives.at(-1).content,'Escolha E');
+ assert.equal(h[0].explanation,'Comentário um.');
+ assert.equal(h[1].statement,'Trecho fictício de apoio.\\nQual é a segunda resposta?');
+ assert.equal(h.map(q=>q.answer).join(''),'CD');
+ assert(h.every(q=>q.subject==='História'&&q.topic==='História de Pernambuco'));
+ assert.equal(parseQuestions(history,{topic:'Tema pessoal'},'treino.pdf').questions[1].topic,'Tema pessoal');
  assert.equal(p.questions[0].board,'Instituto AOCP');assert.equal(p.questions[0].year,'2022');
  assert.equal(p.questions[0].sourceRef,'Adaptada — Q00001');assert.equal(p.questions[1].board,'Autoral');
  assert.ok(p.questions.every(q=>q.topic==='RAID'&&q.subject==='Informática'));

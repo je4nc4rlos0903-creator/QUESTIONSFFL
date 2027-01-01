@@ -6,7 +6,7 @@ const root=fileURLToPath(new URL('.',import.meta.url));
 const base=process.env.PDFJS_DIR||'pdfjs-dist';
 const pdfjs=await import(base+'/legacy/build/pdf.mjs');
 const data=fs.readFileSync(root+'src/data.js','utf8');
-const classifier=fs.readFileSync(root+'src/classify.js','utf8');
+const classifier=['classify','edital','classification-review','batch-import','learning-model','quality','learning-ui','mastery','catalog-legal-data','catalog-legal','exam-plan','exam-ui','commentary','reverse-guide','reverse'].map(n=>fs.readFileSync(root+'src/'+n+'.js','utf8')).join('\n');
 const parser=fs.readFileSync(root+'src/pdf.js','utf8')+'\n'+fs.readFileSync(root+'src/smart-import.js','utf8');
 const study=fs.readFileSync(root+'src/study-plan.js','utf8')+'\n'+fs.readFileSync(root+'src/study.js','utf8');
 const ui=fs.readFileSync(root+'src/ui.js','utf8');

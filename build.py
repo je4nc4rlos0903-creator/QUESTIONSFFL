@@ -6,8 +6,8 @@ import re
 ROOT = Path(__file__).resolve().parent
 SRC = ROOT / "src"
 ASSETS = ROOT / "assets"
-RELEASE = "v1-4-16"
-VERSION = "1.4.16"
+RELEASE = "v1-4-17"
+VERSION = "1.4.17"
 ORDER = ["data.js", "classify.js", "edital.js", "classification-review.js", "ocr.js", "pdf.js", "smart-import.js", "batch-import.js", "cloud-model.js",
          "cloud.js", "study-plan.js", "catalog-data.js", "catalog-expansion.js", "catalog-difficulty-data.js", "catalog-difficulty.js", "catalog-legal-data.js", "catalog-legal.js", "catalog.js", "exam-plan.js", "commentary.js", "reverse-guide.js", "exam-pdf.js", "exam-ui.js", "ui.js", "study.js", "learning-model.js", "quality.js", "learning-ui.js", "reverse.js", "cf-rules.js", "cf.js", "cf-rights.js", "series.js", "mastery.js", "monitor.js", "content-model.js", "content-ui.js", "powers.js", "variation.js", "aocp-data.js", "aocp-reviewed.js", "language.js", "cases.js", "fresh.js", "aocp.js", "main.js"]
 

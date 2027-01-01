@@ -873,6 +873,9 @@ function parseAlignedWorkbook(raw,metadata,filename){
  }
  let table=false,inReview=false,current=null;
  const compact=t=>t.replace(/\s/g,'').toUpperCase();
+ // Letter-spaced subject banners belong to the following card, never option E.
+ const historyTitle='História de Pernambuco';
+ const historyLabel=compact(historyTitle);
  for(const l of ordered){
   if(l.page<sheet.page)continue;
   const t=l.text.trim();
@@ -889,7 +892,7 @@ function parseAlignedWorkbook(raw,metadata,filename){
    if(comments.has(current))conflicts.add(current);
    comments.set(current,[]);continue;
   }
-  if(current&&!['INFORMÁTICA','DIREITOSHUMANOS'].includes(compact(t)))comments.get(current).push(t);
+  if(current&&!['INFORMÁTICA','DIREITOSHUMANOS',historyLabel].includes(compact(t)))comments.get(current).push(t);
  }
  const questions=[],hint=workbookSubjectHint(raw,filename)||fileSection(filename);
  let q=null,option=null,context=[],contextFor=null,section=null;
@@ -898,6 +901,10 @@ function parseAlignedWorkbook(raw,metadata,filename){
   const t=l.text.trim(),label=compact(t);
   const intro=label.match(/^TEXTOPARAAQUESTÃO(\d+)$/);
   if(intro){contextFor=+intro[1];context=[];continue}
+  if(label===historyLabel){
+   section={subject:'História',topic:historyTitle,label:historyTitle};
+   continue;
+  }
   if(label==='DIREITOSHUMANOS'){
    section=hint?.rights?hint:{subject:'Direitos Humanos',label:'Direitos Humanos'};
    continue;
